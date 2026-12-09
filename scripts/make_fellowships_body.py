@@ -137,6 +137,9 @@ rep("""How much of her current funding is left, and where it runs down to year b
 rep('Money left, all awards together and each award', 'Money left, all fellowships together and each person')
 rep('Stacked: the top edge is the total left; each band is one award. Separately: one line per award, plus the total.', 'Stacked: the top edge is the total left; each band is one person. Separately: one line per person, plus the total.')
 rep('data-burn-view="lines" aria-pressed="false">Each award separately', 'data-burn-view="lines" aria-pressed="false">Each person separately')
+# Needs attention box and NIH counter
+rep("const SITE_KIND = 'grants';", "const SITE_KIND = 'fellowships';")
+s, n = re.subn(r'    <div class="card kpi" id="kpi-nih">.*?</div></div>\n', '', s, count=1); assert n == 1
 out = root / 'scripts/fellowships-body.html'
 out.write_text(s)
 print('wrote', out)
