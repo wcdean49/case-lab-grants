@@ -206,15 +206,15 @@
   </section>
 
   <section id="inprogress" class="no-print">
-    <h2>In progress: applied, deadline passed</h2>
-    <p class="muted">Grants she applied for whose deadline has passed: waiting (Submitted) first, then Awarded and Rejected. When the answer comes, change the status, and type the amount awarded in the last column.</p>
+    <h2>In progress: applied</h2>
+    <p class="muted">Grants marked Submitted, Awarded or Rejected move here as soon as you change the status: waiting (Submitted) first, then Awarded and Rejected. When the answer comes, change the status, and type the amount awarded in the last column.</p>
     <div class="scroll">
       <table id="inprog-table" data-source="opportunities" data-row-key="id">
         <thead><tr>
           <th data-field="category_short">Category</th>
           <th data-field="opportunity">Opportunity</th>
           <th data-field="deadline_date">Deadline</th>
-          <th class="num">Days ago</th>
+          <th class="num">Days</th>
           <th data-field="total_usd" class="num">Amount (est. total)</th>
           <th data-source="grant_status" data-field="status">Status</th>
           <th data-source="grant_status" data-field="owner">Owner</th>
@@ -588,7 +588,7 @@ dash.draw('count', (el) => {
   const o = dash.data('opportunities');
   if (o.status !== 'ok') { el.textContent = ''; return; }
   const sm = GT.statusMap(); const f = GT.filters();
-  const live = o.data.filter((r) => !GT.expired(r));
+  const live = o.data.filter((r) => !GT.expired(r) && !GT.APPLIED.includes((sm.get(r.id) || {}).status));
   const n = live.filter((r) => GT.passes(r, sm.get(r.id), f)).length;
   el.textContent = n === live.length ? `${n} shown` : `${n} of ${live.length} shown`;
 });
@@ -728,7 +728,7 @@ dash.draw('opps', (tb) => {
     tr.append(td); tb.replaceChildren(tr); return;
   }
   const sm = GT.statusMap(); const dm = GT.daysMap(); const f = GT.filters();
-  let rows = o.data.filter((r) => !GT.expired(r) && GT.passes(r, sm.get(r.id), f));
+  let rows = o.data.filter((r) => !GT.expired(r) && !GT.APPLIED.includes((sm.get(r.id) || {}).status) && GT.passes(r, sm.get(r.id), f));
   const out = [];
   const td = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text || ''; return c; };
   const input = (r, field, ph, cls) => {
@@ -892,8 +892,8 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
   const one = (text) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 9; td.className = 'muted'; td.textContent = text; tr.append(td); return tr; };
   if (o.status !== 'ok') { tb.replaceChildren(one(o.status === 'error' ? 'The opportunity list could not load.' : '—')); return; }
   const sm = GT.statusMap(); const today = GT.todayUTC();
-  const rows = o.data.filter((r) => GT.expired(r) && keep((sm.get(r.id) || {}).status || 'Not started'))
-    .sort((a, b) => (GT.APPLIED.indexOf((sm.get(a.id) || {}).status) - GT.APPLIED.indexOf((sm.get(b.id) || {}).status)) || b.deadline_date.localeCompare(a.deadline_date));
+  const rows = o.data.filter((r) => keep((sm.get(r.id) || {}).status || 'Not started', r))
+    .sort((a, b) => (GT.APPLIED.indexOf((sm.get(a.id) || {}).status) - GT.APPLIED.indexOf((sm.get(b.id) || {}).status)) || (b.deadline_date || '').localeCompare(a.deadline_date || ''));
   if (!rows.length) { tb.replaceChildren(one(empty)); return; }
   tb.replaceChildren(...rows.map((r) => {
     const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.id));
@@ -901,8 +901,9 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
     cell(r.category_short);
     const nm = cell(null, 'nm'); const url = GT.safeUrl(r.link);
     if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.opportunity; nm.append(a); } else nm.append(r.opportunity);
-    cell(GT.fmt(GT.parse(r.deadline_date)) + (r.date_status === 'confirmed' ? '' : ' (est.)'));
-    cell(String(Math.round((today - Date.parse(r.deadline_date + 'T00:00:00Z')) / 864e5)), 'num');
+    cell(r.deadline_date ? GT.fmt(GT.parse(r.deadline_date)) + (r.date_status === 'confirmed' ? '' : ' (est.)') : (r.next_deadline || ''));
+    const ago = r.deadline_date ? Math.round((today - Date.parse(r.deadline_date + 'T00:00:00Z')) / 864e5) : null;
+    cell(ago == null ? '' : ago > 0 ? `${ago} ago` : ago === 0 ? 'today' : `in ${-ago}`, 'num');
     cell(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num');
     const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Status for ' + r.opportunity);
     GT.STATUSES.forEach((s) => sel.append(new Option(s, s)));
@@ -915,6 +916,6 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
     return tr;
   }));
 });
-pastTable('inprog', (s) => GT.APPLIED.includes(s), 'Nothing here yet. A grant marked Submitted, Awarded or Rejected moves here once its deadline passes.');
-pastTable('expired', (s) => !GT.APPLIED.includes(s), 'No deadlines have passed yet. The first to move here will be the two due Dec 9 (Blavatnik and the AHA Innovative Project Award).');
+pastTable('inprog', (s) => GT.APPLIED.includes(s), 'Nothing here yet. Set a grant to Submitted, Awarded or Rejected and it moves here.');
+pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No deadlines have passed yet. The first to move here will be the two due Dec 9 (Blavatnik and the AHA Innovative Project Award).');
 </script>
