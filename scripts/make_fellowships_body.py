@@ -62,19 +62,21 @@ rep("const hay = [r.opportunity, r.category,", "const hay = [r.opportunity, r.fu
 rep("bind('#f-effort', 'effort', 'change');", "bind('#f-effort', 'effort', 'change');\nbind('#f-cit', 'cit', 'change');")
 # Table columns
 rep('''          <th data-field="opportunity" data-sort="opportunity" class="sortable">Opportunity</th>
+          <th title="Limits on who can apply: one per lab, MIT must pick or nominate, years since PhD, year in grad school">Restrictions</th>
           <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Grant score</th>''',
     '''          <th data-field="opportunity" data-sort="opportunity" class="sortable">Fellowship</th>
           <th data-field="who" data-sort="who" class="sortable">Who it's for</th>
           <th data-field="citizenship" data-sort="citizenship" class="sortable">Citizenship</th>
           <th title="Suggested from the lab roster on the People tab. (?) means a detail is missing or needs a closer look">Could apply</th>
+          <th title="Limits on who can apply: one per lab, MIT must pick or nominate, years since PhD, year in grad school">Restrictions</th>
           <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Score</th>''')
 rep('''          <th data-field="amount">Amount details</th>
           <th data-field="effort"''', '''          <th data-field="amount">Amount details</th>
           <th data-field="length">Length</th>
           <th data-field="effort"''')
 s, n = re.subn(r'const NC = (\d+);', lambda m: 'const NC = %d;' % (int(m.group(1)) + 4), s); assert n == 1  # 4 added columns
-rep("tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'),",
-    "tr.append(td(r.category_short), nm, td(r.who, 'wide'), td(r.citizenship), td(GT.couldApply ? GT.couldApply(r) : '', 'wide'), td(String(GT.score(r)), 'num'),")
+rep("tr.append(td(r.category_short), nm, GT.restrictCell(r), td(String(GT.score(r)), 'num'),",
+    "tr.append(td(r.category_short), nm, td(r.who, 'wide'), td(r.citizenship), td(GT.couldApply ? GT.couldApply(r) : '', 'wide'), GT.restrictCell(r), td(String(GT.score(r)), 'num'),")
 rep("td(r.amount, 'wide'), td(r.effort), fit,", "td(r.amount, 'wide'), td(r.length), td(r.effort), fit,")
 rep("      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();\n",
     "      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();\n"
