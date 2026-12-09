@@ -8,7 +8,7 @@
 const MAX = 20000;
 // requested_usd, submitted_on and decided_on feed the Progress tab; name,
 // category_short and removed are for applications added there by hand.
-const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'checklist', 'hours', 'partners', 'updated_at'];
+const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'checklist', 'hours', 'partners', 'answer_by', 'updated_at'];
 const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes', 'removed', 'updated_at'];
 // Lab roster (fellowships site): who is in the lab, for matching fellowships.
 const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'f_usd', 'f_from', 'goal', 'topic', 'phd_from', 'visa', 'notes', 'removed', 'updated_at'];
@@ -76,6 +76,45 @@ async function readJson(env, path) {
 // and eligibility windows closing (fellowships).
 const DAY = 864e5;
 const fmtDay = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const WAIT = { NIH: 9, NSF: 6, Defense: 6, 'Other federal': 6, Foundation: 4, Industry: 3, MIT: 2 };
+function funderGroup1(t) {
+  t = String(t || '');
+  if (/\bNSF\b/.test(t)) return 'NSF';
+  if (/\b(NIH|NIGMS|NCI|MIRA|R01|R21|R35|DP[1-5]|S10)\b/.test(t)) return 'NIH';
+  if (/defen[cs]e|DoD|AFOSR|Air Force|Army|Navy|ONR|DARPA|CDMRP/i.test(t)) return 'Defense';
+  if (/Federal|ARPA-H|DOE|NASA/i.test(t)) return 'Other federal';
+  if (/MIT|Koch|chair/i.test(t)) return 'MIT';
+  if (/industry|company|sponsored|pharma|AstraZeneca|Ono/i.test(t)) return 'Industry';
+  return 'Foundation';
+}
+function funderGroup(name, cat) { const g = funderGroup1(name); return g !== 'Foundation' ? g : funderGroup1(cat); }
+// Same rules as GT.obligations on the page: yearly reports, extension decision,
+// follow-on application and final report for each current award with dates.
+async function obligations(env) {
+  const r = await env.ASSETS.fetch(new Request(SITE + '/data/current_funding.csv'));
+  const seed = r.ok ? parseCsv(await r.text()) : [];
+  const edits = new Map((await listAll(env.STORE, 'c:')).map((e) => [String(e.id), e]));
+  const ids = new Set(seed.map((x) => String(x.id)));
+  const rows = seed.map((x) => ({ ...x, ...(edits.get(String(x.id)) || {}), id: String(x.id) })).concat([...edits.values()].filter((e) => !ids.has(String(e.id)))).filter((x) => !x.removed && String(x.award || '').trim());
+  const done = new Map((await listAll(env.STORE, 'l:')).filter((x) => x.type === 'oblig').map((x) => [String(x.id), x]));
+  const ym = (v) => { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; };
+  const addM = (t, m) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return d.getTime(); };
+  const ymd = (t) => new Date(t).toISOString().slice(0, 10);
+  const out = [];
+  const add = (id, t, award, what) => { const x = done.get(id) || {}; if (x.removed || x.status === 'Done') return; out.push({ t, award, what }); };
+  for (const x of rows) {
+    const st = ym(x.start); const en0 = ym(x.end); if (st == null || en0 == null) continue;
+    const end = addM(en0, 1) - DAY; const g = funderGroup(x.award, x.category); const fed = ['NIH', 'NSF', 'Defense', 'Other federal'].includes(g); const nm = x.award.trim();
+    const key = (k, t) => `ob_${x.id}_${k}_${ymd(t).slice(0, 7).replace('-', '')}`;
+    for (let y = 1; ; y++) { const ann = addM(st, 12 * y); if (ann >= end - 60 * DAY) break; const due = g === 'NIH' ? ann - 45 * DAY : g === 'NSF' ? ann - 90 * DAY : ann; add(key('annual', due), due, nm, `Annual progress report (year ${y})`); }
+    if (fed) add(key('nce', end - 90 * DAY), end - 90 * DAY, nm, 'Decide on a no-cost extension');
+    if (g !== 'MIT') add(key('next', addM(end, -12)), addM(end, -12), nm, 'Submit the follow-on or renewal application');
+    add(key('final', end + (fed ? 120 : 90) * DAY), end + (fed ? 120 : 90) * DAY, nm, 'Final report');
+  }
+  for (const x of done.values()) if (!x.removed && x.status !== 'Done' && /^om/.test(String(x.id)) && /^\d{4}-\d{2}-\d{2}$/.test(x.deadline || '')) out.push({ t: Date.parse(x.deadline + 'T00:00:00Z'), award: x.topic || '', what: x.name || 'Reporting date' });
+  return out;
+}
+
 async function actionItems(env, fel) {
   const pre = fel ? 'f' : '';
   try {
@@ -99,7 +138,18 @@ async function actionItems(env, fel) {
       const t = Date.parse(x.resub_on + 'T00:00:00Z');
       if (t >= today && t - today <= 60 * DAY) items.push([t, { opportunity: 'Resubmit: ' + ((byId.get(id) || {}).opportunity || x.name || 'application') + (fel && x.owner ? ' (' + x.owner + ')' : ''), detail: 'by ' + fmtDay(t) }]);
     }
+    // Submitted applications past their usual answer date (or the typed one).
+    for (const o of opps) {
+      const x = st.get(o.id) || {}; if (x.status !== 'Submitted') continue;
+      let t = /^\d{4}-\d{2}-\d{2}$/.test(x.answer_by || '') ? Date.parse(x.answer_by + 'T00:00:00Z') : null;
+      if (t == null) { const sub = /^\d{4}-\d{2}-\d{2}$/.test(x.submitted_on || '') ? x.submitted_on : o.deadline_date; if (!sub) continue; const d = new Date(sub + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + WAIT[funderGroup(o.opportunity, o.category)]); t = d.getTime(); }
+      if (t <= today && today - t <= 120 * DAY) items.push([t, { opportunity: 'No answer yet: ' + o.opportunity + (fel && x.owner ? ' (' + x.owner + ')' : ''), link: o.link, detail: 'usually answered by ' + fmtDay(t) + '; check the portal or ask the program officer' }]);
+    }
     if (!fel) {
+      // Reporting and renewal dates on current awards (estimates), not ticked Done.
+      for (const ob of await obligations(env)) {
+        if (ob.t >= today - 30 * DAY && ob.t - today <= 30 * DAY) items.push([ob.t, { opportunity: ob.what + ': ' + ob.award, detail: (ob.t < today ? 'was due ' : 'due ') + fmtDay(ob.t) + ' (estimate; check the award notice)' }]);
+      }
       for (const x of await listAll(env.STORE, 'l:')) {
         if (x.removed) continue;
         const d = x.type === 'po' ? x.next_on : x.type === 'honor' && !['Nominated', 'Won', 'Not this year'].includes(x.status) ? x.ask_by : '';
