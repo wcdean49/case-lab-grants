@@ -149,6 +149,11 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt:not([data-tab="outreach"]) > #outreach { display: none; }
 .gt #outreach { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
 .gt #outreach input.field.wide { min-width: 14rem; }
+.gt[data-tab="materials"] > :not(header):not(nav):not(#materials) { display: none !important; }
+.gt:not([data-tab="materials"]) > #materials { display: none; }
+.gt #materials input.field.wide, .gt #swap input.field.wide, .gt #alumni input.field.wide { min-width: 14rem; }
+.gt .sw.dash { border-radius: 0; width: 1.2em; height: 3px; vertical-align: middle; }
+.gt .pend-toggle { display: block; margin-top: .5em; font-size: var(--cds-font-size-caption); }
 .gt .mixbar { display: flex; height: 18px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 6px 0; }
 .gt .mixbar i { display: block; min-width: 3px; }
 .gt .checklist label { display: block; font-size: var(--cds-font-size-caption); margin: 3px 0; cursor: pointer; }
@@ -404,6 +409,7 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
     <button type="button" role="tab" data-tab="progress">Progress</button>
     <button type="button" role="tab" data-tab="burn">Burn-down</button>
     <button type="button" role="tab" data-tab="outreach">Contacts and honors</button>
+    <button type="button" role="tab" data-tab="materials">Materials</button>
   </nav>
 
   <section id="progress">
@@ -422,6 +428,7 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
       <div class="card"><h2>By funder type</h2><div class="scroll"><table><thead><tr><th>Type</th><th class="num">Submitted</th><th class="num">Awarded</th><th class="num">Success rate</th><th class="num">Requested</th><th class="num">Awarded $</th></tr></thead><tbody data-draw="pg-bycat"></tbody></table></div></div>
       <div class="card"><h2>By person</h2><div class="muted">From the Owner box.</div><div class="scroll"><table><thead><tr><th>Owner</th><th class="num">Submitted</th><th class="num">Awarded</th><th class="num">Success rate</th><th class="num">Awarded $</th></tr></thead><tbody data-draw="pg-byowner"></tbody></table></div></div>
     </div>
+    <div class="card" id="effort"><h2>Effort and return</h2><div class="muted">Hours spent per application and dollars won per hour, by funder type. Type hours in each row's details on the Tracker tab (or the Hours column of past applications below). Only applications with hours count here.</div><div data-draw="pg-effort"></div></div>
     <div class="card" id="resub"><h2>Resubmission plan</h2><div class="muted">Every application that was turned down, with what reviewers said and the plan. NIH allows one resubmission within 37 months, and resubmissions have historically been funded at about two and a half times the rate of first tries. Dates in "Resubmit by" go on the calendar download and the Needs attention list. Every cell saves when you leave it.</div><div class="scroll"><table><thead><tr><th>Application</th><th>Owner</th><th>Turned down</th><th>Score or percentile</th><th>Top reviewer critiques</th><th>Plan</th><th>Resubmit by</th><th>Funder's next deadline</th></tr></thead><tbody data-draw="resub"></tbody></table></div></div>
     <div>
       <h2>All applications</h2>
@@ -431,7 +438,7 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
       <h2>Past and other applications</h2>
       <p class="muted">Add applications that aren't in the list above, such as ones sent before this site existed, so the success rate reflects the whole record. Every cell saves when you leave it.</p>
       <div class="actions"><button type="button" class="btn" id="pg-add">Add a past application</button><span class="warn" id="pg-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
-      <div class="scroll"><table><thead><tr><th>Application</th><th>Type</th><th>Owner</th><th>Submitted (yyyy-mm-dd)</th><th>Decided (yyyy-mm-dd)</th><th class="num">Requested ($)</th><th class="num">Awarded ($)</th><th>Outcome</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="pg-manual"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Application</th><th>Type</th><th>Owner</th><th>Submitted (yyyy-mm-dd)</th><th>Decided (yyyy-mm-dd)</th><th class="num">Requested ($)</th><th class="num">Awarded ($)</th><th class="num">Hours</th><th>Outcome</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="pg-manual"></tbody></table></div>
     </div>
   </section>
 
@@ -454,11 +461,17 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 
   <section id="outreach">
     <div class="card" id="po-log"><h2>Program officer log</h2><div class="muted">Every conversation with a program officer: who, when, what they said, and when to follow up. NIH no longer publishes paylines, so these conversations matter more. Follow-up dates appear in Needs attention and the Monday email. Every cell saves when you leave it.</div>
-      <div class="actions"><button type="button" class="btn" id="po-add">Add a conversation</button><span class="warn" id="log-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+      <div class="actions"><button type="button" class="btn" id="po-add">Add a conversation</button><span class="warn log-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
       <div class="scroll"><table><thead><tr><th>Date</th><th>Program officer</th><th>Funder or institute</th><th>About</th><th>What they said</th><th>Follow up by</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="po"></tbody></table></div></div>
     <div class="card" id="honors"><h2>Honors and nominations</h2><div class="muted">Prizes, named lectures and awards that need a nominator. They build the record that tenure letters draw on. "Ask by" defaults to 8 weeks before the deadline; it appears in Needs attention and the Monday email until the status is Nominated, Won or Not this year. Deadlines in the starting rows come from last year's cycle; check each funder page.</div>
       <div class="actions"><button type="button" class="btn" id="honor-add">Add an honor</button></div>
       <div class="scroll"><table><thead><tr><th>Honor</th><th>Deadline</th><th>Who could nominate her</th><th>Ask by</th><th>Status</th><th>Notes</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="honors"></tbody></table></div></div>
+  </section>
+
+  <section id="materials">
+    <div class="card"><h2>Materials library</h2><div class="muted">Links to the pieces that get reused across applications: biosketches, facilities and equipment text, past specific aims, sponsor statements, letters and budgets. Keep the files where they live now (Dropbox, Google Drive, MIT OneDrive) and paste the share link here. Anyone who can open this site sees these links, so only add files that are fine for the whole lab to open. Every cell saves when you leave it.</div>
+      <div class="actions"><button type="button" class="btn" id="mat-add">Add a file link</button><span class="warn log-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+      <div class="scroll"><table><thead><tr><th>Name</th><th>Kind</th><th>Link</th><th>Last updated</th><th>Notes</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="materials"></tbody></table></div></div>
   </section>
 
   <section id="whatsnew" class="card no-print" data-draw="whatsnew" hidden></section>
@@ -675,7 +688,7 @@ window.GT = {
   APPLIED: ['Submitted', 'Awarded', 'Rejected'],
   SUBMITTED: ['Submitted', 'Awarded', 'Rejected', 'Rejected, will try again'],
   DECIDED: ['Awarded', 'Rejected', 'Rejected, will try again'],
-  KEEP: ['owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'checklist'],
+  KEEP: ['owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'checklist', 'hours', 'partners'],
   usd(v) { const n = Number(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; },
   ACTIVE: ['Planned', 'Drafting', 'Submitted'],
   FITS: ['Strong', 'Good', 'Medium', 'Needs an angle', 'Low'],
@@ -1221,7 +1234,15 @@ dash.draw('opps', (tb) => {
     const aw = document.createElement('div');
     const ah = document.createElement('h4'); ah.textContent = 'Amount awarded (if funded)';
     aw.append(ah, input(r, 'awarded_usd', 'e.g. 450000'));
-    g.append(src, note, aw);
+    const hr = document.createElement('div');
+    const hh = document.createElement('h4'); hh.textContent = 'Hours spent on this application';
+    hr.append(hh, input(r, 'hours', 'e.g. 40'));
+    g.append(src, note, aw, hr);
+    if (!document.body.classList.contains('site-fellowships')) {
+      const tm = document.createElement('div');
+      const th = document.createElement('h4'); th.textContent = 'Team partners (multi-PI or center grants)';
+      tm.append(th, input(r, 'partners', 'Names, separated by commas', 'wide')); g.append(tm);
+    }
     const ck = document.createElement('div'); ck.className = 'checklist';
     const done = GT.checklistDone(GT.statusMap().get(r.id));
     const ch = document.createElement('h4'); ch.textContent = `Application checklist (${done.length} of ${GT.CHECK_ITEMS.length})`; ck.append(ch);
@@ -1250,6 +1271,7 @@ dash.draw('opps', (tb) => {
     if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.opportunity; nm.append(a); }
     else nm.append(r.opportunity);
     if (r.new_in_sweep) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'new'; nm.append(t); }
+    if (((sm.get(r.id) || {}).partners || '').trim()) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'team'; t.title = 'With ' + sm.get(r.id).partners; nm.append(t); }
     if ((sm.get(r.id) || {}).status === 'Rejected, will try again') { const t = document.createElement('span'); t.className = 'tag retry'; t.textContent = 'try again'; nm.append(t); }
     const dleft = dm.get(r.id);
     const dcell = td(dleft == null ? '' : String(dleft), 'num' + (dleft == null ? '' : dleft <= 30 ? ' soon' : dleft <= 90 ? ' mid' : ''));
@@ -1445,7 +1467,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
         status: st.status, won, decidedFlag: GT.DECIDED.includes(st.status),
         requested, reqEst: !typed && !!est, awarded: won ? (awTyped || requested) : 0, awEst: won && !awTyped,
         submitted, decided, days: submitted && decided ? dayDiff(submitted, decided) : null,
-        year: (submitted || st.updated_at || '').slice(0, 4) || 'Unknown',
+        year: (submitted || st.updated_at || '').slice(0, 4) || 'Unknown', hours: Number(String(st.hours || '').replace(/[^0-9.]/g, '')) || 0,
       });
     });
     return out.sort((a, b) => (b.submitted || '').localeCompare(a.submitted || ''));
@@ -1693,17 +1715,36 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     try { const db = await claude.use('db'); await db.doc(`data/tracker/grants/${id}`).set(row); } catch (e) { ok = false; }
     document.querySelectorAll('#pg-unsaved').forEach((p) => { p.hidden = ok; });
   };
+  dash.draw('pg-effort', (box) => {
+    const list = GT.applications(); if (!list) return;
+    const withH = list.filter((a) => a.hours > 0);
+    if (!withH.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = `No hours entered yet. ${list.length} application${list.length === 1 ? '' : 's'} could use them.`; box.replaceChildren(p); return; }
+    const groups = d3.groups(withH, (a) => a.cat).sort((a, b) => d3.sum(b[1], (x) => x.hours) - d3.sum(a[1], (x) => x.hours));
+    const tbl = document.createElement('table'); const th = document.createElement('thead'); const hr = document.createElement('tr');
+    ['Type', 'Applications', 'Hours', 'Hours each', 'Success rate', 'Awarded $', '$ won per hour'].forEach((t, i) => { const c = document.createElement('th'); c.textContent = t; if (i) c.className = 'num'; hr.append(c); }); th.append(hr);
+    const tb = document.createElement('tbody');
+    const line = (label, l, strong) => {
+      const s2 = stats(l); const h = d3.sum(l, (a) => a.hours); const tr = document.createElement('tr'); if (strong) tr.style.fontWeight = '600';
+      [label, String(l.length), Math.round(h).toLocaleString(), Math.round(h / l.length).toLocaleString(), pct(s2.won, s2.dec), money(s2.aw), s2.dec ? money(Math.round(s2.aw / d3.sum(l.filter((a) => a.decidedFlag), (a) => a.hours || 0) || 0)) : '—']
+        .forEach((t, i) => { const c = document.createElement('td'); c.textContent = t; if (i) c.className = 'num'; tr.append(c); });
+      tb.append(tr);
+    };
+    groups.forEach(([k, l]) => line(k, l)); if (groups.length > 1) line('All', withH, true);
+    tbl.append(th, tb); const sc = document.createElement('div'); sc.className = 'scroll'; sc.append(tbl);
+    const p = document.createElement('p'); p.className = 'muted'; p.textContent = `$ won per hour uses only applications with an answer. ${list.length - withH.length} application${list.length - withH.length === 1 ? ' has' : 's have'} no hours yet.`;
+    box.replaceChildren(sc, p);
+  });
   dash.draw('pg-manual', (tb) => {
     const ae = document.activeElement; if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return;
     const s = dash.data('grant_status'); if (s.status !== 'ok') return;
     const rows = (s.data || []).filter((r) => /^x/.test(String(r.id)) && !r.removed);
-    if (!rows.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 9; td.className = 'muted'; td.textContent = 'None added yet.'; tr.append(td); tb.replaceChildren(tr); return; }
+    if (!rows.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 10; td.className = 'muted'; td.textContent = 'None added yet.'; tr.append(td); tb.replaceChildren(tr); return; }
     tb.replaceChildren(...rows.map((r) => {
       const id = String(r.id); const tr = document.createElement('tr');
       const inp = (k, ph, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; const i = document.createElement('input'); i.type = 'text'; i.className = 'field'; i.placeholder = ph; i.value = r[k] || ''; i.setAttribute('aria-label', ph);
         i.onchange = () => saveManual(id, { [k]: i.value }); i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); }; td.append(i); tr.append(td); };
       inp('name', 'Name of the award'); inp('category_short', 'e.g. Federal'); { const td = document.createElement('td'); td.append(GT.ownerField(r.name || 'this application', r.owner, (v) => saveManual(id, { owner: v }))); tr.append(td); } inp('submitted_on', 'yyyy-mm-dd'); inp('decided_on', 'yyyy-mm-dd');
-      inp('requested_usd', '$ requested', 'num'); inp('awarded_usd', '$ awarded', 'num');
+      inp('requested_usd', '$ requested', 'num'); inp('awarded_usd', '$ awarded', 'num'); inp('hours', 'Hours', 'num');
       const td = document.createElement('td'); const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Outcome');
       OUTCOMES.forEach(([v, l]) => sel.append(new Option(l, v))); sel.value = GT.SUBMITTED.includes(r.status) ? (r.status === 'Rejected, will try again' ? 'Rejected' : r.status) : 'Submitted';
       sel.onchange = () => saveManual(id, { status: sel.value }); td.append(sel); tr.append(td);
@@ -1773,6 +1814,26 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     return { list: out, miss };
   };
   const left = (it, t) => t <= it.start ? it.total : t >= it.end ? 0 : it.total * (it.end - t) / (it.end - it.start);
+  // Pending applications (grants only): each starts about 9 months after it was
+  // submitted, runs for the funder's stated length (3 years if none), and counts
+  // at the odds of winning: the success rate so far once 3 have answers, else 20%.
+  let showPending = true;
+  const pending = () => {
+    if (BURN_SOURCE === 'roster' || !GT.applications) return null;
+    const list = GT.applications(); const o = dash.data('opportunities'); if (!list || o.status !== 'ok') return null;
+    const byId = new Map(o.data.map((r) => [String(r.id), r]));
+    const dec = list.filter((a) => a.decidedFlag); const rate = dec.length >= 3 ? dec.filter((a) => a.won).length / dec.length : 0.2;
+    const now = monthStart(); const out = [];
+    list.filter((a) => !a.decidedFlag && a.requested > 0).forEach((a) => {
+      const sub = /^\d{4}-\d{2}/.test(a.submitted) ? Date.UTC(+a.submitted.slice(0, 4), +a.submitted.slice(5, 7) - 1, 1) : now;
+      let start = sub; for (let i = 0; i < 9; i++) start = endOf(start); if (start < now) start = endOf(now);
+      const len = String((byId.get(a.id) || {}).length || ''); const m = /(\d+(?:\.\d+)?)\s*(?:-|to)?\s*(\d+(?:\.\d+)?)?\s*(yr|year|month|mo)/i.exec(len);
+      let mons = 36; if (m) { const n = Number(m[2] || m[1]); mons = /^mo/i.test(m[3]) ? n : n * 12; }
+      let end = start; for (let i = 0; i < Math.max(1, Math.round(mons)); i++) end = endOf(end);
+      out.push({ id: 'p_' + a.id, label: a.name, start, end, total: a.requested * rate, full: a.requested });
+    });
+    return { list: out, rate, est: dec.length < 3 };
+  };
   const months = (list) => {
     const now = monthStart(); const last = Math.min(d3.max(list, (d) => d.end), Date.UTC(new Date(now).getUTCFullYear() + 12, 0, 1));
     const out = []; for (let t = now; t <= last; t = endOf(t)) out.push(t); return out;
@@ -1807,11 +1868,12 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   dash.draw('burn-chart', (box) => {
     const d = items(); if (!d) return;
     if (!d.list.length) { empty(box, NONE); return; }
-    const ts = months(d.list);
-    const rows = ts.map((t) => { const o = { t }; d.list.forEach((it) => { o[it.id] = left(it, t); }); o.total = d3.sum(d.list, (it) => o[it.id]); return o; });
+    const pd = showPending ? pending() : null; const pl = pd && pd.list.length ? pd.list : [];
+    const ts = months(d.list.concat(pl));
+    const rows = ts.map((t) => { const o = { t }; d.list.forEach((it) => { o[it.id] = left(it, t); }); o.total = d3.sum(d.list, (it) => o[it.id]); o.pend = d3.sum(pl, (it) => left(it, t)); o.ifw = o.total + o.pend; return o; });
     const W = Math.max(320, box.clientWidth || 720), H = W < 560 ? 260 : 320, m = { t: 16, r: 14, b: 28, l: 58 };
     const x = d3.scaleUtc().domain([ts[0], ts[ts.length - 1]]).range([m.l, W - m.r]);
-    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).nice().range([H - m.b, m.t]);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.ifw) || 1]).nice().range([H - m.b, m.t]);
     const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Money left over time');
     const yrs = d3.utcYear.range(d3.utcYear.ceil(ts[0]), ts[ts.length - 1] + 1);
     svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(W < 560 ? yrs.filter((_, i) => i % 2 === 0) : yrs).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
@@ -1825,6 +1887,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
       d.list.forEach((it) => svg.append('path').attr('d', line(it.id)(rows)).attr('fill', 'none').style('stroke', it.color).attr('stroke-width', 2.25));
     }
     svg.append('path').attr('d', d3.line().x((r) => x(r.t)).y((r) => y(r.total)).curve(d3.curveStepAfter)(rows)).attr('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5).attr('stroke-dasharray', view === 'stack' ? null : '5 4');
+    if (pl.length) svg.append('path').attr('d', d3.line().x((r) => x(r.t)).y((r) => y(r.ifw)).curve(d3.curveStepAfter)(rows)).attr('fill', 'none').style('stroke', 'var(--accent-2)').attr('stroke-width', 2).attr('stroke-dasharray', '6 4');
     const lastT = rows[0]; svg.append('text').attr('x', x(lastT.t) + 6).attr('y', y(lastT.total) - 6).text(`Total ${money(lastT.total)}`);
     // Hover: a rule and a tip with each award's amount that month.
     const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').style('display', 'none');
@@ -1836,6 +1899,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
       const r = rows[i]; rule.attr('x1', x(r.t)).attr('x2', x(r.t)).style('display', null);
       const b = document.createElement('b'); b.textContent = `${mon(new Date(r.t))}: ${money(r.total)} left`;
       const lines = d.list.filter((it) => r[it.id] > 0).map((it) => { const sp = document.createElement('span'); sp.style.display = 'block'; const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = it.color; sp.append(sw, `${it.label}: ${money(r[it.id])}`); return sp; });
+      if (pl.length && r.pend > 0) { const sp = document.createElement('span'); sp.style.display = 'block'; sp.textContent = `If pending come in (weighted): ${money(r.ifw)}`; lines.push(sp); }
       tip.replaceChildren(b, ...lines); tip.hidden = false;
       const bw = box.clientWidth; const fx = x(r.t) / W * bw;
       tip.style.left = (fx > bw * 0.55 ? fx - 12 - Math.min(256, bw * 0.6) : fx + 12) + 'px'; tip.style.top = '8px';
@@ -1844,7 +1908,16 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     const legend = document.createElement('div'); legend.className = 'legend';
     d.list.forEach((it) => { const sp = document.createElement('span'); const i = document.createElement('i'); i.className = 'sw'; i.style.background = it.color; sp.append(i, `${it.label} (ends ${mon(new Date(it.end - DAY))})`); legend.append(sp); });
     { const sp = document.createElement('span'); const i = document.createElement('i'); i.className = 'sw'; i.style.background = 'var(--color-fg)'; sp.append(i, 'Total'); legend.append(sp); }
-    box.replaceChildren(svg.node(), tip, legend);
+    const extra = [];
+    const pAll = pending();
+    if (pAll && pAll.list.length) {
+      const sp = document.createElement('span'); const i = document.createElement('i'); i.className = 'sw dash'; i.style.background = 'var(--accent-2)'; sp.append(i, `If pending applications come in, weighted at ${Math.round(pAll.rate * 100)}%`); legend.append(sp);
+      const lab = document.createElement('label'); lab.className = 'muted pend-toggle'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = showPending;
+      cb.onchange = () => { showPending = cb.checked; dash.draw('burn-chart'); };
+      lab.append(cb, ` Show ${pAll.list.length} pending application${pAll.list.length === 1 ? '' : 's'} (${money(d3.sum(pAll.list, (p) => p.full))} requested) as a dashed line. Each is assumed to start about 9 months after it was submitted and counts at ${Math.round(pAll.rate * 100)}% ${pAll.est ? '(a typical success rate, until 3 applications have answers)' : '(the success rate so far)'}.`);
+      extra.push(lab);
+    }
+    box.replaceChildren(svg.node(), tip, legend, ...extra);
   });
 
   const yearRows = (d) => {
@@ -1984,9 +2057,10 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     // Program officer follow-ups and honors to ask about.
     const lg = dash.data('log_edits');
     if (lg.status === 'ok' && GT.logRows) GT.logRows().forEach((x) => {
-      const dd = x.type === 'po' ? x.next_on : x.type === 'honor' && !['Nominated', 'Won', 'Not this year'].includes(x.status) ? GT.askBy(x) : '';
+      const dd = x.type === 'po' ? x.next_on : x.type === 'honor' && !['Nominated', 'Won', 'Not this year'].includes(x.status) ? GT.askBy(x) : x.type === 'swap' && x.status !== 'Done' ? x.deadline : '';
       if (!isDate(dd)) return; const t = Date.parse(dd + 'T00:00:00Z'); const d = Math.round((t - today) / DAY);
-      if (d < -7 || d > 21) return;
+      if (d < -7 || d > (x.type === 'swap' ? 7 : 21)) return;
+      if (x.type === 'swap') { items.push([t, d <= 2 ? 'bad' : 'warn', `Draft review due ${day(new Date(t))}: ${x.reviewer || 'reviewer'} reads ${x.who || 'someone'}'s ${x.name || 'draft'}`, 'Mark it Done in Draft swap on the People tab.']); return; }
       items.push(x.type === 'po' ? [t, d <= 7 ? 'bad' : 'warn', `Follow up with ${x.who || 'the program officer'}${x.funder ? ' (' + x.funder + ')' : ''} by ${day(new Date(t))}`, x.topic || '']
         : [t, d <= 7 ? 'bad' : 'warn', `Ask for a nomination: ${x.name || 'honor'}, by ${day(new Date(t))}`, x.nominator ? 'Who could nominate: ' + x.nominator : 'Pick a nominator on the Contacts and honors tab.']);
     });
@@ -2018,13 +2092,13 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
       .filter((r) => !r.removed).sort((a, b) => String(a.id).localeCompare(String(b.id)));
   };
   GT.askBy = (x) => isDate(x.ask_by) ? x.ask_by : isDate(x.deadline) ? new Date(Date.parse(x.deadline + 'T00:00:00Z') - 56 * DAY).toISOString().slice(0, 10) : '';
-  const FIELDS = ['type', 'date', 'who', 'funder', 'topic', 'said', 'next_on', 'name', 'deadline', 'link', 'nominator', 'ask_by', 'status', 'notes'];
+  const FIELDS = ['type', 'date', 'who', 'funder', 'topic', 'said', 'next_on', 'name', 'deadline', 'link', 'nominator', 'ask_by', 'status', 'notes', 'reviewer', 'went_to'];
   const save = async (r, patch) => {
     const row = {}; FIELDS.forEach((k) => { row[k] = r[k] || ''; });
     Object.assign(row, patch, { updated_at: new Date().toISOString() });
     let ok = true;
     try { const db = await claude.use('db'); if (!db) throw new Error('no db'); await db.doc(`data/tracker/log/${r.id}`).set(row); } catch (e) { ok = false; }
-    document.querySelectorAll('#log-unsaved').forEach((p) => { p.hidden = ok; });
+    document.querySelectorAll('.log-unsaved').forEach((p) => { p.hidden = ok; });
   };
   const keep = (tb) => { const ae = document.activeElement; return ae && tb.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT'); };
   const inp = (r, k, ph, wide) => { const i = document.createElement('input'); i.type = 'text'; i.className = 'field' + (wide ? ' wide' : ''); i.placeholder = ph; i.value = r[k] || ''; i.setAttribute('aria-label', ph);
@@ -2056,6 +2130,51 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     }));
   });
   document.querySelectorAll('#honor-add').forEach((b) => b.addEventListener('click', () => save({ id: 'ho' + Date.now().toString(36) }, { type: 'honor', status: 'Idea' })));
+
+  const pick = (r, k, opts, def) => { const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', k);
+    opts.forEach((v) => sel.append(new Option(v, v))); sel.value = r[k] || def; sel.onchange = () => save(r, { [k]: sel.value }); return sel; };
+  // Materials library (both sites).
+  const KINDS = ['Biosketch', 'Facilities and equipment', 'Specific aims', 'Research strategy', 'Sponsor statement', 'Letter', 'Budget', 'Training plan', 'CV', 'Other'];
+  dash.draw('materials', (tb) => {
+    if (keep(tb) || dash.data('log_edits').status !== 'ok') return;
+    const list = GT.logRows().filter((x) => x.type === 'material').sort((a, b) => (a.topic || '').localeCompare(b.topic || '') || (a.name || '').localeCompare(b.name || ''));
+    if (!list.length) { empty(tb, 6, 'No links yet. Start with the current biosketch and facilities text.'); return; }
+    tb.replaceChildren(...list.map((r) => {
+      const ln = document.createElement('div'); ln.append(inp(r, 'link', 'https://...'));
+      if (GT.safeUrl(r.link)) { const a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open'; a.className = 'muted'; ln.append(a); }
+      return row([inp(r, 'name', 'e.g. Biosketch, NIH format', true), pick(r, 'topic', KINDS, 'Other'), ln, inp(r, 'date', 'yyyy-mm-dd'), inp(r, 'notes', 'e.g. updated for MIRA', true), rm(r, r.name || 'this link')]);
+    }));
+  });
+  document.querySelectorAll('#mat-add').forEach((b) => b.addEventListener('click', () => save({ id: 'm' + Date.now().toString(36) }, { type: 'material', topic: 'Biosketch', date: new Date().toISOString().slice(0, 10) })));
+
+  // Draft swap (fellowships People tab).
+  const SWAP = ['Asked', 'Reviewing', 'Done'];
+  dash.draw('swap', (tb) => {
+    if (keep(tb) || dash.data('log_edits').status !== 'ok') return;
+    const list = GT.logRows().filter((x) => x.type === 'swap').sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
+    if (!list.length) { empty(tb, 7, 'No draft reviews set up yet.'); return; }
+    const own = (r, k) => (GT.ownerField ? GT.ownerField(r[k] || 'person', r[k], (v) => save(r, { [k]: v })) : inp(r, k, 'Name'));
+    tb.replaceChildren(...list.map((r) => row([own(r, 'who'), inp(r, 'name', 'e.g. NIH F32', true), own(r, 'reviewer'), inp(r, 'deadline', 'yyyy-mm-dd'), pick(r, 'status', SWAP, 'Asked'), inp(r, 'notes', 'Notes', true), rm(r, 'this review')])));
+  });
+  document.querySelectorAll('#swap-add').forEach((b) => b.addEventListener('click', () => save({ id: 's' + Date.now().toString(36) }, { type: 'swap', status: 'Asked' })));
+
+  // Alumni outcomes (fellowships People tab).
+  dash.draw('alumni', (tb) => {
+    if (keep(tb) || dash.data('log_edits').status !== 'ok') return;
+    const list = GT.logRows().filter((x) => x.type === 'alum').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (!list.length) { empty(tb, 6, 'No past lab members added yet.'); return; }
+    tb.replaceChildren(...list.map((r) => row([inp(r, 'who', 'Name'), inp(r, 'topic', 'e.g. Postdoc'), inp(r, 'date', 'yyyy-mm'), inp(r, 'went_to', 'e.g. Asst. prof, UCSF', true), inp(r, 'notes', 'e.g. K99/R00 2028; Damon Runyon', true), rm(r, r.who || 'this person')])));
+  });
+  dash.draw('alumni-sum', (box) => {
+    if (dash.data('log_edits').status !== 'ok') return;
+    const list = GT.logRows().filter((x) => x.type === 'alum' && (x.who || '').trim());
+    if (!list.length) { box.replaceChildren(); return; }
+    const fac = list.filter((x) => /prof|faculty|PI\b|group leader|investigator/i.test(x.went_to || '')).length;
+    const aw = list.filter((x) => (x.notes || '').trim()).length;
+    const p = document.createElement('p'); p.textContent = `${list.length} past member${list.length === 1 ? '' : 's'}: ${fac} went to faculty or group-leader jobs, ${aw} won at least one fellowship or award.`;
+    box.replaceChildren(p);
+  });
+  document.querySelectorAll('#alum-add').forEach((b) => b.addEventListener('click', () => save({ id: 'a' + Date.now().toString(36) }, { type: 'alum' })));
 
   // Funder mix: money left now on current awards, and pending requests.
   const GROUPS = ['NIH', 'NSF', 'Defense', 'Other federal', 'Foundation', 'Industry', 'MIT'];
@@ -2109,7 +2228,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     g.append(part('Money left now on current awards', have), part('Requested, waiting for an answer', ask));
     box.replaceChildren(g);
   });
-  const redraw = () => ['po', 'honors', 'mix'].forEach((n) => dash.draw(n));
+  const redraw = () => ['po', 'honors', 'mix', 'materials', 'swap', 'alumni', 'alumni-sum'].forEach((n) => dash.draw(n));
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setTimeout(redraw, 0)));
 })();
 </script>
