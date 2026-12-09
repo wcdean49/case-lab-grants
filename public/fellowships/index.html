@@ -191,6 +191,15 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
   .gt table.cardify td[data-label="Category"], .gt table.cardify td[data-label="Amount details"], .gt table.cardify td[data-label="Confidence"], .gt table.cardify td[data-label="Grant score"], .gt table.cardify td[data-label="Score"] { display: none; }
 }
 
+/* MIT logo, top right of the banner, on a white chip so it reads on both themes */
+body .gt header#top { position: relative; }
+body .gt header#top .inst-logo { position: absolute; top: 20px; right: 24px; height: 46px; width: auto; background: #fff; padding: 8px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+body .gt header#top h1, body .gt header#top .lede { padding-right: 230px; }
+@media (max-width: 760px) {
+  body .gt header#top .inst-logo { position: static; display: block; height: 34px; margin: 0 0 12px; }
+  body .gt header#top h1, body .gt header#top .lede { padding-right: 0; }
+}
+
 </style>
 <script src="/vendor/d3.min.js"></script>
 <script>
@@ -443,6 +452,7 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 
 <div class="gt">
   <header id="top">
+    <img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99">
     <h1>Case Lab fellowships tracker</h1>
     <p class="lede">Fellowships and awards that Case Lab postdocs, grad students, technicians and undergrads could apply for. Each row says who it is for and whether non-US citizens can apply; most need a letter from Lindsay, so tell her early. Next deadline: <b data-draw="next-name" data-source="upcoming" data-row="0" data-field="opportunity" class="dash-skeleton">—</b> on <b data-draw="next-date" data-source="upcoming" data-row="0" data-field="deadline_date" class="dash-skeleton">—</b>, <span data-draw="next-days" class="dash-skeleton">—</span>.</p>
     <div class="actions no-print">
