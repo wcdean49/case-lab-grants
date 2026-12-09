@@ -6,11 +6,12 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    // The Worker runs first for every request, to pick the site by hostname.
+    "run_worker_first": true
   },
   // Holds the shared edits. Wrangler creates it on the first deploy.
   "kv_namespaces": [{ "binding": "STORE" }],
-  // Only reachable at the custom domain, which Cloudflare Access protects.
+  // Only reachable at the custom domains, which Cloudflare Access protects.
   // Weekly email: Mondays 16:30 UTC (11:30 AM Eastern in winter, 12:30 PM in summer).
   "triggers": { "crons": ["30 16 * * 1"] },
   // Cloudflare Email Service. Free plan sends only to verified addresses.
@@ -19,5 +20,8 @@
   "vars": { "ALERT_TO": "chris.dean858@gmail.com", "ALERT_FROM": "grants@williamdeanbtc.com" },
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "grants.williamdeanbtc.com", "custom_domain": true }]
+  "routes": [
+    { "pattern": "grants.williamdeanbtc.com", "custom_domain": true },
+    { "pattern": "fellowships.williamdeanbtc.com", "custom_domain": true }
+  ]
 }
