@@ -1,22 +1,31 @@
-"""Builds public/index.html from the tracker page, the theme and the runtime shim.
+"""Builds both pages:
+  public/index.html              grants tracker (grants.williamdeanbtc.com)
+  public/fellowships/index.html  fellowships tracker (fellowships.williamdeanbtc.com)
+and the fellowships calendar file public/fellowships/fellowship-deadlines.ics.
 Run: python3 scripts/build.py"""
+import subprocess, sys
 from pathlib import Path
 root = Path(__file__).resolve().parent.parent
-body = (root / 'scripts/tracker-body.html').read_text()
-for a, b in [
+subprocess.run([sys.executable, str(root / 'scripts/make_fellowships_body.py')], check=True)
+
+FIXES = [
     ("use Share, then Export, then PDF.", "use your browser's Print command (Ctrl+P, or Cmd+P on a Mac)."),
     ("Only editors of this dashboard can change status, owner, next step or notes.", "Check your connection and try again."),
     ("Only editors of this dashboard can change this table.", "Check your connection and try again."),
-]:
-    assert a in body, a
-    body = body.replace(a, b)
-html = f"""<!DOCTYPE html>
+]
+
+def page(body_file, title, foot, out):
+    body = (root / 'scripts' / body_file).read_text()
+    for a, b in FIXES:
+        assert a in body, a
+        body = body.replace(a, b)
+    html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Case Lab grant tracker</title>
+<title>{title}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%232f6f4f%27/%3E%3C/svg%3E">
 <style>
 {(root / 'scripts/theme.css').read_text()}
@@ -28,9 +37,20 @@ html = f"""<!DOCTYPE html>
 </head>
 <body>
 {body}
-<p class="site-foot">Private page for the Case Lab. Grant list updated weekly; statuses and notes save for everyone who signs in.</p>
+<p class="site-foot">{foot}</p>
 </body>
 </html>
 """
-(root / 'public/index.html').write_text(html)
-print('wrote public/index.html', len(html))
+    (root / out).parent.mkdir(parents=True, exist_ok=True)
+    (root / out).write_text(html)
+    print('wrote', out, len(html))
+
+page('tracker-body.html', 'Case Lab grant tracker',
+     'Private page for the Case Lab. Grant list updated weekly; statuses and notes save for everyone who signs in.',
+     'public/index.html')
+page('fellowships-body.html', 'Case Lab fellowships tracker',
+     'Private page for the Case Lab. Fellowship list updated as funders post new calls; statuses and notes save for everyone who signs in.',
+     'public/fellowships/index.html')
+subprocess.run([sys.executable, str(root / 'scripts/make_ics.py'),
+                str(root / 'public/fellowships/data/opportunities.csv'),
+                str(root / 'public/fellowships/fellowship-deadlines.ics')], check=True)

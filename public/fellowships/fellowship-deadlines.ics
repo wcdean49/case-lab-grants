@@ -1,0 +1,1002 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Case Lab fellowships tracker//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Case Lab fellowship deadlines
+BEGIN:VEVENT
+UID:nih_f32-2027-04-08@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270408
+DTEND;VALUE=DATE:20270409
+SUMMARY:Fellowship deadline: NIH F32 postdoctoral fellowship (NRSA)
+DESCRIPTION:Deadline: Apr 8\, 2027 (then Aug 8\, Dec 8)\nDate confirmed on 
+ the funder site.\nWho it's for: Postdocs\, best in years 1 to 2 · Citizen
+ ship: US citizen or PR\nAmount: NIH postdoc stipend by years of experience
+  (set yearly)\, plus an institutional allowance (Up to 3 yrs)\nHow to appl
+ y: NIH fellowship application: 6-page research training plan\, sponsor sta
+ tement from Lindsay\, training plan\, 3 reference letters. About 4 to 6 we
+ eks of work.\nEligibility: Must be a US citizen\, national or permanent re
+ sident by the time of award. Up to 3 years of postdoc NRSA support in tota
+ l. No years-since-PhD limit\, but NIH urges applying early in the postdoc.
+ \nLink: https://grants.nih.gov/grants/guide/pa-files/PA-25-423.html\nTrack
+ er: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://grants.nih.gov/grants/guide/pa-files/PA-25-423.html
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NIH F32 postdoctoral fellowship (NRSA) due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NIH F32 postdoctoral fellowship (NRSA) due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:damon_runyon-2027-08-13@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270813
+DTEND;VALUE=DATE:20270814
+SUMMARY:Fellowship deadline: Damon Runyon Postdoctoral Fellowship (estimate
+ d)
+DESCRIPTION:Deadline: Mid-Aug 2027 (was Aug 14\, 2026)\nESTIMATED date from
+  last year\; check the funder site.\nWho it's for: Postdocs within 18 mont
+ hs of PhD · Citizenship: Any (US lab)\nAmount: $70K\, $72K\, $74K\, $76K 
+ stipend by year\, plus $2K/yr expenses (4 yrs)\nHow to apply: Online throu
+ gh proposalCENTRAL: research proposal\, CV\, sponsor letter from Lindsay\,
+  reference letters\, PhD diploma.\nEligibility: PhD no more than 18 months
+  before the deadline. Non-US citizens may apply for research at a US insti
+ tution. Research must be relevant to cancer.\nLink: https://www.damonrunyo
+ n.org/for-scientists/application-guidelines/fellowship\nTracker: https://f
+ ellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.damonrunyon.org/for-scientists/application-guidelines/fello
+ wship
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Damon Runyon Postdoctoral Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Damon Runyon Postdoctoral Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dr_quant-2027-12-01@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271201
+DTEND;VALUE=DATE:20271202
+SUMMARY:Fellowship deadline: Damon Runyon Quantitative Biology Fellowship (
+ estimated)
+DESCRIPTION:Deadline: Early Dec 2027 (was Dec 1\, 2026)\nESTIMATED date fro
+ m last year\; check the funder site.\nWho it's for: Postdocs with a comput
+ ational or physics PhD\, within 5 yrs · Citizenship: Any (US lab)\nAmount
+ : $76K\, $78K\, $80K stipend by year\, plus $2K/yr expenses (3 yrs)\nHow t
+ o apply: Online through proposalCENTRAL with two mentors (one computationa
+ l\, one experimental).\nEligibility: Degree no more than 5 years before th
+ e deadline and no more than 24 months in the mentors' labs. Non-US citizen
+ s may apply for research at a US institution.\nLink: https://www.damonruny
+ on.org/for-scientists/application-guidelines/quantitative\nTracker: https:
+ //fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.damonrunyon.org/for-scientists/application-guidelines/quant
+ itative
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Damon Runyon Quantitative Biology Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Damon Runyon Quantitative Biology Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:jcc-2027-02-01@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270201
+DTEND;VALUE=DATE:20270202
+SUMMARY:Fellowship deadline: Jane Coffin Childs Postdoctoral Fellowship
+DESCRIPTION:Deadline: Feb 1\, 2027\nDate confirmed on the funder site.\nWho
+  it's for: New postdocs (PhD after Feb 1\, 2025\; 12 months or less in a p
+ ostdoc) · Citizenship: Any (US lab)\nAmount: Stipend set by the fund (see
+  its Terms of the Award page)\; not confirmed here (3 yrs)\nHow to apply: 
+ Apply as an individual on the Temelio portal. Three reference letters\, no
+ t from Lindsay\; the thesis adviser's letter first.\nEligibility: PhD conf
+ erred on or after Feb 1\, 2025\, and no more than 12 months of postdoc at 
+ the deadline. Any citizenship\, but non-US citizens must be at a US instit
+ ution. Staying in the PhD lab is not funded.\nLink: https://www.jccfund.or
+ g/eligibilty-criteria/\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.jccfund.org/eligibilty-criteria/
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Jane Coffin Childs Postdoctoral Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Jane Coffin Childs Postdoctoral Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:hhwf-2027-06-15@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270615
+DTEND;VALUE=DATE:20270616
+SUMMARY:Fellowship deadline: Helen Hay Whitney Foundation Fellowship (estim
+ ated)
+DESCRIPTION:Deadline: Mid-June 2027 (was June 15\, 2026)\nESTIMATED date fr
+ om last year\; check the funder site.\nWho it's for: Postdocs within 2 yrs
+  of PhD and 1 yr or less in the lab · Citizenship: Any (needs US visa)\nA
+ mount: Stipend set by the foundation\; not confirmed here (3 yrs)\nHow to 
+ apply: Online form opens in late April. Research proposal\, sponsor letter
+ \, references.\nEligibility: PhD defense no more than 2 years before the d
+ eadline\, and no more than 1 year in the postdoc lab. Foreign applicants n
+ eed suitable US visa papers.\nLink: https://hhwf.org/faqs/\nTracker: https
+ ://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://hhwf.org/faqs/
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Helen Hay Whitney Foundation Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Helen Hay Whitney Foundation Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:lsrf-2027-10-01@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271001
+DTEND;VALUE=DATE:20271002
+SUMMARY:Fellowship deadline: Life Sciences Research Foundation Fellowship (
+ estimated)
+DESCRIPTION:Deadline: Oct 1\, 2027 (est.)\nESTIMATED date from last year\; 
+ check the funder site.\nWho it's for: Postdocs within 5 yrs of PhD who are
+  starting in the lab · Citizenship: Any (US lab)\nAmount: Set by the spon
+ soring company or foundation\; not confirmed here (3 yrs)\nHow to apply: O
+ nline application\; reference and supervisor letters are due a month after
+  the deadline.\nEligibility: Within 5 years of PhD. For the last cycle\, t
+ he postdoc had to start between Aug 2025 and July 2027\, so a postdoc alre
+ ady well into the lab may not qualify. Must be in a different lab from the
+  thesis lab. Not for postdocs in HHMI Investigator labs.\nLink: https://ls
+ rf.org/apply/\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://lsrf.org/apply/
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Life Sciences Research Foundation Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Life Sciences Research Foundation Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:acs_postdoc-2027-06-01@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270601
+DTEND;VALUE=DATE:20270602
+SUMMARY:Fellowship deadline: American Cancer Society Postdoctoral Fellowshi
+ p
+DESCRIPTION:Deadline: June 1\, 2027 (then Dec 1)\nDate confirmed on the fun
+ der site.\nWho it's for: Postdocs within 3 yrs of PhD · Citizenship: Any 
+ (with visa)\nAmount: $66K\, $68K\, $70K stipend by year\, plus $4K/yr allo
+ wance (2 or 3 yrs)\nHow to apply: Online through proposalCENTRAL\; deadlin
+ es June 1 and December 1 every year.\nEligibility: PhD 3 years ago or less
+  and 3 years or less of postdoc. US citizens\, or non-citizens with a suit
+ able visa. Must hold a postdoc title (not staff scientist).\nLink: https:/
+ /www.cancer.org/research/we-fund-cancer-research/apply-research-grant/gran
+ t-types/postdoctoral-fellowships.html\nTracker: https://fellowships.willia
+ mdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.cancer.org/research/we-fund-cancer-research/apply-research-
+ grant/grant-types/postdoctoral-fellowships.html
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:American Cancer Society Postdoctoral Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:American Cancer Society Postdoctoral Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:aha_postdoc-2027-08-04@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270804
+DTEND;VALUE=DATE:20270805
+SUMMARY:Fellowship deadline: American Heart Association Postdoctoral Fellow
+ ship (estimated)
+DESCRIPTION:Deadline: Early Aug 2027 (was Aug 5\, 2026)\nESTIMATED date fro
+ m last year\; check the funder site.\nWho it's for: Postdocs within 5 yrs 
+ of PhD · Citizenship: Any (listed visas)\nAmount: Stipend $63.5K to $77K 
+ by experience\, plus $12.2K/yr health insurance and $3K/yr project funds (
+ 1 or 2 yrs)\nHow to apply: 5-page research proposal through AHA's portal\;
+  must be an AHA Professional Member.\nEligibility: No more than 5 years si
+ nce the doctorate. US citizens\, permanent residents and several visa type
+ s (H-1B\, J-1\, O-1\, F-1 and others). Proposal must address cardiovascula
+ r\, stroke or brain health.\nLink: https://professional.heart.org/en/-/med
+ ia/PHD-Files/Research/Funding-Opportunities-Media-Folder/2027-American-Hea
+ rt-Association-Postdoctoral-Fellowship.pdf?sc_lang=en\nTracker: https://fe
+ llowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://professional.heart.org/en/-/media/PHD-Files/Research/Funding-Op
+ portunities-Media-Folder/2027-American-Heart-Association-Postdoctoral-Fell
+ owship.pdf?sc_lang=en
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:American Heart Association Postdoctoral Fellowship due in 2 wee
+ ks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:American Heart Association Postdoctoral Fellowship due in 3 day
+ s
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:aacr_leonard-2027-11-23@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271123
+DTEND;VALUE=DATE:20271124
+SUMMARY:Fellowship deadline: AACR Basic Cancer Research Fellowship (estimat
+ ed)
+DESCRIPTION:Deadline: LOI late Nov 2027 (2026 LOI was Nov 24)\nESTIMATED da
+ te from last year\; check the funder site.\nWho it's for: Postdocs with Ph
+ D on or after July 2024 (for 2027) · Citizenship: Any\nAmount: $130K tota
+ l (2 yrs)\nHow to apply: Letter of intent on proposalCENTRAL\; full applic
+ ation in March if invited. Must be an AACR member (free associate membersh
+ ip).\nEligibility: Doctorate within about 3 years of the July start. Any c
+ itizenship if work status allows. Not faculty rank.\nLink: https://www.aac
+ r.org/grants/aacr-john-and-elizabeth-leonard-basic-cancer-research-fellows
+ hip/\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.aacr.org/grants/aacr-john-and-elizabeth-leonard-basic-cance
+ r-research-fellowship/
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:AACR Basic Cancer Research Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:AACR Basic Cancer Research Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:hope_funds-2027-09-24@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270924
+DTEND;VALUE=DATE:20270925
+SUMMARY:Fellowship deadline: Hope Funds for Cancer Research Postdoctoral Fe
+ llowship (estimated)
+DESCRIPTION:Deadline: Late Sept 2027 (was Sept 24\, 2026)\nESTIMATED date f
+ rom last year\; check the funder site.\nWho it's for: Postdocs 2 yrs or le
+ ss in the lab\, no other fellowship · Citizenship: Not stated\nAmount: $5
+ 6K\, $59K\, $62K stipend by year\, plus $1.5K/yr travel (3 yrs)\nHow to ap
+ ply: Step 1: summary of research in September. Step 2 for selected candida
+ tes in January.\nEligibility: No more than 2 years in the sponsor's lab at
+  the step 1 deadline. Not open to anyone who has already accepted another 
+ postdoc fellowship.\nLink: https://www.hope-funds.org/grants/eligibility-a
+ nd-application\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.hope-funds.org/grants/eligibility-and-application
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Hope Funds for Cancer Research Postdoctoral Fellowship due in 2
+  weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Hope Funds for Cancer Research Postdoctoral Fellowship due in 3
+  days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:ncc-2026-12-22@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20261222
+DTEND;VALUE=DATE:20261223
+SUMMARY:Fellowship deadline: National Cancer Center Postdoctoral Fellowship
+DESCRIPTION:Deadline: Dec 22\, 2026\nDate confirmed on the funder site.\nWh
+ o it's for: Postdocs under 35 with less than 2 yrs of postdoc · Citizensh
+ ip: Not stated\nAmount: $60K first year\, $62K second year if renewed (2 y
+ rs)\nHow to apply: Paper application received in West Islip\, NY by the de
+ adline\; second year needs a progress report.\nEligibility: Under age 35 w
+ ith less than 2 years of postdoc lab experience\; at most one earlier fell
+ owship\; no concurrent fellowship. Only one award per lab per round\, so c
+ heck with Lindsay before a second lab member applies.\nLink: https://natio
+ nalcancercenter.org/wp-content/uploads/2026/08/NCC-Fellowship-Application-
+ 2026-2027.pdf\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://nationalcancercenter.org/wp-content/uploads/2026/08/NCC-Fellows
+ hip-Application-2026-2027.pdf
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:National Cancer Center Postdoctoral Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:king_trust-2027-11-02@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271102
+DTEND;VALUE=DATE:20271103
+SUMMARY:Fellowship deadline: Charles A. King Trust Postdoctoral Fellowship 
+ (estimated)
+DESCRIPTION:Deadline: Initial stage Nov 2027 (est.)\nESTIMATED date from la
+ st year\; check the funder site.\nWho it's for: Mid-to-late postdocs in Ma
+ ssachusetts · Citizenship: Not stated\nAmount: Up to $215K (2 yrs)\nHow t
+ o apply: Short initial-stage application in the fall\; full proposal in Ma
+ rch if invited.\nEligibility: Postdocs in the mid to late stages of traini
+ ng\, based at a Massachusetts institution.\nLink: https://hria.org/tmf/kin
+ g/\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://hria.org/tmf/king/
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Charles A. King Trust Postdoctoral Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Charles A. King Trust Postdoctoral Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:loreal-2027-02-12@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270212
+DTEND;VALUE=DATE:20270213
+SUMMARY:Fellowship deadline: L'Oreal USA For Women in Science Fellowship
+DESCRIPTION:Deadline: Feb 12\, 2027\nDate confirmed on the funder site.\nWh
+ o it's for: Postdocs (program for women scientists) · Citizenship: US cit
+ izen or PR\nAmount: Not stated in the 2027 FAQ\; past awards were $60K (1 
+ yr)\nHow to apply: Online application through AAAS.\nEligibility: Current 
+ postdoc\, PhD by Jan 31\, 2027. US citizen or green card holder at the dea
+ dline\; visa holders are not eligible. Must show commitment to mentoring w
+ omen and girls in science.\nLink: https://www.aaas.org/sites/default/files
+ /2026-10/2027%20FAQ%20-%20L%E2%80%99Or%C3%A9al%20USA%20%20For%20Women%20in
+ %20Science%20Program_Edits.pdf\nTracker: https://fellowships.williamdeanbt
+ c.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.aaas.org/sites/default/files/2026-10/2027%20FAQ%20-%20L%E2%
+ 80%99Or%C3%A9al%20USA%20%20For%20Women%20in%20Science%20Program_Edits.pdf
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:L'Oreal USA For Women in Science Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:L'Oreal USA For Women in Science Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:hfsp-2027-05-12@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270512
+DTEND;VALUE=DATE:20270513
+SUMMARY:Fellowship deadline: Human Frontier Science Program Postdoctoral Fe
+ llowship (estimated)
+DESCRIPTION:Deadline: LOI mid-May 2027 (was May 13\, 2026)\nESTIMATED date 
+ from last year\; check the funder site.\nWho it's for: Postdocs who moved 
+ to a new country for the postdoc · Citizenship: Any (must move countries)
+ \nAmount: Set by HFSP\; not confirmed here (3 yrs)\nHow to apply: Letter o
+ f intent in May\; full proposal in September if invited.\nEligibility: Rul
+ es on time since PhD and time already in the host lab were not confirmed\;
+  check hfsp.org. Encourages moving to a new country.\nLink: https://www.ro
+ yalsociety.org.nz/what-we-do/funds-and-opportunities/human-frontier-scienc
+ e-program/postdoctoral-fellowships\nTracker: https://fellowships.williamde
+ anbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.royalsociety.org.nz/what-we-do/funds-and-opportunities/huma
+ n-frontier-science-program/postdoctoral-fellowships
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Human Frontier Science Program Postdoctoral Fellowship due in 2
+  weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Human Frontier Science Program Postdoctoral Fellowship due in 3
+  days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pew_latam-2027-08-18@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270818
+DTEND;VALUE=DATE:20270819
+SUMMARY:Fellowship deadline: Pew Latin American Fellows (estimated)
+DESCRIPTION:Deadline: Mid-Aug 2027 (was Aug 19\, 2026)\nESTIMATED date from
+  last year\; check the funder site.\nWho it's for: Latin American PhDs sta
+ rting a US postdoc · Citizenship: Latin American scientists\nAmount: $30K
+ /yr stipend\, plus $70K equipment funds on return to Latin America (2 yrs 
+ (up to 5))\nHow to apply: Online\; needs a confirmed US sponsor lab.\nElig
+ ibility: For the last cycle: PhD between June 2021 and Feb 2027\, and no U
+ S or European postdoc started before Mar 1\, 2025.\nLink: https://www.pew.
+ org/en/projects/pew-latin-american-fellows/program-details\nTracker: https
+ ://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.pew.org/en/projects/pew-latin-american-fellows/program-deta
+ ils
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Pew Latin American Fellows due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Pew Latin American Fellows due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:nsf_prfb-2027-09-28@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270928
+DTEND;VALUE=DATE:20270929
+SUMMARY:Fellowship deadline: NSF Postdoctoral Research Fellowship in Biolog
+ y
+DESCRIPTION:Deadline: Sept 28\, 2027\nDate confirmed on the funder site.\nW
+ ho it's for: Early postdocs (15 months or less) · Citizenship: US citizen
+  or PR\nAmount: $110K/yr ($85K stipend\, $25K allowance) (2 yrs)\nHow to a
+ pply: NSF fellowship proposal through Research.gov.\nEligibility: No more 
+ than 15 months in doctoral-level jobs before the deadline. US citizen\, na
+ tional or permanent resident. Topic limited to AI and biology.\nLink: http
+ s://www.nsf.gov/funding/opportunities/prfb-postdoctoral-research-fellowshi
+ ps-biology/nsf26-504/solicitation\nTracker: https://fellowships.williamdea
+ nbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.nsf.gov/funding/opportunities/prfb-postdoctoral-research-fe
+ llowships-biology/nsf26-504/solicitation
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NSF Postdoctoral Research Fellowship in Biology due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NSF Postdoctoral Research Fellowship in Biology due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:beckman_postdoc-2027-09-03@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270903
+DTEND;VALUE=DATE:20270904
+SUMMARY:Fellowship deadline: Arnold O. Beckman Postdoctoral Fellowship (est
+ imated)
+DESCRIPTION:Deadline: Late summer 2027 (est.)\nESTIMATED date from last yea
+ r\; check the funder site.\nWho it's for: Chemists 18 months or less into 
+ a postdoc · Citizenship: US citizen\, PR or DACA\nAmount: $224K over 2 yr
+ s (2 yrs (+1 possible))\nHow to apply: Letter of intent through the founda
+ tion portal (opens June to September).\nEligibility: Chemical sciences PhD
+ \; no more than 18 months of postdoc and 3 years since PhD. Mentor must be
+  tenured or tenure-track in chemistry.\nLink: https://www.beckman-foundati
+ on.org/programs/beckman-postdoctoral-fellows/\nTracker: https://fellowship
+ s.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.beckman-foundation.org/programs/beckman-postdoctoral-fellow
+ s/
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Arnold O. Beckman Postdoctoral Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Arnold O. Beckman Postdoctoral Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:hanna_gray-2026-12-15@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20261215
+DTEND;VALUE=DATE:20261216
+SUMMARY:Fellowship deadline: HHMI Hanna H. Gray Fellows Program
+DESCRIPTION:Deadline: Dec 15\, 2026\nDate confirmed on the funder site.\nWh
+ o it's for: Postdocs with 7 yrs or less of postdoc\, aiming for faculty jo
+ bs · Citizenship: Any (US work authorization)\nAmount: Postdoc salary for
+  up to 2 yrs plus expenses\; fellows who start a faculty job within 2 yrs 
+ become HHMI Freeman Hrabowski Scholars (Up to 2 yrs\, then faculty phase)\
+ nHow to apply: Online application to HHMI\; closes Dec 15\, 2026\, 5 PM ET
+ .\nEligibility: No more than 7 years of postdoc as of Dec 15\, 2026. Must 
+ plan to start a tenure-track job by May 1\, 2030. Authorized to work in th
+ e US\, or able to get authorization.\nLink: https://www.hhmi.org/hgf-mpd\n
+ Tracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.hhmi.org/hgf-mpd
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:HHMI Hanna H. Gray Fellows Program due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:k99-2027-02-12@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270212
+DTEND;VALUE=DATE:20270213
+SUMMARY:Fellowship deadline: NIH K99/R00 Pathway to Independence
+DESCRIPTION:Deadline: Feb 12\, 2027 (then June 12\, Oct 12)\nDate confirmed
+  on the funder site.\nWho it's for: Postdocs with 4 yrs or less of postdoc
+  · Citizenship: Any\nAmount: K99: mentored salary and research funds for 
+ up to 2 yrs. R00: up to $249K/yr total once a faculty job starts (Up to 5 
+ yrs)\nHow to apply: NIH career award application with Lindsay as mentor\; 
+ research strategy\, career plan\, mentor and institutional letters.\nEligi
+ bility: No more than 4 years of postdoc at the due date. Any citizenship i
+ f the visa allows the work. NIH will replace the K99 with a new KT1/R00 aw
+ ard for due dates from Oct 12\, 2027.\nLink: https://grants.nih.gov/grants
+ /guide/pa-files/PA-24-194.html\nTracker: https://fellowships.williamdeanbt
+ c.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://grants.nih.gov/grants/guide/pa-files/PA-24-194.html
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NIH K99/R00 Pathway to Independence due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NIH K99/R00 Pathway to Independence due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:nci_k99-2027-02-12@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270212
+DTEND;VALUE=DATE:20270213
+SUMMARY:Fellowship deadline: NCI K99/R00 Pathway to Independence (estimated
+ )
+DESCRIPTION:Deadline: Feb 12\, 2027 (standard K date\; confirm in PAR-25-13
+ 5)\nESTIMATED date from last year\; check the funder site.\nWho it's for: 
+ Postdocs with 6 yrs or less of postdoc\, cancer research · Citizenship: A
+ ny\nAmount: K99: salary up to $100K/yr plus $30K/yr research. R00: up to $
+ 249K/yr (Up to 5 yrs)\nHow to apply: NIH career award application under PA
+ R-25-135\; talk to an NCI program officer first.\nEligibility: No more tha
+ n 6 years of postdoc. No citizenship requirement. At least 75% effort.\nLi
+ nk: https://www.cancer.gov/grants-training/training/funding/k99\nTracker: 
+ https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.cancer.gov/grants-training/training/funding/k99
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NCI K99/R00 Pathway to Independence due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NCI K99/R00 Pathway to Independence due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:k32_ace-2027-02-12@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270212
+DTEND;VALUE=DATE:20270213
+SUMMARY:Fellowship deadline: NIH Academic Career Excellence Award (K32)
+DESCRIPTION:Deadline: Feb 12\, 2027 (then June 12\, Oct 12)\nDate confirmed
+  on the funder site.\nWho it's for: Postdocs in their first 2 yrs · Citiz
+ enship: US citizen or PR\nAmount: Salary up to $80K/yr plus $30K/yr resear
+ ch and career funds (Up to 3 yrs)\nHow to apply: NIH career award applicat
+ ion under PAR-27-062.\nEligibility: Within 1 year before or the first 2 ye
+ ars of the postdoc. US citizen\, national or permanent resident by award. 
+ Not for anyone who has held a K99\, R01 or F99/K00.\nLink: https://files.s
+ impler.grants.gov/opportunities/fbbfa363-0d19-49dc-9140-0ab730317b06/attac
+ hments/5afc8a76-d1a1-4286-a97e-ea464c8d5e77/PAR-27-062-Revised-Full-Announ
+ cement.html\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://files.simpler.grants.gov/opportunities/fbbfa363-0d19-49dc-9140-
+ 0ab730317b06/attachments/5afc8a76-d1a1-4286-a97e-ea464c8d5e77/PAR-27-062-R
+ evised-Full-Announcement.html
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NIH Academic Career Excellence Award (K32) due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NIH Academic Career Excellence Award (K32) due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:bwf_casi-2027-08-13@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270813
+DTEND;VALUE=DATE:20270814
+SUMMARY:Fellowship deadline: Burroughs Wellcome Career Award at the Scienti
+ fic Interface (estimated)
+DESCRIPTION:Deadline: LOI mid-Aug 2027 (was Aug 14\, 2026)\nESTIMATED date 
+ from last year\; check the funder site.\nWho it's for: Postdocs with a phy
+ sics\, chemistry\, math or engineering PhD · Citizenship: Any (US/Canada\
+ ; listed visas)\nAmount: $560K: $100K/yr postdoc phase\, $120K/yr faculty 
+ phase (5 yrs)\nHow to apply: Letter of intent in August\; full proposal in
+  January if invited.\nEligibility: 12 to 60 months of postdoc at the full-
+ proposal deadline. PhD in a physical\, computational or engineering field.
+  At least one first-author paper. Not for K99 holders.\nLink: https://www.
+ bwfund.org/wp-content/uploads/2026/06/BWF-CASI-RFP-2027_v2.pdf\nTracker: h
+ ttps://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.bwfund.org/wp-content/uploads/2026/06/BWF-CASI-RFP-2027_v2.
+ pdf
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Burroughs Wellcome Career Award at the Scientific Interface due
+  in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Burroughs Wellcome Career Award at the Scientific Interface due
+  in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dp5-2027-09-09@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270909
+DTEND;VALUE=DATE:20270910
+SUMMARY:Fellowship deadline: NIH Director's Early Independence Award (DP5) 
+ (estimated)
+DESCRIPTION:Deadline: Early Sept 2027 (was Sept 10\, 2026)\nESTIMATED date 
+ from last year\; check the funder site.\nWho it's for: Grad students about
+  to finish\, to skip the postdoc · Citizenship: Any\nAmount: Up to $350K/
+ yr direct costs (Up to 5 yrs)\nHow to apply: Limited submission: MIT picks
+  up to 2 applicants\, usually months before NIH's deadline. Then an NIH ap
+ plication.\nEligibility: For the last cycle\, the PhD had to be finished b
+ etween May 2025 and Sept 2027\; the window moves forward a year each cycle
+ . Any citizenship.\nLink: https://files.simpler.grants.gov/opportunities/8
+ 518b002-2452-44e3-8b00-78fcaa5c7edb/attachments/7ad160c4-0399-4f47-adff-18
+ 9bd6b25542/RFA-RM-27-004-Full-Announcement.html\nTracker: https://fellowsh
+ ips.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://files.simpler.grants.gov/opportunities/8518b002-2452-44e3-8b00-
+ 78fcaa5c7edb/attachments/7ad160c4-0399-4f47-adff-189bd6b25542/RFA-RM-27-00
+ 4-Full-Announcement.html
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NIH Director's Early Independence Award (DP5) due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NIH Director's Early Independence Award (DP5) due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:nih_f31-2027-04-08@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270408
+DTEND;VALUE=DATE:20270409
+SUMMARY:Fellowship deadline: NIH F31 predoctoral fellowship (NRSA)
+DESCRIPTION:Deadline: Apr 8\, 2027 (then Aug 8\, Dec 8)\nDate confirmed on 
+ the funder site.\nWho it's for: PhD students at the dissertation stage · 
+ Citizenship: US citizen or PR\nAmount: $29\,364 stipend (2026) plus tuitio
+ n and an institutional allowance (Up to 5 yrs)\nHow to apply: NIH fellowsh
+ ip application with Lindsay as sponsor\; research training plan and refere
+ nce letters.\nEligibility: At the dissertation research stage by award. US
+  citizen\, national or permanent resident by award\; student-visa holders 
+ are not eligible.\nLink: https://www.cancer.gov/grants-training/training/f
+ unding/f31\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.cancer.gov/grants-training/training/funding/f31
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NIH F31 predoctoral fellowship (NRSA) due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NIH F31 predoctoral fellowship (NRSA) due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:f99k00-2027-04-08@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270408
+DTEND;VALUE=DATE:20270409
+SUMMARY:Fellowship deadline: NIH F99/K00 Predoctoral to Postdoctoral Transi
+ tion Award
+DESCRIPTION:Deadline: Apr 8\, 2027 (then Aug 8\, Dec 8)\nDate confirmed on 
+ the funder site.\nWho it's for: PhD students 1 to 2 yrs from finishing · 
+ Citizenship: US citizen or PR\nAmount: F99 at NRSA predoc rates\, then K00
+  postdoc salary and research funds (Up to 5 yrs (1-2 F99\, 3 K00))\nHow to
+  apply: NIH application under PA-27-037 with Lindsay as sponsor.\nEligibil
+ ity: In the dissertation stage and expected to need 1 to 2 years to finish
+  at award. US citizen\, national or permanent resident by award. Must not 
+ have started a postdoc.\nLink: https://files.simpler.grants.gov/opportunit
+ ies/94d057db-76e8-43de-8f13-89d62c167fe9/attachments/05a4691c-915b-4415-b7
+ 7d-42877ac4e2bb/PA-27-037-Full-Announcement.html\nTracker: https://fellows
+ hips.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://files.simpler.grants.gov/opportunities/94d057db-76e8-43de-8f13-
+ 89d62c167fe9/attachments/05a4691c-915b-4415-b77d-42877ac4e2bb/PA-27-037-Fu
+ ll-Announcement.html
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NIH F99/K00 Predoctoral to Postdoctoral Transition Award due in
+  2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NIH F99/K00 Predoctoral to Postdoctoral Transition Award due in
+  3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:aha_predoc-2027-08-03@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270803
+DTEND;VALUE=DATE:20270804
+SUMMARY:Fellowship deadline: American Heart Association Predoctoral Fellows
+ hip (estimated)
+DESCRIPTION:Deadline: Early Aug 2027 (was Aug 4\, 2026)\nESTIMATED date fro
+ m last year\; check the funder site.\nWho it's for: PhD students past cour
+ sework · Citizenship: Any (listed visas)\nAmount: $35\,914/yr ($29\,364 s
+ tipend\, health insurance\, project funds) (1 or 2 yrs)\nHow to apply: Pro
+ posal through AHA's portal\; must be an AHA member.\nEligibility: Full-tim
+ e PhD student who has finished initial coursework. US citizens\, permanent
+  residents and several visa types including F-1 and J-1.\nLink: https://pr
+ ofessional.heart.org/en/research-programs/aha-funding-opportunities/predoc
+ toral-fellowship\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://professional.heart.org/en/research-programs/aha-funding-opportu
+ nities/predoctoral-fellowship
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:American Heart Association Predoctoral Fellowship due in 2 week
+ s
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:American Heart Association Predoctoral Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gilliam-2027-10-26@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271026
+DTEND;VALUE=DATE:20271027
+SUMMARY:Fellowship deadline: HHMI Gilliam Fellowship (estimated)
+DESCRIPTION:Deadline: Late Oct 2027 (was Oct 27\, 2026)\nESTIMATED date fro
+ m last year\; check the funder site.\nWho it's for: 2nd or 3rd year PhD st
+ udents\, applying with their adviser · Citizenship: Any (if fundable)\nAm
+ ount: Yearly stipend\, allowance and tuition support (amounts not stated) 
+ (Up to 3 yrs\, then up to 4 yrs as a postdoc)\nHow to apply: Joint applica
+ tion from the student and Lindsay\, plus one more reference.\nEligibility:
+  In the 2nd or 3rd year of a biology PhD at the deadline. US citizens\, pe
+ rmanent residents\, and international students who can be funded at their 
+ institution.\nLink: https://www.hhmi.org/node/3373\nTracker: https://fello
+ wships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.hhmi.org/node/3373
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:HHMI Gilliam Fellowship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:HHMI Gilliam Fellowship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:soros-2027-10-28@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271028
+DTEND;VALUE=DATE:20271029
+SUMMARY:Fellowship deadline: Paul & Daisy Soros Fellowship for New American
+ s (estimated)
+DESCRIPTION:Deadline: Late Oct 2027 (was Oct 29\, 2026)\nESTIMATED date fro
+ m last year\; check the funder site.\nWho it's for: Immigrants or children
+  of immigrants\, 30 or younger\, before 3rd year of grad school · Citizen
+ ship: New Americans (see rules)\nAmount: Up to $25K/yr stipend plus half o
+ f tuition (up to $10K a semester) (2 yrs)\nHow to apply: Online applicatio
+ n with essays and recommendations.\nEligibility: 30 or younger at the dead
+ line\; immigrant (naturalized\, green card\, asylee or refugee\, or US hig
+ h school and college graduate) or child of immigrants. Must not have start
+ ed the 3rd year of the grad program.\nLink: https://pdsoros.org/eligibilit
+ y/\nTracker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://pdsoros.org/eligibility/
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Paul & Daisy Soros Fellowship for New Americans due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Paul & Daisy Soros Fellowship for New Americans due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:nsf_grfp-2027-10-18@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271018
+DTEND;VALUE=DATE:20271019
+SUMMARY:Fellowship deadline: NSF Graduate Research Fellowship (GRFP) (estim
+ ated)
+DESCRIPTION:Deadline: Mid-Oct 2027 (life sciences was Oct 19\, 2026)\nESTIM
+ ATED date from last year\; check the funder site.\nWho it's for: Seniors\,
+  college graduates not yet in grad school\, first-year grad students · Ci
+ tizenship: US citizen or PR\nAmount: $37K/yr stipend plus $16K/yr to the s
+ chool (3 yrs (within 5))\nHow to apply: Personal and research statements a
+ nd 3 reference letters (letters due a few days early). Lindsay can write o
+ ne.\nEligibility: Seniors\, bachelor's holders never enrolled in grad scho
+ ol (any number of tries)\, and first-year grad students. US citizen\, nati
+ onal or permanent resident.\nLink: https://www.nsf.gov/funding/opportuniti
+ es/grfp-nsf-graduate-research-fellowship-program/nsf26-526/solicitation\nT
+ racker: https://fellowships.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://www.nsf.gov/funding/opportunities/grfp-nsf-graduate-research-fe
+ llowship-program/nsf26-526/solicitation
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NSF Graduate Research Fellowship (GRFP) due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NSF Graduate Research Fellowship (GRFP) due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:goldwater-2027-01-29@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20270129
+DTEND;VALUE=DATE:20270130
+SUMMARY:Fellowship deadline: Barry Goldwater Scholarship
+DESCRIPTION:Deadline: National Jan 29\, 2027\; MIT's internal deadline is e
+ arlier\nDate confirmed on the funder site.\nWho it's for: College sophomor
+ es and juniors · Citizenship: US citizen or PR\nAmount: Tuition\, fees\, 
+ books\, room and board (amount not stated on the page) (Up to 2 yrs)\nHow 
+ to apply: Through MIT's Goldwater campus representative: interest form\, 3
+ -page research essay\, 3 letters (Lindsay's letter matters most).\nEligibi
+ lity: Sophomore or junior\; US citizen or permanent resident. MIT's campus
+  deadline may already have passed\, so ask the campus representative now.\
+ nLink: https://goldwaterscholarship.gov/?p=85\nTracker: https://fellowship
+ s.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://goldwaterscholarship.gov/?p=85
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Barry Goldwater Scholarship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Barry Goldwater Scholarship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:goldwater_intern-2027-11-01@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271101
+DTEND;VALUE=DATE:20271102
+SUMMARY:Fellowship deadline: Goldwater Summer Research Internship (estimate
+ d)
+DESCRIPTION:Deadline: Early Nov 2027 (est.\; 2026 was Nov 2)\nESTIMATED dat
+ e from last year\; check the funder site.\nWho it's for: College first-yea
+ rs and sophomores · Citizenship: Not stated\nAmount: $10\,500 stipend (10
+  weeks)\nHow to apply: Online application (new program in 2027).\nEligibil
+ ity: Aimed at college first-years and sophomores\; 20 positions in 2027.\n
+ Link: https://goldwaterscholarship.gov/?p=1587\nTracker: https://fellowshi
+ ps.williamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://goldwaterscholarship.gov/?p=1587
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:Goldwater Summer Research Internship due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:Goldwater Summer Research Internship due in 3 days
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:nih_lrp-2027-11-18@caselab-fellowships-tracker
+DTSTAMP:20261209T003611Z
+DTSTART;VALUE=DATE:20271118
+DTEND;VALUE=DATE:20271119
+SUMMARY:Fellowship deadline: NIH Loan Repayment Program (estimated)
+DESCRIPTION:Deadline: Mid-Nov 2027 (was Nov 19\, 2026)\nESTIMATED date from
+  last year\; check the funder site.\nWho it's for: Researchers with studen
+ t debt · Citizenship: Not confirmed (historically US citizen or PR)\nAmou
+ nt: Up to $100K of student loans repaid (2-yr commitment)\nHow to apply: O
+ nline LRP application from September to November.\nEligibility: At least 2
+ 0 hours a week of NIH-mission research at a nonprofit. Tracks: clinical (L
+ 30)\, pediatric (L40) and FOCUS (L70\, new).\nLink: https://grants.nih.gov
+ /news-events/nih-extramural-nexus-news/2026/09/fy27-nih-extramural-loan-re
+ payment-program-now-accepting-applications\nTracker: https://fellowships.w
+ illiamdeanbtc.com
+CATEGORIES:Fellowships
+TRANSP:TRANSPARENT
+URL:https://grants.nih.gov/news-events/nih-extramural-nexus-news/2026/09/fy
+ 27-nih-extramural-loan-repayment-program-now-accepting-applications
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P14D
+DESCRIPTION:NIH Loan Repayment Program due in 2 weeks
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P3D
+DESCRIPTION:NIH Loan Repayment Program due in 3 days
+END:VALARM
+END:VEVENT
+END:VCALENDAR

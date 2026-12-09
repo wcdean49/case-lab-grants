@@ -1,7 +1,10 @@
-// Serves the tracker and stores the shared edits (status, owner, next step,
-// notes, amount awarded, and current-funding cells) in Workers KV.
-// Cloudflare Access sits in front of the whole site, so only people on the
-// Access list reach any of this.
+// Serves two private trackers from one Worker and stores their shared edits
+// (status, owner, next step, notes, amount awarded, and the editable "held
+// now" table) in Workers KV:
+//   grants.williamdeanbtc.com       -> public/index.html, KV keys g:<id>, c:<id>
+//   fellowships.williamdeanbtc.com  -> public/fellowships/, KV keys fg:<id>, fc:<id>
+// Cloudflare Access sits in front of each hostname, so only people on that
+// hostname's Access list reach it. Each site sees only its own pages and data.
 const MAX = 20000;
 const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'updated_at'];
 const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'notes', 'removed', 'updated_at'];
@@ -33,13 +36,36 @@ async function listAll(kv, prefix) {
   return rows;
 }
 
+const FELLOWSHIPS_HOST = 'fellowships.williamdeanbtc.com';
+
+// Fellowships pages live under /fellowships/ in the assets; shared files
+// (/vendor/) are served as they are.
+function fellowshipsAsset(request, url) {
+  let path = url.pathname;
+  if (!path.startsWith('/vendor/')) {
+    path = (path === '/' || path === '/index.html') ? '/fellowships/' : '/fellowships' + path;
+  }
+  const u = new URL(url); u.pathname = path;
+  return new Request(u, request);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    const fellowships = url.hostname === FELLOWSHIPS_HOST;
+    if (fellowships && !request.headers.get('cf-access-jwt-assertion')) {
+      // Cloudflare Access adds this header; without it Access isn't set up yet.
+      return new Response('This site needs Cloudflare Access turned on first.', { status: 403 });
+    }
+    if (!url.pathname.startsWith('/api/')) {
+      if (fellowships) return env.ASSETS.fetch(fellowshipsAsset(request, url));
+      if (url.pathname === '/fellowships' || url.pathname.startsWith('/fellowships/')) return new Response('Not found', { status: 404 });
+      return env.ASSETS.fetch(request);
+    }
+    const pre = fellowships ? 'f' : '';
 
     if (url.pathname === '/api/state' && request.method === 'GET') {
-      const [grants, current] = await Promise.all([listAll(env.STORE, 'g:'), listAll(env.STORE, 'c:')]);
+      const [grants, current] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:')]);
       return json({ grants, current });
     }
 
@@ -54,7 +80,7 @@ export default {
       const row = pick(body, kind === 'grants' ? GRANT_FIELDS : CUR_FIELDS);
       const who = request.headers.get('cf-access-authenticated-user-email');
       if (who) row.updated_by = who;
-      await env.STORE.put((kind === 'grants' ? 'g:' : 'c:') + id, JSON.stringify(row));
+      await env.STORE.put(pre + (kind === 'grants' ? 'g:' : 'c:') + id, JSON.stringify(row));
       return json({ ok: true });
     }
     return json({ error: 'not found' }, 404);

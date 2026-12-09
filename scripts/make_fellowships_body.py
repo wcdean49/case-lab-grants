@@ -1,0 +1,96 @@
+"""Makes scripts/fellowships-body.html from the grants page (scripts/tracker-body.html),
+so both pages share one design and one set of features.
+Run: python3 scripts/make_fellowships_body.py (build.py runs it for you)."""
+import re
+from pathlib import Path
+root = Path(__file__).resolve().parent.parent
+s = (root / 'scripts/tracker-body.html').read_text()
+
+def rep(a, b, count=1):
+    global s
+    n = s.count(a)
+    assert n == count, (n, a)
+    s = s.replace(a, b)
+
+rep('<h1>Case Lab grant tracker</h1>', '<h1>Case Lab fellowships tracker</h1>')
+rep('Grants Lindsay Case could apply for, beyond what she already holds. Next deadline:',
+    'Fellowships and awards that Case Lab postdocs, grad students, technicians and undergrads could apply for. Each row says who it is for and whether non-US citizens can apply; most need a letter from Lindsay, so tell her early. Next deadline:')
+# Citizenship filter
+rep('''      <select class="dash-select" id="f-status" aria-label="Status">''',
+    '''      <select class="dash-select" id="f-cit" aria-label="Citizenship">
+        <option value="">Any citizenship rule</option>
+        <option value="open">Open to non-US citizens</option>
+        <option value="us">US citizens or permanent residents only</option>
+      </select>
+      <select class="dash-select" id="f-status" aria-label="Status">''')
+rep("<option value=\"score\">Highest grant score first</option>", "<option value=\"score\">Highest score first</option>")
+rep("return { cat: p.cat || '',", "return { cit: p.cit || '', cat: p.cat || '',")
+rep("    if (f.effort && r.effort_level !== f.effort) return false;\n",
+    "    if (f.effort && r.effort_level !== f.effort) return false;\n"
+    "    const cit = String(r.citizenship || '');\n"
+    "    if (f.cit === 'open' && !/^Any/.test(cit)) return false;\n"
+    "    if (f.cit === 'us' && !/^US citizen/.test(cit)) return false;\n")
+rep("const hay = [r.opportunity, r.category,", "const hay = [r.opportunity, r.funder, r.who, r.citizenship, r.category,")
+rep("bind('#f-effort', 'effort', 'change');", "bind('#f-effort', 'effort', 'change');\nbind('#f-cit', 'cit', 'change');")
+# Table columns
+rep('''          <th data-field="opportunity" data-sort="opportunity" class="sortable">Opportunity</th>
+          <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Grant score</th>''',
+    '''          <th data-field="opportunity" data-sort="opportunity" class="sortable">Fellowship</th>
+          <th data-field="who" data-sort="who" class="sortable">Who it's for</th>
+          <th data-field="citizenship" data-sort="citizenship" class="sortable">Citizenship</th>
+          <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Score</th>''')
+rep('''          <th data-field="amount">Amount details</th>
+          <th data-field="effort"''', '''          <th data-field="amount">Amount details</th>
+          <th data-field="length">Length</th>
+          <th data-field="effort"''')
+rep('const NC = 13;', 'const NC = 16;')
+rep("tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'),",
+    "tr.append(td(r.category_short), nm, td(r.who, 'wide'), td(r.citizenship), td(String(GT.score(r)), 'num'),")
+rep("td(r.amount, 'wide'), td(r.effort), fit,", "td(r.amount, 'wide'), td(r.length), td(r.effort), fit,")
+rep("      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();\n",
+    "      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();\n"
+    "      if (key === 'who' || key === 'citizenship') return (r[key] || '').toLowerCase() || null;\n")
+# Score: fellowship amounts run from about $10K to $2M
+rep("Math.log(usd / 25e3) / Math.log(3.5e6 / 25e3)", "Math.log(usd / 10e3) / Math.log(2e6 / 10e3)")
+rep("e.g. 450000", "e.g. 60000")
+# Sections
+rep('<p class="muted">Grants she applied for whose deadline has passed:', '<p class="muted">Fellowships someone in the lab applied for whose deadline has passed:')
+rep('<h2>Expired grants</h2>', '<h2>Expired fellowships</h2>')
+rep("Deadlines that have passed for grants she didn't apply to, most recent first.", "Deadlines that have passed for fellowships nobody in the lab applied to, most recent first.")
+rep("A grant marked Submitted, Awarded or Rejected", "A fellowship marked Submitted, Awarded or Rejected")
+s = re.sub(r"'No deadlines have passed yet\.[^']*'", "'No deadlines have passed yet. The first will be the HHMI Hanna Gray Fellows Program on Dec 15.'", s, count=1)
+rep('<h2>Current and past funding</h2>', '<h2>Fellowships lab members hold</h2>')
+s, n = re.subn(r'(<section id="current"[^>]*>\s*<h2>[^<]*</h2>\s*<p class="muted">)[^<]*(</p>)',
+              r"\1Starting rows come from the lab website. Add each person's fellowships, amounts and end dates, so the list above can skip what people already have. Every cell saves when you leave it.\2", s)
+assert n == 1
+rep('<button type="button" class="btn" id="cur-add">Add a funding row</button>', '<button type="button" class="btn" id="cur-add">Add a fellowship</button>')
+rep('''          <th data-field="category">Category</th>
+          <th data-field="award">Award</th>''', '''          <th data-field="category">Person</th>
+          <th data-field="award">Fellowship</th>''')
+rep("'Current funding could not load.'", "'This table could not load.'")
+# Timeline lanes
+s, n = re.subn(r"const order = \[[^\]]*\];", "const order = ['Postdoc', 'Transition', 'Grad student', 'Undergrad & pre-grad', 'MIT & other'];", s)
+assert n == 1
+rep("aria-label', `Timeline of ${rows.length} grant deadlines", "aria-label', `Timeline of ${rows.length} fellowship deadlines")
+# Outlook export
+rep("'Grant deadline: ' + r.opportunity", "'Fellowship deadline: ' + r.opportunity")
+rep("'9:00 AM', desc, 'Grants',", "'9:00 AM', desc, 'Fellowships',")
+rep("case-lab-grant-deadlines-outlook.csv", "case-lab-fellowship-deadlines-outlook.csv")
+rep("      'Amount: ' + (g.amount || ''),\n", "      'Who: ' + (g.who || '') + ' · Citizenship: ' + (g.citizenship || ''),\n      'Amount: ' + (g.amount || ''),\n")
+rep('''<button type="button" class="btn" id="dl-outlook">Download deadlines for Outlook (CSV)</button>''',
+    '''<button type="button" class="btn" id="dl-outlook">Download deadlines for Outlook (CSV)</button>
+      <a class="btn" href="/fellowship-deadlines.ics" download>Calendar file (.ics)</a>''')
+# How-to-read notes
+s, n = re.subn(r'(<summary>)[^<]*(</summary>\s*<ul>).*?(</ul>)', lambda m: m.group(1) + 'How to read who, citizenship, fit, effort, confidence, score and dates' + m.group(2) + '''
+      <li>Who it's for: the career stage the funder asks for. Many postdoc fellowships only take people in their first year or two after the PhD, so apply early.</li>
+      <li>Citizenship: "US citizen or PR" means US citizens, nationals and permanent residents only. "Any" means visa holders can apply, usually only for work at a US institution. Other rows say what they need.</li>
+      <li>Fit: how well the fellowship matches the lab's science (membrane signaling, receptor clustering, condensates, cancer). "Needs an angle" means the funder only takes one field, such as heart disease or certain cancers. "Low" means a poor match.</li>
+      <li>Effort: Low is a letter of intent or short form. Medium is a proposal of a few pages with letters. High is a full NIH-style application.</li>
+      <li>Confidence: my estimate, as a percentage, that the row is current and correct. 85% or more means checked on the funder's own page. Lower means a date is estimated or a detail (often the stipend) wasn't on the official page.</li>
+      <li>Score (0 to 100): estimated total amount (35 points, on a log scale from $10K to $2M), fit (35), confidence (20) and effort (10: Low 10, Medium 5, High 0). Click the header to rank by it.</li>
+      <li>Dates: estimated dates come from last year's cycle and change when the funder posts the new call. The Outlook file and the .ics calendar file include reminders 2 weeks and 3 days before each deadline.</li>
+    ''' + m.group(3), s, count=1, flags=re.S)
+assert n == 1
+out = root / 'scripts/fellowships-body.html'
+out.write_text(s)
+print('wrote', out)
