@@ -241,6 +241,12 @@ body .gt td.with-logo { display: flex; align-items: center; gap: 0; }
 /* KPI cards keep their colored top edge and a light tint of the same color */
 body .gt .kpi.card { border-top: 4px solid var(--k, var(--accent)); background: color-mix(in srgb, var(--k, var(--accent)) 7%, var(--color-panel)); }
 @media (prefers-color-scheme: dark) { body .gt .kpi.card { background: color-mix(in srgb, var(--k, var(--accent)) 12%, var(--color-panel)); } }
+/* Congratulations bar above the header for recent awards */
+body .gt #congrats:empty { display: none; }
+body .gt #congrats { display: grid; gap: 8px; }
+body .gt .congrats-bar { display: flex; gap: 12px; align-items: center; padding: 12px 18px; border-radius: 12px; font-size: 1.05rem; color: #3d2c00; background: linear-gradient(90deg, #fff3c4, #ffe08a); border: 1px solid #e8c34a; }
+body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
+@media print { body .gt #congrats { display: none; } }
 
 </style>
 <script src="/vendor/d3.min.js"></script>
@@ -493,6 +499,7 @@ body .gt .kpi.card { border-top: 4px solid var(--k, var(--accent)); background: 
 </style>
 
 <div class="gt">
+  <div id="congrats" data-draw="congrats" role="status" aria-live="polite"></div>
   <header id="top">
     <img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99">
     <h1>Case Lab grant tracker</h1>
@@ -1618,6 +1625,30 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     const sm = GT.statusMap();
     return o.data.filter((r) => GT.expired(r) && ['Considering', 'Planned', 'Drafting'].includes((sm.get(String(r.id)) || {}).status));
   };
+
+  // Congratulations bar: each award shows from its answer date until the
+  // Monday weekly refresh at least 21 days later (so 21 to 27 days).
+  GT.congratsUntil = (decided) => {
+    const t = Date.parse(decided + 'T00:00:00Z') + 21 * 864e5;
+    const dow = new Date(t).getUTCDay();
+    return t + ((8 - dow) % 7) * 864e5;
+  };
+  dash.draw('congrats', (box) => {
+    box.replaceChildren();
+    const list = GT.applications(); if (!list) return;
+    const today = GT.todayUTC();
+    const wins = list.filter((a) => a.won && a.decided && Date.parse(a.decided + 'T00:00:00Z') <= today && today < GT.congratsUntil(a.decided))
+      .sort((a, b) => b.decided.localeCompare(a.decided));
+    wins.forEach((a) => {
+      const bar = document.createElement('div'); bar.className = 'congrats-bar';
+      const ico = document.createElement('span'); ico.className = 'cg-ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = '\u{1F389}';
+      const txt = document.createElement('span');
+      const b = document.createElement('b'); b.textContent = 'Congratulations' + (a.owner ? ', ' + a.owner : '') + '!';
+      const amt = a.awarded && !a.awEst ? ' ($' + d3.format(',')(a.awarded) + ')' : '';
+      txt.append(b, ' ' + a.name + ' was awarded' + amt + ' on ' + d3.utcFormat('%b %-d, %Y')(new Date(a.decided + 'T00:00:00Z')) + '.');
+      bar.append(ico, txt); box.append(bar);
+    });
+  });
 
   dash.draw('pg-kpis', (box) => {
     const list = GT.applications();
