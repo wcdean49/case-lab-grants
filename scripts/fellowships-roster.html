@@ -2,7 +2,8 @@
 // Lab roster: who is in the lab, saved for everyone like the other edits.
 // GT.couldApply() uses it to suggest names for each fellowship.
 Object.assign(GT, {
-  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'notes'],
+  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'goal', 'topic', 'phd_from', 'visa', 'notes'],
+  GOALS: ['Not sure', 'Faculty job', 'Industry or other'],
   ROLES: ['Postdoc', 'Grad student', 'Technician', 'Undergrad', 'Staff scientist', 'Other'],
   US: ['Not sure', 'Yes', 'No'],
   ROLE_KEY: { Postdoc: 'postdoc', 'Grad student': 'grad', Technician: 'tech', Undergrad: 'undergrad' },
@@ -36,6 +37,7 @@ Object.assign(GT, {
     people.forEach((p) => {
       const key = GT.ROLE_KEY[p.role];
       if (!key || !roles.includes(key)) return;
+      if (r.category_short === 'Transition' && key === 'postdoc' && p.goal === 'Industry or other') return;
       let unsure = false;
       if (r.us_only === 'yes') { if (p.us === 'No') return; if (p.us !== 'Yes') unsure = true; }
       if (key === 'postdoc' && r.max_phd_years) {
@@ -48,7 +50,9 @@ Object.assign(GT, {
         if (t == null) unsure = true;
         else { const yr = Math.floor((due - t) / (365.25 * 864e5)) + 1; if (yr < lo || yr > hi) return; }
       }
-      out.push(p.name.trim() + (unsure ? ' (?)' : ''));
+      const ends = GT.ym(p.ends);
+      const busy = ends != null && (p.holds || '').trim() && ends > due + 180 * 864e5;
+      out.push(p.name.trim() + (unsure ? ' (?)' : '') + (busy ? ` (funded to ${p.ends})` : ''));
     });
     return out.join(', ');
   },
@@ -59,7 +63,7 @@ dash.draw('roster', (tb) => {
   if (ae && tb.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
   const c = dash.data('roster'); const e = dash.data('roster_edits');
   if (c.status !== 'ok' || e.status !== 'ok') {
-    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8;
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 13;
     td.textContent = c.status === 'error' ? 'The roster could not load.' : '—'; tr.append(td); tb.replaceChildren(tr); return;
   }
   const em = new Map((e.data || []).map((r) => [String(r.id), r]));
@@ -67,19 +71,19 @@ dash.draw('roster', (tb) => {
   const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
     .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
     .filter((r) => !r.removed);
-  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', notes: 'Notes' };
+  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', ends: 'e.g. 2027-08', topic: 'e.g. condensates, glioblastoma', phd_from: 'e.g. Duke, USA', visa: 'e.g. J-1, H-1B, F-1', notes: 'Notes' };
   tb.replaceChildren(...rows.map((r) => {
     const tr = document.createElement('tr');
     GT.ROSTER_FIELDS.forEach((k) => {
       const td = document.createElement('td');
       let el;
-      if (k === 'role' || k === 'us') {
+      if (k === 'role' || k === 'us' || k === 'goal') {
         el = document.createElement('select'); el.className = 'dash-select';
-        (k === 'role' ? GT.ROLES : GT.US).forEach((o) => el.append(new Option(o, o)));
-        el.value = r[k] || (k === 'us' ? 'Not sure' : 'Other');
+        ({ role: GT.ROLES, us: GT.US, goal: GT.GOALS })[k].forEach((o) => el.append(new Option(o, o)));
+        el.value = r[k] || (k === 'role' ? 'Other' : 'Not sure');
       } else {
         el = document.createElement('input'); el.type = 'text'; el.placeholder = ph[k];
-        el.className = 'field' + (k === 'holds' || k === 'notes' ? ' wide' : '');
+        el.className = 'field' + (k === 'holds' || k === 'notes' || k === 'topic' ? ' wide' : '');
         el.value = r[k] || '';
         el.onkeydown = (ev) => { if (ev.key === 'Enter') el.blur(); };
       }

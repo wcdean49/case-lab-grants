@@ -447,7 +447,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
 
   <section id="roster" class="no-print">
     <h2>Lab roster</h2>
-    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column above uses each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it.</p>
+    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column above uses each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
     <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
     <div class="scroll">
       <table id="roster-table">
@@ -458,6 +458,11 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
           <th>Started grad school or lab (year-month)</th>
           <th>US citizen or permanent resident</th>
           <th>Fellowship held now</th>
+          <th>Fellowship ends (year-month)</th>
+          <th>Career goal</th>
+          <th>Research topic</th>
+          <th>PhD from (school, country)</th>
+          <th>Visa type, if any</th>
           <th>Notes</th>
           <th><span class="muted">Remove</span></th>
         </tr></thead>
@@ -765,13 +770,13 @@ nextField('next-days', (r) => r.days_left === 0 ? 'today' : r.days_left === 1 ? 
 dash.draw('whatsnew', (sec) => {
   const w = dash.data('weekly');
   const d = w.status === 'ok' ? w.data || {} : {};
-  const lists = [['New grants found', d.new || []], ['Changed', d.changed || []], ['Deadlines moved to the next cycle', d.rolled_forward || []], ['Removed', d.removed || []]].filter(([, l]) => l.length);
+  const lists = [['New fellowships found', d.new || []], ['Changed', d.changed || []], ['Deadlines moved to the next cycle', d.rolled_forward || []], ['Removed', d.removed || []]].filter(([, l]) => l.length);
   sec.hidden = !d.week;
   if (!d.week) { sec.replaceChildren(); return; }
   const h = document.createElement('h2'); h.textContent = `What's new this week (${GT.fmt(GT.parse(d.week))})`;
   const out = [h];
   if (d.summary) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = d.summary; out.push(p); }
-  if (!lists.length) { const p = document.createElement('p'); p.textContent = 'No new grants or changes this week.'; out.push(p); }
+  if (!lists.length) { const p = document.createElement('p'); p.textContent = 'No new fellowships or changes this week.'; out.push(p); }
   lists.forEach(([title, list]) => {
     const h4 = document.createElement('h3'); h4.style.margin = 'var(--cds-gap-md) 0 var(--cds-gap-xs)'; h4.style.fontSize = 'var(--cds-font-size-body)'; h4.textContent = `${title} (${list.length})`;
     const ul = document.createElement('ul'); ul.style.margin = '0'; ul.style.paddingLeft = '1.2em';
@@ -1131,7 +1136,8 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
 // Lab roster: who is in the lab, saved for everyone like the other edits.
 // GT.couldApply() uses it to suggest names for each fellowship.
 Object.assign(GT, {
-  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'notes'],
+  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'goal', 'topic', 'phd_from', 'visa', 'notes'],
+  GOALS: ['Not sure', 'Faculty job', 'Industry or other'],
   ROLES: ['Postdoc', 'Grad student', 'Technician', 'Undergrad', 'Staff scientist', 'Other'],
   US: ['Not sure', 'Yes', 'No'],
   ROLE_KEY: { Postdoc: 'postdoc', 'Grad student': 'grad', Technician: 'tech', Undergrad: 'undergrad' },
@@ -1165,6 +1171,7 @@ Object.assign(GT, {
     people.forEach((p) => {
       const key = GT.ROLE_KEY[p.role];
       if (!key || !roles.includes(key)) return;
+      if (r.category_short === 'Transition' && key === 'postdoc' && p.goal === 'Industry or other') return;
       let unsure = false;
       if (r.us_only === 'yes') { if (p.us === 'No') return; if (p.us !== 'Yes') unsure = true; }
       if (key === 'postdoc' && r.max_phd_years) {
@@ -1177,7 +1184,9 @@ Object.assign(GT, {
         if (t == null) unsure = true;
         else { const yr = Math.floor((due - t) / (365.25 * 864e5)) + 1; if (yr < lo || yr > hi) return; }
       }
-      out.push(p.name.trim() + (unsure ? ' (?)' : ''));
+      const ends = GT.ym(p.ends);
+      const busy = ends != null && (p.holds || '').trim() && ends > due + 180 * 864e5;
+      out.push(p.name.trim() + (unsure ? ' (?)' : '') + (busy ? ` (funded to ${p.ends})` : ''));
     });
     return out.join(', ');
   },
@@ -1188,7 +1197,7 @@ dash.draw('roster', (tb) => {
   if (ae && tb.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
   const c = dash.data('roster'); const e = dash.data('roster_edits');
   if (c.status !== 'ok' || e.status !== 'ok') {
-    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8;
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 13;
     td.textContent = c.status === 'error' ? 'The roster could not load.' : '—'; tr.append(td); tb.replaceChildren(tr); return;
   }
   const em = new Map((e.data || []).map((r) => [String(r.id), r]));
@@ -1196,19 +1205,19 @@ dash.draw('roster', (tb) => {
   const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
     .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
     .filter((r) => !r.removed);
-  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', notes: 'Notes' };
+  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', ends: 'e.g. 2027-08', topic: 'e.g. condensates, glioblastoma', phd_from: 'e.g. Duke, USA', visa: 'e.g. J-1, H-1B, F-1', notes: 'Notes' };
   tb.replaceChildren(...rows.map((r) => {
     const tr = document.createElement('tr');
     GT.ROSTER_FIELDS.forEach((k) => {
       const td = document.createElement('td');
       let el;
-      if (k === 'role' || k === 'us') {
+      if (k === 'role' || k === 'us' || k === 'goal') {
         el = document.createElement('select'); el.className = 'dash-select';
-        (k === 'role' ? GT.ROLES : GT.US).forEach((o) => el.append(new Option(o, o)));
-        el.value = r[k] || (k === 'us' ? 'Not sure' : 'Other');
+        ({ role: GT.ROLES, us: GT.US, goal: GT.GOALS })[k].forEach((o) => el.append(new Option(o, o)));
+        el.value = r[k] || (k === 'role' ? 'Other' : 'Not sure');
       } else {
         el = document.createElement('input'); el.type = 'text'; el.placeholder = ph[k];
-        el.className = 'field' + (k === 'holds' || k === 'notes' ? ' wide' : '');
+        el.className = 'field' + (k === 'holds' || k === 'notes' || k === 'topic' ? ' wide' : '');
         el.value = r[k] || '';
         el.onkeydown = (ev) => { if (ev.key === 'Enter') el.blur(); };
       }

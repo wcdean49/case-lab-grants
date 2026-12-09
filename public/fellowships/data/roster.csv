@@ -1,11 +1,11 @@
-id,name,role,phd,start,us,holds,notes
-p01,Xiaohang Cheng,Postdoc,,,Not sure,American Heart Association Postdoctoral Fellowship,
-p02,Dustin Tillman,Postdoc,,,Not sure,National Cancer Center Postdoctoral Fellowship,
-p03,Jibin Sadasivan,Postdoc,,,Not sure,,
-p04,Arnav Saha,Postdoc,,,Not sure,,
-p05,Chunlei Zhang,Postdoc,,,Not sure,,
-p06,Kyle White,Grad student,,,Not sure,,Biology PhD program
-p07,Nick Lea,Other,2026-04,,Not sure,,Research specialist after his April 2026 PhD; change role to Postdoc if he starts a postdoc
-p08,Max Ni,Technician,,2026-07,Not sure,,Master's in biology (Case Western)
-p09,Katie Stratton,Technician,,2023-06,Not sure,,
-p10,Yunyi Ling,Undergrad,,2025-08,Not sure,,MIT UROP; started college fall 2025
+id,name,role,phd,start,us,holds,ends,goal,topic,phd_from,visa,notes
+p01,Xiaohang Cheng,Postdoc,,,Not sure,American Heart Association Postdoctoral Fellowship,,,,,,
+p02,Dustin Tillman,Postdoc,,,Not sure,National Cancer Center Postdoctoral Fellowship,,,,,,
+p03,Jibin Sadasivan,Postdoc,,,Not sure,,,,,,,
+p04,Arnav Saha,Postdoc,,,Not sure,,,,,,,
+p05,Chunlei Zhang,Postdoc,,,Not sure,,,,,,,
+p06,Kyle White,Grad student,,,Not sure,,,,,,,Biology PhD program
+p07,Nick Lea,Other,2026-04,,Not sure,,,,,,,Research specialist after his April 2026 PhD; change role to Postdoc if he starts a postdoc
+p08,Max Ni,Technician,,2026-07,Not sure,,,,,,,Master's in biology (Case Western)
+p09,Katie Stratton,Technician,,2023-06,Not sure,,,,,,,
+p10,Yunyi Ling,Undergrad,,2025-08,Not sure,,,,,,,MIT UROP; started college fall 2025
