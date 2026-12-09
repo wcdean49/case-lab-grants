@@ -151,14 +151,14 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt .checklist input { accent-color: var(--accent); }
 .gt .newhire li .sub b { color: var(--color-fg); font-weight: 600; }
 
-/* Arrange sections panel */
-.arrange-panel { position: fixed; top: 72px; right: 16px; z-index: 50; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 96px); overflow: auto; box-shadow: 0 8px 28px rgba(0,0,0,.25); background: var(--color-panel, var(--color-bg)); }
-.arrange-panel h3 { margin: 0 0 4px; }
-.arrange-panel ol { list-style: none; padding: 0; margin: 8px 0; }
-.arrange-panel li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--color-border-line); }
-.arrange-panel li .btn { padding: 2px 10px; min-width: 2.2em; }
-.arrange-panel .btn[disabled] { opacity: .35; cursor: default; }
-.arrange-panel[hidden] { display: none !important; }
-body .gt header#top .arrange-panel { color: var(--color-fg); background: var(--color-panel); }
-body .gt header#top .arrange-panel .muted { color: var(--color-fg-muted); }
-body .gt header#top .arrange-panel .btn { color: var(--color-fg); background: var(--color-bg); border-color: var(--color-border-line); }
+/* Up and down arrows on each section */
+.gt .mv-item { position: relative; }
+.gt .mv-ctl { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; gap: 2px; opacity: .45; transition: opacity .15s; }
+.gt .mv-item:hover > .mv-ctl, .gt .mv-ctl:focus-within { opacity: 1; }
+.gt .mv-ctl button { font: inherit; font-size: 12px; line-height: 1; width: 24px; height: 22px; padding: 0; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+.gt .mv-ctl button:hover:not([disabled]) { border-color: var(--color-fg-muted); }
+.gt .mv-ctl button[disabled] { opacity: .3; cursor: default; }
+.gt .kpis.mv-item > .mv-ctl, .gt .two.mv-item > .mv-ctl, .gt .pp-grid.mv-item > .mv-ctl { top: -14px; }
+.gt #attn-row:has(> #todo[hidden]) { grid-template-columns: 1fr; }
+@media (hover: none) { .gt .mv-ctl { opacity: .8; } }
+@media print { .gt .mv-ctl { display: none; } }
