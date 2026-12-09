@@ -143,6 +143,7 @@ rep('data-burn-view="lines" aria-pressed="false">Each award separately', 'data-b
 rep('\n    <button type="button" role="tab" data-tab="outreach">Contacts and honors</button>', '')
 s, n = re.subn(r'\n  <section id="outreach">.*?\n  </section>', '', s, count=1, flags=re.S); assert n == 1
 s, n = re.subn(r'    <div class="card" id="mix">.*?</div></div>\n', '', s, count=1, flags=re.S); assert n == 1
+s, n = re.subn(r'    <div class="card" id="oblig">.*?</tbody></table></div></div>\n', '', s, count=1, flags=re.S); assert n == 1
 # Checklist items for a fellowship application
 rep("CHECK_ITEMS: ['Program officer contacted', 'Specific aims or summary drafted', 'Full draft', 'Biosketch updated', 'Budget and justification', 'Letters of support', 'Sent to MIT RAS (5 business days before)'],",
     "CHECK_ITEMS: ['Research proposal drafted', 'Reference letters requested', 'Reference letters received', 'Sponsor statement from Lindsay', 'Training plan', 'CV or biosketch', 'Transcripts or diploma', 'eRA Commons ID (NIH only)'],")

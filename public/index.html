@@ -172,6 +172,25 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 @media (hover: none) { .gt .mv-ctl { opacity: .8; } }
 @media print { .gt .mv-ctl { display: none; } }
 
+/* Phone only: table rows become cards. Nothing here applies above 640px. */
+@media (max-width: 640px) {
+  .gt table.cardify, .gt table.cardify tbody { display: block; width: 100%; min-width: 0; }
+  .gt table.cardify thead { display: none; }
+  .gt table.cardify tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--color-border-line); border-radius: 10px; background: var(--color-panel); }
+  .gt table.cardify tr.grp, .gt table.cardify tr.detail { display: block; border: 0; background: none; padding: 6px 0; }
+  .gt table.cardify td { display: block; padding: 0; border: 0; min-width: 0 !important; background: none !important; }
+  .gt table.cardify td::before { content: attr(data-label); display: block; font-size: 11px; color: var(--color-fg-muted); margin-bottom: 1px; }
+  .gt table.cardify td[data-label=""]::before, .gt table.cardify td:not([data-label])::before { display: none; }
+  .gt table.cardify td.nm, .gt table.cardify td.wide, .gt table.cardify td:has(input.wide) { grid-column: 1 / -1; }
+  .gt table.cardify td.nm::before { display: none; }
+  .gt table.cardify td.num { text-align: left; }
+  .gt table.cardify td input.field, .gt table.cardify td select.dash-select { width: 100%; min-width: 0; }
+  .gt table.cardify tr.detail td { display: block; }
+  .gt .scroll:has(> table.cardify) { overflow: visible; }
+  .gt .mv-ctl { top: 4px; right: 4px; }
+  .gt table.cardify td[data-label="Category"], .gt table.cardify td[data-label="Amount details"], .gt table.cardify td[data-label="Confidence"], .gt table.cardify td[data-label="Grant score"], .gt table.cardify td[data-label="Score"] { display: none; }
+}
+
 </style>
 <script src="/vendor/d3.min.js"></script>
 <script>
@@ -404,6 +423,8 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt td.restr { min-width: 8em; }
 .gt td.restr .tag { display: block; margin: 0 0 .15em; white-space: nowrap; }
 .gt td select.dash-select { min-width: 8.5rem; }
+.gt td.late input.field::placeholder { color: var(--color-warn); }
+.gt ul.act li { grid-template-columns: 1fr auto; }
 .gt input.field { font: inherit; width: 100%; min-width: 8rem; padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); box-sizing: border-box; }
 .gt input.field.wide { min-width: 12rem; }
 .gt .warn { color: var(--color-bad); }
@@ -483,6 +504,10 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
       <div class="burn-fig" data-draw="burn-chart"></div>
     </div>
     <div class="card"><h2>Left at the start of each year</h2><div class="muted">Money left on January 1, and how much is spent during that year.</div><div class="scroll"><table id="burn-table"><thead data-draw="burn-thead"></thead><tbody data-draw="burn-tbody"></tbody></table></div></div>
+    <div class="card" id="oblig"><h2>Reporting and renewal dates</h2><div class="muted">Progress reports, extension decisions, follow-on applications and final reports for every award with Start and End filled in, using each funder's usual rules. These are estimates: check the award notice for the exact dates. Tick Done when finished. Dates in the next 30 days appear in Needs attention and the Monday email.</div>
+      <label class="muted grp-toggle"><input type="checkbox" id="oblig-all"> Show past and done items</label>
+      <div class="actions"><button type="button" class="btn" id="oblig-add">Add a date by hand</button></div>
+      <div class="scroll"><table><thead><tr><th>Due</th><th>Award</th><th>What</th><th>Why this date</th><th>Done</th></tr></thead><tbody data-draw="oblig"></tbody></table></div></div>
     <div class="card" id="mix"><h2>Funder mix</h2><div class="muted">Money left now on current awards (from the funding table) and money requested in applications still waiting for an answer, by type of funder. Aim for no single funder above about half.</div><div data-draw="mix"></div></div>
     <div class="card" data-draw="burn-missing"></div>
   </section>
@@ -645,6 +670,7 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
           <th data-source="grant_status" data-field="awarded_usd" class="num">Amount awarded</th>
           <th data-source="grant_status" data-field="requested_usd" class="num">Amount requested</th>
           <th data-source="grant_status" data-field="submitted_on">Submitted on</th>
+          <th data-source="grant_status" data-field="answer_by" title="Typical wait for this kind of funder, from the submission date. Type a date to override it.">Answer expected</th>
           <th data-source="grant_status" data-field="decided_on">Answer on</th>
           <th data-source="grant_status" data-field="note">Notes</th>
         </tr></thead>
@@ -672,6 +698,13 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
         </tr></thead>
         <tbody data-draw="expired"></tbody>
       </table>
+    </div>
+  </section>
+
+  <section id="activity" class="no-print">
+    <div class="two">
+      <div class="card" id="recent"><h2>Recent changes</h2><div class="muted">Everything saved on this site in the last 14 days, newest first, with who saved it (from their sign-in).</div><ul class="up act" data-draw="activity"></ul></div>
+      <div class="card" id="removed"><h2>Recently removed</h2><div class="muted">Rows removed with × in the last 60 days. Restore puts a row back exactly as it was.</div><ul class="up act" data-draw="removed"></ul><span class="warn log-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
     </div>
   </section>
 
@@ -719,7 +752,7 @@ window.GT = {
   APPLIED: ['Submitted', 'Awarded', 'Rejected'],
   SUBMITTED: ['Submitted', 'Awarded', 'Rejected', 'Rejected, will try again'],
   DECIDED: ['Awarded', 'Rejected', 'Rejected, will try again'],
-  KEEP: ['owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'checklist', 'hours', 'partners'],
+  KEEP: ['owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'checklist', 'hours', 'partners', 'answer_by'],
   usd(v) { const n = Number(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; },
   ACTIVE: ['Planned', 'Drafting', 'Submitted'],
   FITS: ['Strong', 'Good', 'Medium', 'Needs an angle', 'Low'],
@@ -1423,7 +1456,7 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
   const ae = document.activeElement;
   if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return;
   const o = dash.data('opportunities');
-  const one = (text) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = extra ? 13 : 10; td.className = 'muted'; td.textContent = text; tr.append(td); return tr; };
+  const one = (text) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = extra ? 14 : 10; td.className = 'muted'; td.textContent = text; tr.append(td); return tr; };
   if (o.status !== 'ok') { tb.replaceChildren(one(o.status === 'error' ? 'The opportunity list could not load.' : '—')); return; }
   const sm = GT.statusMap(); const today = GT.todayUTC();
   const rows = o.data.filter((r) => keep((sm.get(r.id) || {}).status || 'Not started', r))
@@ -1451,6 +1484,9 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
       const req = GT.field(r, 'requested_usd', r.total_usd ? 'est. ' + d3.format(',')(Number(r.total_usd)) : '$ requested');
       cell(req, 'num');
       cell(GT.field(r, 'submitted_on', 'yyyy-mm-dd'));
+      { const st = sm.get(r.id) || {}; const est = st.status === 'Submitted' && GT.answerBy ? GT.answerBy(r, st) : null;
+        const f = GT.field(r, 'answer_by', est && !est.typed ? '~' + est.date + ' (est.)' : 'yyyy-mm-dd');
+        const c = cell(f); if (est && est.date < new Date().toISOString().slice(0, 10)) c.classList.add('late'); }
       cell(GT.field(r, 'decided_on', 'yyyy-mm-dd'));
     }
     cell(GT.field(r, 'note', 'Notes', 'wide'));
@@ -2096,6 +2132,18 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
       const t = GT.mixTop(o); if (!t || t.share <= 0.5) return;
       items.push([today, 'info', `${t.top} is ${Math.round(t.share * 100)}% of ${lbl}`, 'Aim for no single funder above about half. See Funder mix on the Burn-down tab for options to spread it out.']);
     });
+    // Reporting and renewal dates on current awards (grants).
+    const obl = SITE_KIND !== 'fellowships' && GT.obligations ? GT.obligations() : null;
+    if (obl) obl.filter((x) => !x.done).forEach((x) => {
+      const t = Date.parse(x.date + 'T00:00:00Z'); const d = Math.round((t - today) / DAY); if (d < -30 || d > 30) return;
+      items.push([t, d <= 7 ? 'bad' : 'warn', `${x.what}: ${x.award}, ${d < 0 ? 'was due' : 'due'} ${day(new Date(t))}`, 'Estimated from the funder\'s usual rules; check the award notice. Tick Done on the Burn-down tab.']);
+    });
+    // Submitted applications whose usual answer date has passed.
+    if (GT.answerBy) o.data.forEach((r) => {
+      const st = sm.get(String(r.id)) || {}; if (st.status !== 'Submitted') return; const a = GT.answerBy(r, st); if (!a) return;
+      const t = Date.parse(a.date + 'T00:00:00Z'); const d = Math.round((today - t) / DAY); if (d < 0 || d > 120) return;
+      items.push([t, 'info', `No answer yet on ${r.opportunity}${st.owner && SITE_KIND === 'fellowships' ? ' (' + st.owner + ')' : ''}`, `${a.typed ? 'Expected' : 'Usually answered'} by ${day(new Date(t))}. Check the funder portal or ask the program officer.`]);
+    });
     // Program officer follow-ups and honors to ask about.
     const lg = dash.data('log_edits');
     if (lg.status === 'ok' && GT.logRows) GT.logRows().forEach((x) => {
@@ -2233,6 +2281,44 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   };
   // The name decides first ("NIH & NSF" is a shared category); the category fills in.
   const groupOf = (name, cat) => { const g = group(name); return g !== 'Foundation' ? g : group(cat); };
+  GT.funderGroup = groupOf;
+  // Expected answer: typical months from submission to decision by funder type.
+  const WAIT = { NIH: 9, NSF: 6, Defense: 6, 'Other federal': 6, Foundation: 4, Industry: 3, MIT: 2 };
+  GT.answerBy = (r, st) => {
+    if (isDate(st.answer_by)) return { date: st.answer_by, typed: true };
+    const sub = isDate(st.submitted_on) ? st.submitted_on : r && r.deadline_date; if (!isDate(sub)) return null;
+    const g = groupOf(r ? r.opportunity : st.name, r ? r.category : st.category_short); const d = new Date(sub + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + WAIT[g]);
+    return { date: d.toISOString().slice(0, 10), typed: false, months: WAIT[g], group: g };
+  };
+  // Reporting and renewal dates on current awards (estimates from usual funder rules).
+  const ymd = (t) => new Date(t).toISOString().slice(0, 10);
+  const addM = (t, m) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return d.getTime(); };
+  GT.obligations = () => {
+    const c = dash.data('current_funding'); const e = dash.data('current_edits'); const lg = dash.data('log_edits');
+    if (c.status !== 'ok' || e.status !== 'ok' || lg.status !== 'ok') return null;
+    const em = new Map((e.data || []).map((r) => [String(r.id), r])); const ids = new Set(c.data.map((r) => String(r.id)));
+    const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) })).concat([...em.values()].filter((r) => !ids.has(String(r.id))).map((r) => ({ ...r, id: String(r.id) }))).filter((r) => !r.removed && (r.award || '').trim());
+    const ym = (v) => { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; };
+    const done = new Map((lg.data || []).filter((x) => x.type === 'oblig').map((x) => [String(x.id), x]));
+    const today = GT.todayUTC(); const out = [];
+    const add = (id, t, award, what, basis) => { const rec = done.get(id) || {}; if (rec.removed) return; out.push({ id, date: ymd(t), t, award, what, basis, done: rec.status === 'Done', auto: true }); };
+    rows.forEach((r) => {
+      const st = ym(r.start); const en0 = ym(r.end); if (st == null || en0 == null) return;
+      const end = addM(en0, 1) - 864e5; // last day of the end month
+      if (end < today - 150 * 864e5) return;
+      const g = groupOf(r.award, r.category); const fed = ['NIH', 'NSF', 'Defense', 'Other federal'].includes(g); const nm = r.award.trim(); const key = (k, t) => `ob_${r.id}_${k}_${ymd(t).slice(0, 7).replace('-', '')}`;
+      for (let y = 1; ; y++) {
+        const ann = addM(st, 12 * y); if (ann >= end - 60 * 864e5) break;
+        const due = g === 'NIH' ? ann - 45 * 864e5 : g === 'NSF' ? ann - 90 * 864e5 : ann;
+        add(key('annual', due), due, nm, `Annual progress report (year ${y})`, g === 'NIH' ? 'NIH progress report (RPPR): about 45 days before each budget year starts' : g === 'NSF' ? 'NSF annual report: 90 days before each budget year ends' : 'Most funders ask for a yearly report around the anniversary');
+      }
+      if (fed) add(key('nce', end - 90 * 864e5), end - 90 * 864e5, nm, 'Decide on a no-cost extension', 'Federal awards allow a one-time extension of up to 12 months; decide well before the end date');
+      if (g !== 'MIT') add(key('next', addM(end, -12)), addM(end, -12), nm, 'Submit the follow-on or renewal application', 'Review takes 6 to 10 months; applying a year before the end avoids a gap in funding');
+      add(key('final', end + (fed ? 120 : 90) * 864e5), end + (fed ? 120 : 90) * 864e5, nm, 'Final report', fed ? 'Federal final reports are due 120 days after the end date' : 'Most foundations want a final report within about 90 days');
+    });
+    [...done.values()].filter((x) => !x.removed && /^om/.test(String(x.id)) && isDate(x.deadline)).forEach((x) => out.push({ id: String(x.id), date: x.deadline, t: Date.parse(x.deadline + 'T00:00:00Z'), award: x.topic || '', what: x.name || 'Reporting date', basis: x.notes || 'Added by hand', done: x.status === 'Done', auto: false, rec: x }));
+    return out.sort((a, b) => a.t - b.t);
+  };
   GT.mixTotals = () => {
     const c = dash.data('current_funding'); const e = dash.data('current_edits'); const list = GT.applications ? GT.applications() : null;
     if (c.status !== 'ok' || e.status !== 'ok' || !list) return null;
@@ -2270,7 +2356,24 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     g.append(part('Money left now on current awards', have), part('Requested, waiting for an answer', ask));
     box.replaceChildren(g);
   });
-  const redraw = () => ['po', 'honors', 'mix', 'materials', 'swap', 'alumni', 'alumni-sum'].forEach((n) => dash.draw(n));
+  let obligAll = false;
+  document.querySelectorAll('#oblig-all').forEach((cb) => cb.addEventListener('change', () => { obligAll = cb.checked; dash.draw('oblig'); }));
+  dash.draw('oblig', (tb) => {
+    if (keep(tb)) return; const list = GT.obligations(); if (!list) return;
+    const today = new Date().toISOString().slice(0, 10); const soon = new Date(Date.now() + 548 * 864e5).toISOString().slice(0, 10);
+    const show = list.filter((x) => obligAll || (!x.done && x.date >= new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10) && x.date <= soon));
+    if (!show.length) { empty(tb, 5, list.length ? 'Nothing due in the next 18 months.' : 'Fill in Total $, Start and End in the funding table to see dates.'); return; }
+    tb.replaceChildren(...show.map((x) => {
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = x.done; cb.setAttribute('aria-label', 'Done: ' + x.what);
+      cb.onchange = () => save(x.rec || { id: x.id }, x.auto ? { type: 'oblig', status: cb.checked ? 'Done' : '', topic: x.award, name: x.what, deadline: x.date } : { status: cb.checked ? 'Done' : '' });
+      const due = document.createElement('span'); due.textContent = fmt(new Date(x.date + 'T00:00:00Z')); if (!x.done && x.date < today) due.className = 'warn';
+      if (!x.auto) { const tr = row([inp(x.rec, 'deadline', 'yyyy-mm-dd'), inp(x.rec, 'topic', 'Award'), inp(x.rec, 'name', 'What is due', true), inp(x.rec, 'notes', 'Why this date', true), cb]); return tr; }
+      const b = document.createElement('span'); b.className = 'muted'; b.textContent = x.basis;
+      return row([due, x.award, x.what, b, cb]);
+    }));
+  });
+  document.querySelectorAll('#oblig-add').forEach((b) => b.addEventListener('click', () => save({ id: 'om' + Date.now().toString(36) }, { type: 'oblig', name: 'Progress report', deadline: new Date().toISOString().slice(0, 10) })));
+  const redraw = () => ['po', 'honors', 'mix', 'oblig', 'materials', 'swap', 'alumni', 'alumni-sum'].forEach((n) => dash.draw(n));
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setTimeout(redraw, 0)));
 })();
 </script>
@@ -2344,6 +2447,73 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   if (resetBtn) resetBtn.addEventListener('click', () => { try { localStorage.removeItem(store(gt.getAttribute('data-tab') || '')); } catch (e) { /* ignore */ } location.reload(); });
   showReset();
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setTimeout(showReset, 0)));
+})();
+</script>
+
+<script>
+// ---- Recent changes and Recently removed (both sites) ------------------------
+(function () {
+  const DAY = 864e5;
+  const when = d3.timeFormat('%b %-d, %-I:%M %p');
+  const who = (x) => { const e = String(x.updated_by || ''); return e ? e.split('@')[0] : 'someone'; };
+  // Every saved record, with a readable name and where it lives.
+  const records = () => {
+    const src = { grants: dash.data('grant_status'), current: dash.data('current_edits'), roster: dash.data('roster_edits'), log: dash.data('log_edits') };
+    if (Object.values(src).some((x) => x.status !== 'ok')) return null;
+    const o = dash.data('opportunities'); const byId = new Map(((o.data) || []).map((r) => [String(r.id), r]));
+    const cur = dash.data('current_funding'); const curById = new Map(((cur.data) || []).map((r) => [String(r.id), r]));
+    const ros = dash.data('roster'); const rosById = new Map(((ros.data) || []).map((r) => [String(r.id), r]));
+    const LOG = { po: 'Program officer note', honor: 'Honor', material: 'Materials link', swap: 'Draft review', alum: 'Alumni entry', oblig: 'Reporting date' };
+    const out = [];
+    (src.grants.data || []).forEach((x) => { const r = byId.get(String(x.id)); out.push({ kind: 'grants', x, label: r ? r.opportunity : (x.name || 'Past application'), detail: x.status ? 'status ' + x.status : '' }); });
+    (src.current.data || []).forEach((x) => { const r = curById.get(String(x.id)) || {}; out.push({ kind: 'current', x, label: 'Funding: ' + (x.award || r.award || 'award'), detail: '' }); });
+    (src.roster.data || []).forEach((x) => { const r = rosById.get(String(x.id)) || {}; out.push({ kind: 'roster', x, label: 'Roster: ' + (x.name || r.name || 'person'), detail: '' }); });
+    (src.log.data || []).forEach((x) => { out.push({ kind: 'log', x, label: (LOG[x.type] || 'Note') + ': ' + (x.name || x.who || x.topic || ''), detail: x.type === 'oblig' && x.status ? x.status : '' }); });
+    return out.filter((r) => r.x.updated_at);
+  };
+  const li = (a, b, extra) => { const el = document.createElement('li'); const n = document.createElement('span'); n.className = 'nm'; n.textContent = a; const s2 = document.createElement('span'); s2.className = 'sub'; s2.textContent = b; el.append(n); if (extra) el.append(extra); el.append(s2); return el; };
+  const none = (ul, t) => { const el = document.createElement('li'); el.className = 'muted'; el.textContent = t; ul.replaceChildren(el); };
+  let showAll = false;
+  dash.draw('activity', (ul) => {
+    const rs = records(); if (!rs) return;
+    const since = Date.now() - 14 * DAY;
+    const list = rs.filter((r) => Date.parse(r.x.updated_at) >= since).sort((a, b) => b.x.updated_at.localeCompare(a.x.updated_at));
+    if (!list.length) { none(ul, 'Nothing saved in the last 14 days.'); return; }
+    const shown = showAll ? list : list.slice(0, 12);
+    const items = shown.map((r) => li(r.label, `${when(new Date(r.x.updated_at))} · ${who(r.x)}${r.x.removed ? ' · removed' : r.detail ? ' · ' + r.detail : ''}`));
+    if (list.length > 12) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = showAll ? 'Show fewer' : `Show all ${list.length}`; b.onclick = () => { showAll = !showAll; dash.draw('activity'); }; const el = document.createElement('li'); el.append(b); items.push(el); }
+    ul.replaceChildren(...items);
+  });
+  const KEEP_OUT = ['id', 'updated_by', 'updated_at'];
+  const restore = async (r) => {
+    const row = {}; Object.keys(r.x).forEach((k) => { if (!KEEP_OUT.includes(k)) row[k] = r.x[k]; });
+    row.removed = ''; if (r.kind === 'grants' && row.status === 'Not pursuing' && /^x/.test(String(r.x.id))) row.status = 'Submitted';
+    row.updated_at = new Date().toISOString();
+    let ok = true;
+    try { const db = await claude.use('db'); if (!db) throw new Error('no db'); await db.doc(`data/tracker/${r.kind}/${r.x.id}`).set(row); } catch (e) { ok = false; }
+    document.querySelectorAll('.log-unsaved').forEach((p) => { p.hidden = ok; });
+  };
+  dash.draw('removed', (ul) => {
+    const rs = records(); if (!rs) return;
+    const since = Date.now() - 60 * DAY;
+    const list = rs.filter((r) => r.x.removed && Date.parse(r.x.updated_at) >= since).sort((a, b) => b.x.updated_at.localeCompare(a.x.updated_at));
+    if (!list.length) { none(ul, 'Nothing removed in the last 60 days.'); return; }
+    ul.replaceChildren(...list.map((r) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Restore'; b.setAttribute('aria-label', 'Restore ' + r.label); b.onclick = () => { b.disabled = true; restore(r); }; return li(r.label, `Removed ${when(new Date(r.x.updated_at))} by ${who(r.x)}`, b); }));
+  });
+})();
+</script>
+
+<script>
+// ---- Phone layout ------------------------------------------------------------
+// Each cell carries its column name so phones can show rows as cards (CSS in
+// the max-width: 640px block). Wider screens ignore the labels.
+(function () {
+  const IDS = ['opp-table', 'inprog-table', 'expired-table', 'cur-table', 'roster-table'];
+  const label = (t) => {
+    const heads = [...t.querySelectorAll('thead th')].map((h) => h.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach((tr) => { if (tr.classList.contains('detail') || tr.classList.contains('grp')) return; [...tr.children].forEach((td, i) => { if (td.colSpan > 1) return; td.setAttribute('data-label', heads[i] || ''); }); });
+  };
+  IDS.forEach((id) => { const t = document.getElementById(id); if (!t) return; t.classList.add('cardify'); const tb = t.querySelector('tbody'); label(t); if (tb) new MutationObserver(() => label(t)).observe(tb, { childList: true }); });
 })();
 </script>
 

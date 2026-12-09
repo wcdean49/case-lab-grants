@@ -162,3 +162,22 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt #attn-row:has(> #todo[hidden]) { grid-template-columns: 1fr; }
 @media (hover: none) { .gt .mv-ctl { opacity: .8; } }
 @media print { .gt .mv-ctl { display: none; } }
+
+/* Phone only: table rows become cards. Nothing here applies above 640px. */
+@media (max-width: 640px) {
+  .gt table.cardify, .gt table.cardify tbody { display: block; width: 100%; min-width: 0; }
+  .gt table.cardify thead { display: none; }
+  .gt table.cardify tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--color-border-line); border-radius: 10px; background: var(--color-panel); }
+  .gt table.cardify tr.grp, .gt table.cardify tr.detail { display: block; border: 0; background: none; padding: 6px 0; }
+  .gt table.cardify td { display: block; padding: 0; border: 0; min-width: 0 !important; background: none !important; }
+  .gt table.cardify td::before { content: attr(data-label); display: block; font-size: 11px; color: var(--color-fg-muted); margin-bottom: 1px; }
+  .gt table.cardify td[data-label=""]::before, .gt table.cardify td:not([data-label])::before { display: none; }
+  .gt table.cardify td.nm, .gt table.cardify td.wide, .gt table.cardify td:has(input.wide) { grid-column: 1 / -1; }
+  .gt table.cardify td.nm::before { display: none; }
+  .gt table.cardify td.num { text-align: left; }
+  .gt table.cardify td input.field, .gt table.cardify td select.dash-select { width: 100%; min-width: 0; }
+  .gt table.cardify tr.detail td { display: block; }
+  .gt .scroll:has(> table.cardify) { overflow: visible; }
+  .gt .mv-ctl { top: 4px; right: 4px; }
+  .gt table.cardify td[data-label="Category"], .gt table.cardify td[data-label="Amount details"], .gt table.cardify td[data-label="Confidence"], .gt table.cardify td[data-label="Grant score"], .gt table.cardify td[data-label="Score"] { display: none; }
+}
