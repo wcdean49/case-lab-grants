@@ -43,7 +43,7 @@ rep('''          <th data-field="amount">Amount details</th>
           <th data-field="effort"''', '''          <th data-field="amount">Amount details</th>
           <th data-field="length">Length</th>
           <th data-field="effort"''')
-rep('const NC = 13;', 'const NC = 16;')
+s, n = re.subn(r'const NC = (\d+);', lambda m: 'const NC = %d;' % (int(m.group(1)) + 3), s); assert n == 1  # 3 added columns
 rep("tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'),",
     "tr.append(td(r.category_short), nm, td(r.who, 'wide'), td(r.citizenship), td(String(GT.score(r)), 'num'),")
 rep("td(r.amount, 'wide'), td(r.effort), fit,", "td(r.amount, 'wide'), td(r.length), td(r.effort), fit,")
@@ -54,10 +54,10 @@ rep("      if (key === 'opportunity') return (r.opportunity || '').toLowerCase()
 rep("Math.log(usd / 25e3) / Math.log(3.5e6 / 25e3)", "Math.log(usd / 10e3) / Math.log(2e6 / 10e3)")
 rep("e.g. 450000", "e.g. 60000")
 # Sections
-rep('<p class="muted">Grants she applied for whose deadline has passed:', '<p class="muted">Fellowships someone in the lab applied for whose deadline has passed:')
+rep('<p class="muted">Grants marked Submitted, Awarded or Rejected move here', '<p class="muted">Fellowships marked Submitted, Awarded or Rejected move here')
 rep('<h2>Expired grants</h2>', '<h2>Expired fellowships</h2>')
 rep("Deadlines that have passed for grants she didn't apply to, most recent first.", "Deadlines that have passed for fellowships nobody in the lab applied to, most recent first.")
-rep("A grant marked Submitted, Awarded or Rejected", "A fellowship marked Submitted, Awarded or Rejected")
+rep("Set a grant to Submitted, Awarded or Rejected", "Set a fellowship to Submitted, Awarded or Rejected")
 s = re.sub(r"'No deadlines have passed yet\.[^']*'", "'No deadlines have passed yet. The first will be the HHMI Hanna Gray Fellows Program on Dec 15.'", s, count=1)
 rep('<h2>Current and past funding</h2>', '<h2>Fellowships lab members hold</h2>')
 s, n = re.subn(r'(<section id="current"[^>]*>\s*<h2>[^<]*</h2>\s*<p class="muted">)[^<]*(</p>)',
@@ -72,6 +72,7 @@ rep("'Current funding could not load.'", "'This table could not load.'")
 s, n = re.subn(r"const order = \[[^\]]*\];", "const order = ['Postdoc', 'Transition', 'Grad student', 'Undergrad & pre-grad', 'MIT & other'];", s)
 assert n == 1
 rep("aria-label', `Timeline of ${rows.length} grant deadlines", "aria-label', `Timeline of ${rows.length} fellowship deadlines")
+rep('click to open the grant in the table', 'click to open the fellowship in the table')
 # Outlook export
 rep("'Grant deadline: ' + r.opportunity", "'Fellowship deadline: ' + r.opportunity", count=2)  # Outlook CSV and .ics
 rep("'9:00 AM', desc, 'Grants',", "'9:00 AM', desc, 'Fellowships',")
