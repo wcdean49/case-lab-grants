@@ -160,6 +160,18 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt .checklist input { accent-color: var(--accent); }
 .gt .newhire li .sub b { color: var(--color-fg); font-weight: 600; }
 
+/* Arrange sections panel */
+.arrange-panel { position: fixed; top: 72px; right: 16px; z-index: 50; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 96px); overflow: auto; box-shadow: 0 8px 28px rgba(0,0,0,.25); background: var(--color-panel, var(--color-bg)); }
+.arrange-panel h3 { margin: 0 0 4px; }
+.arrange-panel ol { list-style: none; padding: 0; margin: 8px 0; }
+.arrange-panel li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--color-border-line); }
+.arrange-panel li .btn { padding: 2px 10px; min-width: 2.2em; }
+.arrange-panel .btn[disabled] { opacity: .35; cursor: default; }
+.arrange-panel[hidden] { display: none !important; }
+body .gt header#top .arrange-panel { color: var(--color-fg); background: var(--color-panel); }
+body .gt header#top .arrange-panel .muted { color: var(--color-fg-muted); }
+body .gt header#top .arrange-panel .btn { color: var(--color-fg); background: var(--color-bg); border-color: var(--color-border-line); }
+
 </style>
 <script src="/vendor/d3.min.js"></script>
 <script>
@@ -176,6 +188,7 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
     roster_edits: { status: 'loading', data: null },
     log_edits: { status: 'loading', data: null },
     honors: { status: 'ok', data: [] },
+    lab: { status: 'ok', data: [] },
     weekly: { status: 'loading', data: null },
   };
   const calcs = new Map();
@@ -236,6 +249,7 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
       sources.current_edits = { status: 'ok', data: s.current || [] };
       sources.roster_edits = { status: 'ok', data: s.roster || [] };
       sources.log_edits = { status: 'ok', data: s.log || [] };
+      sources.lab = { status: 'ok', data: s.lab || [] };
     } catch (e) {
       console.error('state', e);
       if (sources.grant_status.status !== 'ok') sources.grant_status = { status: 'ok', data: [] };
@@ -370,6 +384,19 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt .dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--cds-gap-md) var(--cds-gap-lg); }
 .gt .dgrid h4 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
 .gt .dgrid p { margin: 0; font-size: var(--cds-font-size-body); }
+.gt .dlayout { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(15rem, 1fr) minmax(13rem, .8fr); gap: var(--cds-gap-md) var(--cds-gap-xl); align-items: start; }
+@media (max-width: 1000px) { .gt .dlayout { grid-template-columns: 1fr; } }
+.gt .dlayout .about { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.gt .dlayout h4, .gt .entries .ent > span, .gt .team .lbl { display: block; margin: 0 0 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.gt .entries { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.gt .entries .ent { display: block; }
+.gt .entries .ent input.field { width: 100%; min-width: 0; box-sizing: border-box; }
+.gt .entries .ent2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cds-gap-sm); }
+.gt .team .boxes { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 4px; font-size: var(--cds-font-size-caption); }
+.gt .team .boxes label { cursor: pointer; white-space: nowrap; }
+.gt .team .boxes input { accent-color: var(--accent); }
+.gt .team input.field { width: 100%; box-sizing: border-box; }
+.gt .dlayout .checklist { margin: 0; }
 .gt tr.grp td { background: var(--color-panel); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); font-size: var(--cds-font-size-body); }
 .gt .chip { display: inline-block; padding: 0 .5em; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; margin-bottom: .25em; color: var(--color-fg); }
 .gt .tag { font-size: .85em; color: var(--color-ok); margin-left: .35em; }
@@ -400,6 +427,7 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
     <div class="actions no-print">
       <button type="button" class="btn" id="dl-ics">Add deadlines to Outlook (.ics calendar)</button>
       <button type="button" class="btn" id="dl-outlook">Download deadlines as CSV</button>
+      <button type="button" class="btn" id="arrange-btn" aria-expanded="false">Arrange sections</button>
       <span class="muted">For a printable 90-day summary, use your browser's Print command (Ctrl+P, or Cmd+P on a Mac).</span>
       <span class="muted" id="dl-msg" hidden>The download didn't go through. Try again.</span>
     </div>
@@ -1247,30 +1275,39 @@ dash.draw('opps', (tb) => {
   const detailRow = (r) => {
     const tr = document.createElement('tr'); tr.className = 'detail';
     const c = document.createElement('td'); c.colSpan = NC;
-    const g = document.createElement('div'); g.className = 'dgrid';
-    g.append(block('What the application involves', r.how_to_apply), block('Eligibility and good to know', r.eligibility));
-    g.append(block('Length and estimated total', `${r.length || '—'} · ${r.total_usd ? GT.money(Number(r.total_usd)) + ' (estimate)' : 'no amount stated'}`));
+    // Three columns: about the funder, your entries, the checklist.
+    const g = document.createElement('div'); g.className = 'dlayout';
+    const about = document.createElement('div'); about.className = 'dgrid about';
+    about.append(block('What the application involves', r.how_to_apply), block('Eligibility and good to know', r.eligibility));
+    about.append(block('Length and estimated total', `${r.length || '—'} · ${r.total_usd ? GT.money(Number(r.total_usd)) + ' (estimate)' : 'no amount stated'}`));
     const src = document.createElement('div');
     const h = document.createElement('h4'); h.textContent = 'Source and check';
     const p = document.createElement('p');
     const url = GT.safeUrl(r.link);
     if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Funder page'; p.append(a, ' · '); }
     p.append(`${r.verification || 'Not checked'} · ${r.confidence ? r.confidence + '% confidence' : ''}`);
-    src.append(h, p);
-    const note = document.createElement('div');
-    const nh = document.createElement('h4'); nh.textContent = 'Notes';
-    note.append(nh, input(r, 'note', 'Add a note', 'wide'));
-    const aw = document.createElement('div');
-    const ah = document.createElement('h4'); ah.textContent = 'Amount awarded (if funded)';
-    aw.append(ah, input(r, 'awarded_usd', 'e.g. 60000'));
-    const hr = document.createElement('div');
-    const hh = document.createElement('h4'); hh.textContent = 'Hours spent on this application';
-    hr.append(hh, input(r, 'hours', 'e.g. 40'));
-    g.append(src, note, aw, hr);
+    src.append(h, p); about.append(src);
+    const ent = document.createElement('div'); ent.className = 'entries';
+    const field = (label, el) => { const l = document.createElement('label'); l.className = 'ent'; const sp = document.createElement('span'); sp.textContent = label; l.append(sp, el); return l; };
+    ent.append(field('Notes', input(r, 'note', 'Add a note', 'wide')));
+    const two = document.createElement('div'); two.className = 'ent2';
+    two.append(field('Amount awarded', input(r, 'awarded_usd', 'e.g. 60000')), field('Hours spent', input(r, 'hours', 'e.g. 40')));
+    ent.append(two);
     if (!document.body.classList.contains('site-fellowships')) {
-      const tm = document.createElement('div');
-      const th = document.createElement('h4'); th.textContent = 'Team partners (multi-PI or center grants)';
-      tm.append(th, input(r, 'partners', 'Names, separated by commas', 'wide')); g.append(tm);
+      // Team: checkboxes for lab members (from the fellowships roster) plus outside partners.
+      const st0 = GT.statusMap().get(r.id) || {};
+      const lab = ((dash.data('lab') || {}).data || []).map((x) => String(x.name || '').trim()).filter(Boolean);
+      const cur = String(st0.partners || '').split(',').map((x) => x.trim()).filter(Boolean);
+      const inLab = cur.filter((x) => lab.includes(x)); const outside = cur.filter((x) => !lab.includes(x)).join(', ');
+      const tm = document.createElement('div'); tm.className = 'team';
+      const th = document.createElement('span'); th.className = 'lbl'; th.textContent = 'Team (multi-PI, center or lab members on this grant)'; tm.append(th);
+      const boxes = document.createElement('div'); boxes.className = 'boxes';
+      const other = document.createElement('input'); other.type = 'text'; other.className = 'field wide'; other.placeholder = 'Outside partners, separated by commas'; other.value = outside; other.setAttribute('aria-label', 'Outside partners for ' + r.opportunity);
+      const saveTeam = () => { const picked = [...boxes.querySelectorAll('input:checked')].map((x) => x.value); const out = other.value.split(',').map((x) => x.trim()).filter(Boolean); GT.saveField(r.id, 'partners', picked.concat(out).join(', ')); };
+      lab.forEach((n) => { const l = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = n; cb.checked = inLab.includes(n); cb.onchange = saveTeam; l.append(cb, ' ' + n); boxes.append(l); });
+      if (!lab.length) { const m = document.createElement('span'); m.className = 'muted'; m.textContent = 'Lab members appear here from the fellowships site roster.'; boxes.append(m); }
+      other.onchange = saveTeam; other.onkeydown = (e) => { if (e.key === 'Enter') other.blur(); };
+      tm.append(boxes, other); ent.append(tm);
     }
     const ck = document.createElement('div'); ck.className = 'checklist';
     const done = GT.checklistDone(GT.statusMap().get(r.id));
@@ -1280,7 +1317,7 @@ dash.draw('opps', (tb) => {
       cb.onchange = () => { const cur = GT.checklistDone(GT.statusMap().get(r.id)).filter((x) => x !== it); if (cb.checked) cur.push(it); GT.saveField(r.id, 'checklist', cur.join('|')); };
       lab.append(cb, ' ' + it); ck.append(lab);
     });
-    g.append(ck);
+    g.append(about, ent, ck);
     c.append(g); tr.append(c); return tr;
   };
   let stripe = 0;
@@ -2260,6 +2297,80 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   });
   const redraw = () => ['po', 'honors', 'mix', 'materials', 'swap', 'alumni', 'alumni-sum'].forEach((n) => dash.draw(n));
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setTimeout(redraw, 0)));
+})();
+</script>
+
+<script>
+// ---- Arrange sections -------------------------------------------------------
+// Move any section of the current tab up or down. The order is saved in this
+// browser only (each person can arrange their own view); "Reset" restores it.
+(function () {
+  const gt = document.querySelector('.gt'); if (!gt) return;
+  const SITE = document.body.classList.contains('site-fellowships') ? 'fellowships' : 'grants';
+  const TABS = ['progress', 'burn', 'outreach', 'materials', 'people'];
+  // On the People tab, the roster sits with the rest so it can move too.
+  const people = document.getElementById('people'); const roster = document.getElementById('roster');
+  if (people && roster) people.append(roster);
+  const NAMES = { todo: 'Needs attention', whatsnew: "What's new", summary: 'Key numbers', 'pp-kpis': 'Key numbers', 'pg-kpis': 'Key numbers', 'burn-kpis': 'Key numbers', 'pp-cards': 'Person cards', 'burn-missing': 'Not in the chart yet' };
+  const container = (tab) => (tab ? document.getElementById(tab) : gt);
+  const items = (tab) => {
+    const c = container(tab); if (!c) return [];
+    return [...c.children].filter((el, i) => {
+      if (!tab) return el.tagName === 'SECTION' && !TABS.includes(el.id) && el.id !== 'roster' && !el.classList.contains('print-only');
+      return !(i === 0 && el.tagName === 'DIV' && !el.className); // the tab's intro stays on top
+    });
+  };
+  const keyOf = (el) => {
+    if (!el.dataset.mvKey) {
+      const inner = el.querySelector('[data-draw]');
+      el.dataset.mvKey = el.id || el.getAttribute('data-draw') || ((el.querySelector('h2') || {}).textContent || (inner && inner.getAttribute('data-draw')) || 'section').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    }
+    return el.dataset.mvKey;
+  };
+  const labelOf = (el) => {
+    const k = el.id || el.getAttribute('data-draw'); if (NAMES[k]) return NAMES[k];
+    const hs = [...el.querySelectorAll(':scope > h2, :scope > div > h2, :scope > .card > h2, :scope > .burn-head > h2, :scope > div > .burn-head > h2')].map((h) => h.textContent.trim()).filter(Boolean);
+    if (hs.length) return hs.join(' + ');
+    if (el.classList.contains('kpis')) return 'Key numbers';
+    return k || 'Section';
+  };
+  const store = (tab) => `gt-order:${SITE}:${tab || 'tracker'}`;
+  const read = (tab) => { try { return JSON.parse(localStorage.getItem(store(tab)) || 'null'); } catch (e) { return null; } };
+  const apply = (tab) => {
+    const order = read(tab); const list = items(tab); if (!order || !list.length) return;
+    const c = container(tab); const anchor = list[list.length - 1].nextSibling;
+    const byKey = new Map(list.map((el) => [keyOf(el), el]));
+    const sorted = order.map((k) => byKey.get(k)).filter(Boolean).concat(list.filter((el) => !order.includes(keyOf(el))));
+    sorted.forEach((el) => c.insertBefore(el, anchor));
+  };
+  const save = (tab) => { try { localStorage.setItem(store(tab), JSON.stringify(items(tab).map(keyOf))); } catch (e) { /* private mode */ } };
+  [''].concat(TABS).forEach((t) => { items(t).forEach(keyOf); apply(t); });
+
+  const btn = document.getElementById('arrange-btn');
+  const panel = document.createElement('div'); panel.className = 'arrange-panel card'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Arrange sections');
+  (document.getElementById('top') || gt).append(panel);
+  const curTab = () => gt.getAttribute('data-tab') || '';
+  const draw = () => {
+    const tab = curTab(); const list = items(tab);
+    const h = document.createElement('h3'); h.textContent = 'Arrange this tab';
+    const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Move sections up or down. Saved in this browser only.';
+    const ul = document.createElement('ol');
+    list.forEach((el, i) => {
+      const li = document.createElement('li'); const nm = document.createElement('span'); nm.textContent = labelOf(el);
+      const mk = (txt, dir, dis) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = txt; b.disabled = dis; b.setAttribute('aria-label', (dir < 0 ? 'Move up: ' : 'Move down: ') + labelOf(el));
+        b.onclick = () => { const l = items(tab); const j = l.indexOf(el) + dir; if (j < 0 || j >= l.length) return; const c = container(tab); if (dir < 0) c.insertBefore(el, l[j]); else c.insertBefore(el, l[j].nextSibling); save(tab); draw(); };
+        return b; };
+      li.append(nm, mk('↑', -1, i === 0), mk('↓', 1, i === list.length - 1)); ul.append(li);
+    });
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'btn'; reset.textContent = 'Reset to default';
+    reset.onclick = () => { try { localStorage.removeItem(store(tab)); } catch (e) { /* ignore */ } location.reload(); };
+    const close = document.createElement('button'); close.type = 'button'; close.className = 'btn'; close.textContent = 'Done';
+    close.onclick = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    const act = document.createElement('div'); act.className = 'actions'; act.append(reset, close);
+    panel.replaceChildren(h, p, ul, act);
+  };
+  if (btn) btn.addEventListener('click', () => { panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) draw(); });
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (!panel.hidden) setTimeout(draw, 0); }));
 })();
 </script>
 

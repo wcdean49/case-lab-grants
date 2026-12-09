@@ -150,3 +150,15 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt .checklist label { display: block; font-size: var(--cds-font-size-caption); margin: 3px 0; cursor: pointer; }
 .gt .checklist input { accent-color: var(--accent); }
 .gt .newhire li .sub b { color: var(--color-fg); font-weight: 600; }
+
+/* Arrange sections panel */
+.arrange-panel { position: fixed; top: 72px; right: 16px; z-index: 50; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 96px); overflow: auto; box-shadow: 0 8px 28px rgba(0,0,0,.25); background: var(--color-panel, var(--color-bg)); }
+.arrange-panel h3 { margin: 0 0 4px; }
+.arrange-panel ol { list-style: none; padding: 0; margin: 8px 0; }
+.arrange-panel li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--color-border-line); }
+.arrange-panel li .btn { padding: 2px 10px; min-width: 2.2em; }
+.arrange-panel .btn[disabled] { opacity: .35; cursor: default; }
+.arrange-panel[hidden] { display: none !important; }
+body .gt header#top .arrange-panel { color: var(--color-fg); background: var(--color-panel); }
+body .gt header#top .arrange-panel .muted { color: var(--color-fg-muted); }
+body .gt header#top .arrange-panel .btn { color: var(--color-fg); background: var(--color-bg); border-color: var(--color-border-line); }
