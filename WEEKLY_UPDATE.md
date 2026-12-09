@@ -19,6 +19,8 @@ She is no longer an NIH early-stage investigator (use established-investigator M
    full dates with a 4-digit year, e.g. "Feb 5, 2027"), `deadline_date` (YYYY-MM-DD) and
    `date_status` (`confirmed` or `expected`). If no next cycle is known, leave the row as is
    (the site shows it under "Expired grants"). List each rolled row in `rolled_forward`.
+   Grants marked "Rejected, will try again" on the site are reapply targets: finding their
+   next cycle matters most.
 2. **Search for new grants** in small batches (web fetches are limited to about 100 an hour):
    her science keywords (condensates, phase separation, receptor clustering, mechanobiology,
    integrin, kinase signaling, glioblastoma, cell biophysics); funders of her peers;

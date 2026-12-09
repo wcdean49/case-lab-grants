@@ -60,6 +60,7 @@
 .gt tr.grp td { background: var(--color-panel); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); font-size: var(--cds-font-size-body); }
 .gt .chip { display: inline-block; padding: 0 .5em; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; margin-bottom: .25em; color: var(--color-fg); }
 .gt .tag { font-size: .85em; color: var(--color-ok); margin-left: .35em; }
+.gt .tag.retry { color: var(--color-warn); font-weight: 600; }
 .gt td select.dash-select { min-width: 8.5rem; }
 .gt input.field { font: inherit; width: 100%; min-width: 8rem; padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); box-sizing: border-box; }
 .gt input.field.wide { min-width: 12rem; }
@@ -168,6 +169,7 @@
         <option value="Submitted">Submitted</option>
         <option value="Awarded">Awarded</option>
         <option value="Rejected">Rejected (applied, not funded)</option>
+        <option value="Rejected, will try again">Rejected, will try again</option>
         <option value="Declined">Declined</option>
         <option value="Not pursuing">Not pursuing</option>
       </select>
@@ -288,7 +290,7 @@
 
 <script>
 window.GT = {
-  STATUSES: ['Not started', 'Considering', 'Planned', 'Drafting', 'Submitted', 'Awarded', 'Rejected', 'Declined', 'Not pursuing'],
+  STATUSES: ['Not started', 'Considering', 'Planned', 'Drafting', 'Submitted', 'Awarded', 'Rejected', 'Rejected, will try again', 'Declined', 'Not pursuing'],
   APPLIED: ['Submitted', 'Awarded', 'Rejected'],
   usd(v) { const n = Number(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; },
   ACTIVE: ['Planned', 'Drafting', 'Submitted'],
@@ -788,6 +790,7 @@ dash.draw('opps', (tb) => {
     if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.opportunity; nm.append(a); }
     else nm.append(r.opportunity);
     if (r.new_in_sweep) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'new'; nm.append(t); }
+    if ((sm.get(r.id) || {}).status === 'Rejected, will try again') { const t = document.createElement('span'); t.className = 'tag retry'; t.textContent = 'try again'; nm.append(t); }
     const dleft = dm.get(r.id);
     const dcell = td(dleft == null ? '' : String(dleft), 'num' + (dleft == null ? '' : dleft <= 30 ? ' soon' : dleft <= 90 ? ' mid' : ''));
     const fit = td('', 'wide');
