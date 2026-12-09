@@ -350,6 +350,22 @@ export default {
       return json({ generated_at: new Date().toISOString(), people: await rosterProfile(env) });
     }
 
+    // Funder logo: the funder site's icon, fetched once and cached for 30 days.
+    const lg = url.pathname.match(/^\/api\/logo\/([a-z0-9.-]{3,80})$/);
+    if (lg && request.method === 'GET') {
+      const dom = lg[1];
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom)) return new Response('bad domain', { status: 400 });
+      const cache = caches.default; const key = new Request('https://logo-cache.invalid/' + dom);
+      let res = await cache.match(key);
+      if (!res) {
+        const up = await fetch('https://www.google.com/s2/favicons?sz=64&domain=' + dom, { cf: { cacheTtl: 2592000, cacheEverything: true } });
+        if (!up.ok) return new Response('no icon', { status: 404, headers: { 'cache-control': 'public, max-age=86400' } });
+        res = new Response(up.body, { headers: { 'content-type': up.headers.get('content-type') || 'image/png', 'cache-control': 'private, max-age=2592000' } });
+        await cache.put(key, res.clone());
+      }
+      return res;
+    }
+
     if (url.pathname === '/api/state' && request.method === 'GET') {
       const [grants, current, roster, log] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:'), listAll(env.STORE, pre + 'r:'), listAll(env.STORE, pre + 'l:')]);
       // The grants site gets lab member names (only names and roles) from the

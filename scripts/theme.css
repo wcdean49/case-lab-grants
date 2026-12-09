@@ -181,3 +181,53 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
   .gt .mv-ctl { top: 4px; right: 4px; }
   .gt table.cardify td[data-label="Category"], .gt table.cardify td[data-label="Amount details"], .gt table.cardify td[data-label="Confidence"], .gt table.cardify td[data-label="Grant score"], .gt table.cardify td[data-label="Score"] { display: none; }
 }
+
+/* MIT logo, top right of the banner, on a white chip so it reads on both themes */
+body .gt header#top { position: relative; }
+body .gt header#top .inst-logo { position: absolute; top: 20px; right: 24px; height: 46px; width: auto; background: #fff; padding: 8px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+body .gt header#top h1, body .gt header#top .lede { padding-right: 230px; }
+@media (max-width: 760px) {
+  body .gt header#top .inst-logo { position: static; display: block; height: 34px; margin: 0 0 12px; }
+  body .gt header#top h1, body .gt header#top .lede { padding-right: 0; }
+}
+
+/* ---- Design polish (P1-P5) and funder logos ---- */
+/* P1 softer cards */
+body .gt .card { border-radius: 14px; border-color: color-mix(in srgb, var(--color-border-line) 70%, transparent); box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.05); padding: 20px 22px; }
+@media (prefers-color-scheme: dark) { body .gt .card { box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.25); } }
+body .gt .kpi.card { padding: 16px 18px; }
+body .gt { gap: 28px; }
+/* P2 one typeface for numbers, even digits */
+body .gt .kpi .val { font-family: var(--font-anthropic-sans); font-weight: 650; letter-spacing: -.01em; }
+body .gt table, body .gt .kpi, body .gt .up .dl { font-variant-numeric: tabular-nums; }
+/* P3 status pills */
+body .gt select.dash-select[data-s] { -webkit-appearance: none; appearance: none; border-radius: 999px; border-width: 1px !important; border-left-width: 1px !important; font-weight: 600; padding: 4px 28px 4px 12px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; cursor: pointer; }
+body .gt select[data-s="Considering"] { background-color: rgba(90,110,140,.16); color: #46597a; }
+body .gt select[data-s="Planned"] { background-color: rgba(42,127,184,.16); color: #1f6596; }
+body .gt select[data-s="Drafting"] { background-color: rgba(201,150,43,.2); color: #7d5c12; }
+body .gt select[data-s="Submitted"] { background-color: rgba(80,90,200,.16); color: #3d46a8; }
+body .gt select[data-s="Awarded"] { background-color: rgba(47,140,80,.2); color: #22693c; }
+body .gt select[data-s="Rejected"] { background-color: rgba(179,38,30,.14); color: #9a2019; }
+body .gt select[data-s="Rejected, will try again"] { background-color: rgba(208,100,59,.18); color: #9d4824; }
+body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background-color: rgba(120,120,120,.14); color: #5f5b54; }
+@media (prefers-color-scheme: dark) {
+  body .gt select[data-s="Considering"] { color: #a9bbd8; } body .gt select[data-s="Planned"] { color: #8cc4ec; } body .gt select[data-s="Drafting"] { color: #ecc56d; }
+  body .gt select[data-s="Submitted"] { color: #a9afff; } body .gt select[data-s="Awarded"] { color: #86d6a2; } body .gt select[data-s="Rejected"] { color: #f19a93; }
+  body .gt select[data-s="Rejected, will try again"] { color: #f2ab8a; } body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { color: #bdb8ae; }
+}
+body .gt select.dash-select[data-s] option { color: var(--color-fg); background: var(--color-bg); }
+/* P4 calmer tables: lighter lines, row hover, header stays put in the main table */
+body .gt td { border-bottom-color: color-mix(in srgb, var(--color-border-line) 55%, transparent); }
+body .gt tr.row:hover td, body .gt #inprog-table tbody tr:hover td, body .gt #expired-table tbody tr:hover td, body .gt #cur-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 8%, var(--color-bg)); }
+body .gt tr.row { transition: background-color .12s; }
+body .gt #opportunities .scroll { max-height: 78vh; overflow: auto; border-radius: 12px; }
+body .gt #opp-table thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--color-border-line); }
+/* P5 section icons */
+body .gt h2 .h-ico { display: inline-flex; vertical-align: -3px; margin-right: 8px; color: var(--accent); }
+/* Funder logos */
+body .gt .flogo { display: inline-block; width: 20px; height: 20px; object-fit: contain; vertical-align: -5px; margin-right: 8px; border-radius: 5px; background: #fff; padding: 1px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); flex: none; }
+body .gt .flogo.wide { width: auto; height: 22px; padding: 0; }
+body .gt .flogo.mono { display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; letter-spacing: -.02em; color: var(--accent); background: var(--accent-soft); box-shadow: none; overflow: hidden; }
+body .gt td.with-logo { display: flex; align-items: center; gap: 0; }
+@media (max-width: 640px) { body .gt #opportunities .scroll { max-height: none; overflow: visible; } body .gt td.with-logo { display: block; } }
+@media print { body .gt .card { box-shadow: none; } body .gt #opportunities .scroll { max-height: none; overflow: visible; } }
