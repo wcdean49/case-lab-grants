@@ -100,7 +100,7 @@
     <div class="actions no-print">
       <button type="button" class="btn" id="dl-ics">Add deadlines to Outlook (.ics calendar)</button>
       <button type="button" class="btn" id="dl-outlook">Download deadlines as CSV</button>
-      <button type="button" class="btn" id="arrange-btn" aria-expanded="false">Arrange sections</button>
+      <button type="button" class="btn" id="order-reset" hidden>Reset section order</button>
       <span class="muted">For a printable 90-day summary, use Share, then Export, then PDF.</span>
       <span class="muted" id="dl-msg" hidden>The download didn't go through. Try again.</span>
     </div>
@@ -168,7 +168,6 @@
 
   <section id="whatsnew" class="card no-print" data-draw="whatsnew" hidden></section>
 
-  <section id="todo" class="card no-print" data-draw="todo" hidden></section>
 
   <section id="summary" class="kpis">
     <div class="card kpi" id="kpi-total"><div class="lab">Opportunities found</div><div class="val dash-skeleton" data-draw="k-total" data-source="summary" data-row="0" data-field="opportunities">—</div></div>
@@ -197,7 +196,15 @@
     </table>
   </section>
 
-  <section class="two no-print">
+  <section class="two no-print" id="attn-row">
+    <div class="card" id="todo" data-draw="todo" hidden></div>
+    <div class="card" id="upcoming">
+      <h2>Next 8 deadlines</h2>
+      <ul class="up" data-draw="upcoming" data-source="upcoming"></ul>
+    </div>
+  </section>
+
+  <section class="no-print" id="timeline-row">
     <div class="card" id="timeline">
       <h2>Deadlines over the next 13 months</h2>
       <div class="muted">One dot per opportunity, by category. Bigger dots are larger awards. Filled dots are confirmed dates; hollow dots are estimated from last year's cycle. Hover for details, click to open the fellowship in the table below. Rolling calls are not shown.</div>
@@ -212,10 +219,6 @@
         <span><i class="sw hollow"></i>Estimated date</span>
         <span>Dot size: estimated award</span>
       </div>
-    </div>
-    <div class="card" id="upcoming">
-      <h2>Next 8 deadlines</h2>
-      <ul class="up" data-draw="upcoming" data-source="upcoming"></ul>
     </div>
   </section>
 
@@ -1974,9 +1977,9 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
 </script>
 
 <script>
-// ---- Arrange sections -------------------------------------------------------
-// Move any section of the current tab up or down. The order is saved in this
-// browser only (each person can arrange their own view); "Reset" restores it.
+// ---- Move sections up or down ------------------------------------------------
+// Each section gets small up and down arrows in its top-right corner. The order
+// is saved in this browser only; "Reset section order" in the banner undoes it.
 (function () {
   const gt = document.querySelector('.gt'); if (!gt) return;
   const SITE = document.body.classList.contains('site-fellowships') ? 'fellowships' : 'grants';
@@ -1984,11 +1987,11 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   // On the People tab, the roster sits with the rest so it can move too.
   const people = document.getElementById('people'); const roster = document.getElementById('roster');
   if (people && roster) people.append(roster);
-  const NAMES = { todo: 'Needs attention', whatsnew: "What's new", summary: 'Key numbers', 'pp-kpis': 'Key numbers', 'pg-kpis': 'Key numbers', 'burn-kpis': 'Key numbers', 'pp-cards': 'Person cards', 'burn-missing': 'Not in the chart yet' };
   const container = (tab) => (tab ? document.getElementById(tab) : gt);
   const items = (tab) => {
     const c = container(tab); if (!c) return [];
     return [...c.children].filter((el, i) => {
+      if (el.classList.contains('mv-ctl')) return false;
       if (!tab) return el.tagName === 'SECTION' && !TABS.includes(el.id) && el.id !== 'roster' && !el.classList.contains('print-only');
       return !(i === 0 && el.tagName === 'DIV' && !el.className); // the tab's intro stays on top
     });
@@ -2000,50 +2003,48 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     }
     return el.dataset.mvKey;
   };
-  const labelOf = (el) => {
-    const k = el.id || el.getAttribute('data-draw'); if (NAMES[k]) return NAMES[k];
-    const hs = [...el.querySelectorAll(':scope > h2, :scope > div > h2, :scope > .card > h2, :scope > .burn-head > h2, :scope > div > .burn-head > h2')].map((h) => h.textContent.trim()).filter(Boolean);
-    if (hs.length) return hs.join(' + ');
-    if (el.classList.contains('kpis')) return 'Key numbers';
-    return k || 'Section';
-  };
-  const store = (tab) => `gt-order:${SITE}:${tab || 'tracker'}`;
+  const store = (tab) => `gt-order2:${SITE}:${tab || 'tracker'}`;
   const read = (tab) => { try { return JSON.parse(localStorage.getItem(store(tab)) || 'null'); } catch (e) { return null; } };
+  const save = (tab) => { try { localStorage.setItem(store(tab), JSON.stringify(items(tab).map(keyOf))); } catch (e) { /* private mode */ } };
   const apply = (tab) => {
     const order = read(tab); const list = items(tab); if (!order || !list.length) return;
     const c = container(tab); const anchor = list[list.length - 1].nextSibling;
     const byKey = new Map(list.map((el) => [keyOf(el), el]));
-    const sorted = order.map((k) => byKey.get(k)).filter(Boolean).concat(list.filter((el) => !order.includes(keyOf(el))));
-    sorted.forEach((el) => c.insertBefore(el, anchor));
+    order.map((k) => byKey.get(k)).filter(Boolean).concat(list.filter((el) => !order.includes(keyOf(el)))).forEach((el) => c.insertBefore(el, anchor));
   };
-  const save = (tab) => { try { localStorage.setItem(store(tab), JSON.stringify(items(tab).map(keyOf))); } catch (e) { /* private mode */ } };
-  [''].concat(TABS).forEach((t) => { items(t).forEach(keyOf); apply(t); });
-
-  const btn = document.getElementById('arrange-btn');
-  const panel = document.createElement('div'); panel.className = 'arrange-panel card'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Arrange sections');
-  (document.getElementById('top') || gt).append(panel);
-  const curTab = () => gt.getAttribute('data-tab') || '';
-  const draw = () => {
-    const tab = curTab(); const list = items(tab);
-    const h = document.createElement('h3'); h.textContent = 'Arrange this tab';
-    const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Move sections up or down. Saved in this browser only.';
-    const ul = document.createElement('ol');
-    list.forEach((el, i) => {
-      const li = document.createElement('li'); const nm = document.createElement('span'); nm.textContent = labelOf(el);
-      const mk = (txt, dir, dis) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = txt; b.disabled = dis; b.setAttribute('aria-label', (dir < 0 ? 'Move up: ' : 'Move down: ') + labelOf(el));
-        b.onclick = () => { const l = items(tab); const j = l.indexOf(el) + dir; if (j < 0 || j >= l.length) return; const c = container(tab); if (dir < 0) c.insertBefore(el, l[j]); else c.insertBefore(el, l[j].nextSibling); save(tab); draw(); };
-        return b; };
-      li.append(nm, mk('↑', -1, i === 0), mk('↓', 1, i === list.length - 1)); ul.append(li);
+  const resetBtn = document.getElementById('order-reset');
+  const showReset = () => { if (resetBtn) resetBtn.hidden = !read(gt.getAttribute('data-tab') || ''); };
+  const move = (tab, el, dir) => {
+    const l = items(tab); const j = l.indexOf(el) + dir; if (j < 0 || j >= l.length) return;
+    const c = container(tab); if (dir < 0) c.insertBefore(el, l[j]); else c.insertBefore(el, l[j].nextSibling);
+    save(tab); refresh(tab); showReset();
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const b = el.querySelector(':scope > .mv-ctl button[data-dir="' + dir + '"]'); if (b && !b.disabled) b.focus();
+  };
+  const ctl = (tab, el) => {
+    const d = document.createElement('div'); d.className = 'mv-ctl no-print';
+    [[-1, '↑', 'Move this section up'], [1, '↓', 'Move this section down']].forEach(([dir, t, lab]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.title = lab; b.setAttribute('aria-label', lab); b.dataset.dir = dir;
+      b.addEventListener('click', (e) => { e.stopPropagation(); move(tab, el, dir); }); d.append(b);
     });
-    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'btn'; reset.textContent = 'Reset to default';
-    reset.onclick = () => { try { localStorage.removeItem(store(tab)); } catch (e) { /* ignore */ } location.reload(); };
-    const close = document.createElement('button'); close.type = 'button'; close.className = 'btn'; close.textContent = 'Done';
-    close.onclick = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-    const act = document.createElement('div'); act.className = 'actions'; act.append(reset, close);
-    panel.replaceChildren(h, p, ul, act);
+    return d;
   };
-  if (btn) btn.addEventListener('click', () => { panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) draw(); });
-  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (!panel.hidden) setTimeout(draw, 0); }));
+  // Draws can replace a section's contents, so the arrows are put back when they go missing.
+  const ensure = (tab, el) => {
+    let c = el.querySelector(':scope > .mv-ctl'); if (!c) { c = ctl(tab, el); el.append(c); }
+    const l = items(tab); const i = l.indexOf(el);
+    c.querySelector('[data-dir="-1"]').disabled = i <= 0; c.querySelector('[data-dir="1"]').disabled = i >= l.length - 1;
+  };
+  const refresh = (tab) => items(tab).forEach((el) => ensure(tab, el));
+  [''].concat(TABS).forEach((tab) => {
+    const list = items(tab); if (!list.length) return;
+    list.forEach((el) => { keyOf(el); el.classList.add('mv-item'); });
+    apply(tab); refresh(tab);
+    list.forEach((el) => new MutationObserver(() => { if (!el.querySelector(':scope > .mv-ctl')) ensure(tab, el); }).observe(el, { childList: true }));
+  });
+  if (resetBtn) resetBtn.addEventListener('click', () => { try { localStorage.removeItem(store(gt.getAttribute('data-tab') || '')); } catch (e) { /* ignore */ } location.reload(); });
+  showReset();
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setTimeout(showReset, 0)));
 })();
 </script>
 
