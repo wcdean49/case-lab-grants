@@ -8,7 +8,7 @@ s = (root / 'scripts/tracker-body.html').read_text()
 
 ROSTER_SECTION = '''<section id="roster" class="no-print">
     <h2>Lab roster</h2>
-    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column on the Tracker tab and the cards above use each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
+    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column on the Tracker tab and the cards above use each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Fellowship $ per year (stipend plus any allowance) and start month feed the Burn-down tab. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
     <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
     <div class="scroll">
       <table id="roster-table">
@@ -20,6 +20,8 @@ ROSTER_SECTION = '''<section id="roster" class="no-print">
           <th>US citizen or permanent resident</th>
           <th>Fellowship held now</th>
           <th>Fellowship ends (year-month)</th>
+          <th>Fellowship $ per year</th>
+          <th>Fellowship started (year-month)</th>
           <th>Career goal</th>
           <th>Research topic</th>
           <th>PhD from (school, country)</th>
@@ -127,6 +129,14 @@ rep('<div class="muted">From the Owner box.</div>', '<div class="muted">From the
 n = s.count('>Owner</th>'); assert n >= 5, n
 s = s.replace('>Owner</th>', '>Applicant</th>')
 s += '\n' + (root / 'scripts/fellowships-roster.html').read_text()
+# Burn-down tab: fellowships held now, from the roster
+rep("const BURN_SOURCE = 'current';", "const BURN_SOURCE = 'roster';")
+rep('<h2>Funding burn-down</h2>', '<h2>Fellowship burn-down</h2>')
+rep("""How much of her current funding is left, and where it runs down to year by year. Each award is assumed to be spent evenly from its start month to its end month. Amounts and dates come from the "Current and past funding" table below: fill in Total $, Start and End for every award so the picture is complete.""",
+    """How much fellowship money lab members hold, and where it runs down to year by year. Each fellowship pays evenly until its end month. Amounts come from the roster on the People tab: fill in each person's fellowship, its $ per year and its end month (the start month is optional). Every dollar here is salary that doesn't come from Lindsay's grants, and each line that drops to zero is a person who needs a new fellowship or grant money.""")
+rep('Money left, all awards together and each award', 'Money left, all fellowships together and each person')
+rep('Stacked: the top edge is the total left; each band is one award. Separately: one line per award, plus the total.', 'Stacked: the top edge is the total left; each band is one person. Separately: one line per person, plus the total.')
+rep('data-burn-view="lines" aria-pressed="false">Each award separately', 'data-burn-view="lines" aria-pressed="false">Each person separately')
 out = root / 'scripts/fellowships-body.html'
 out.write_text(s)
 print('wrote', out)

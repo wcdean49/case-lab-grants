@@ -111,3 +111,19 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt .pp-stats { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--cds-font-size-caption); }
 .gt .pp-stats b { font-size: var(--cds-font-size-body); }
 .gt .pp-st { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-border-line); margin-left: 4px; }
+/* Burn-down tab (both sites); the grants site shows its funding table here too. */
+.gt[data-tab="burn"] > :not(header):not(nav):not(#burn):not(#current) { display: none !important; }
+.gt:not([data-tab="burn"]) > #burn { display: none; }
+.gt #burn { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #burn .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #burn .burn-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); }
+.gt #burn .burn-head h2 { margin: 0; }
+.gt #burn .seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.gt #burn .seg .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gt #burn .burn-fig { position: relative; margin-top: var(--cds-gap-md); }
+.gt #burn .burn-fig svg { display: block; width: 100%; }
+.gt #burn .burn-fig text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #burn .burn-fig .tick line { stroke: var(--cds-chart-grid); }
+.gt #burn .burn-fig .domain { stroke: var(--cds-chart-axis); }
+.gt #burn .tip span { display: block; }
+.gt #burn-table th.num { white-space: normal; min-width: 7em; }
