@@ -9,7 +9,7 @@ const MAX = 20000;
 const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'updated_at'];
 const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'notes', 'removed', 'updated_at'];
 // Lab roster (fellowships site): who is in the lab, for matching fellowships.
-const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'notes', 'removed', 'updated_at'];
+const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'goal', 'topic', 'phd_from', 'visa', 'notes', 'removed', 'updated_at'];
 const KIND = { grants: ['g:', GRANT_FIELDS], current: ['c:', CUR_FIELDS], roster: ['r:', ROSTER_FIELDS] };
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
@@ -53,58 +53,76 @@ function fellowshipsAsset(request, url) {
 }
 
 // ---- Weekly email -------------------------------------------------------
-// The weekly update writes public/data/weekly.json. On the cron in
-// wrangler.jsonc this Worker emails it once per week to ALERT_TO.
+// The weekly updates write public/data/weekly.json (grants) and
+// public/fellowships/data/weekly.json (fellowships). On the cron in
+// wrangler.jsonc this Worker sends one combined email per week to ALERT_TO.
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SITE = 'https://grants.williamdeanbtc.com';
+const FSITE = 'https://' + FELLOWSHIPS_HOST;
 
-async function weekly(env) {
-  const r = await env.ASSETS.fetch(new Request(SITE + '/data/weekly.json'));
-  if (!r.ok) return null;
-  return r.json();
+async function readJson(env, path) {
+  try {
+    const r = await env.ASSETS.fetch(new Request(SITE + path));
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
 }
 
-function buildEmail(w) {
-  const sections = [['New grants found', w.new], ['Changed', w.changed], ['Deadlines moved to the next cycle', w.rolled_forward], ['Removed', w.removed]]
-    .filter(([, l]) => Array.isArray(l) && l.length);
-  const n = (w.new || []).length;
-  const subject = n ? `${n} new grant${n === 1 ? '' : 's'} for the Case Lab (week of ${w.week})` : `Case Lab grants: weekly update (week of ${w.week})`;
+function buildEmail(g, f) {
+  const parts = [
+    { name: 'grants', w: g, site: SITE, link: 'Open the grant tracker', lists: [['New grants found', 'new'], ['Changed', 'changed'], ['Deadlines moved to the next cycle', 'rolled_forward'], ['Removed', 'removed']] },
+    { name: 'fellowships', w: f, site: FSITE, link: 'Open the fellowships tracker', lists: [['New fellowships found', 'new'], ['Changed', 'changed'], ['Deadlines moved to the next cycle', 'rolled_forward'], ['Removed', 'removed']] },
+  ].filter((p) => p.w && p.w.week);
+  const week = (g && g.week) || (f && f.week);
+  const count = (p, k) => (p.w[k] || []).length;
+  const ng = parts.find((p) => p.name === 'grants'); const nf = parts.find((p) => p.name === 'fellowships');
+  const bits = [];
+  if (ng && count(ng, 'new')) bits.push(`${count(ng, 'new')} new grant${count(ng, 'new') === 1 ? '' : 's'}`);
+  if (nf && count(nf, 'new')) bits.push(`${count(nf, 'new')} new fellowship${count(nf, 'new') === 1 ? '' : 's'}`);
+  const subject = bits.length ? `${bits.join(' and ')} for the Case Lab (week of ${week})` : `Case Lab grants and fellowships: weekly update (week of ${week})`;
   let html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.45;color:#1f1e1b">`;
-  html += `<h2 style="font-weight:600">Case Lab grants: week of ${esc(w.week)}</h2>`;
-  if (w.summary) html += `<p>${esc(w.summary)}</p>`;
-  if (!sections.length) html += `<p>No new grants or changes this week.</p>`;
-  let text = `Case Lab grants: week of ${w.week}\n\n${w.summary ? w.summary + '\n\n' : ''}`;
-  for (const [title, list] of sections) {
-    html += `<h3 style="margin:18px 0 6px">${esc(title)} (${list.length})</h3><ul style="padding-left:20px;margin:0">`;
-    text += `${title} (${list.length})\n`;
-    for (const it of list) {
-      const link = /^https?:\/\//.test(it.link || '') ? it.link : '';
-      html += `<li style="margin-bottom:6px">${link ? `<a href="${esc(link)}">${esc(it.opportunity)}</a>` : esc(it.opportunity)}${it.detail ? ` &middot; ${esc(it.detail)}` : ''}</li>`;
-      text += `- ${it.opportunity}${it.detail ? ' · ' + it.detail : ''}${link ? ' (' + link + ')' : ''}\n`;
+  let text = '';
+  for (const p of parts) {
+    const title = `Case Lab ${p.name}: week of ${p.w.week}`;
+    html += `<h2 style="font-weight:600;margin-top:24px">${esc(title)}</h2>`;
+    text += `${title}\n\n`;
+    if (p.w.summary) { html += `<p>${esc(p.w.summary)}</p>`; text += p.w.summary + '\n\n'; }
+    const sections = p.lists.map(([t, k]) => [t, p.w[k]]).filter(([, l]) => Array.isArray(l) && l.length);
+    if (!sections.length) { html += `<p>No new ${p.name} or changes this week.</p>`; text += `No new ${p.name} or changes this week.\n\n`; }
+    for (const [t, list] of sections) {
+      html += `<h3 style="margin:18px 0 6px">${esc(t)} (${list.length})</h3><ul style="padding-left:20px;margin:0">`;
+      text += `${t} (${list.length})\n`;
+      for (const it of list) {
+        const link = /^https?:\/\//.test(it.link || '') ? it.link : '';
+        html += `<li style="margin-bottom:6px">${link ? `<a href="${esc(link)}">${esc(it.opportunity)}</a>` : esc(it.opportunity)}${it.detail ? ` &middot; ${esc(it.detail)}` : ''}</li>`;
+        text += `- ${it.opportunity}${it.detail ? ' · ' + it.detail : ''}${link ? ' (' + link + ')' : ''}\n`;
+      }
+      html += `</ul>`; text += '\n';
     }
-    html += `</ul>`; text += '\n';
+    html += `<p style="margin-top:14px"><a href="${p.site}">${p.link}</a></p>`;
+    text += `${p.link}: ${p.site}\n\n`;
   }
-  html += `<p style="margin-top:20px"><a href="${SITE}">Open the grant tracker</a></p></div>`;
-  text += `Open the grant tracker: ${SITE}\n`;
+  html += `</div>`;
   return { subject, html, text };
 }
 
 async function sendWeekly(env, force) {
-  const w = await weekly(env);
-  if (!w || !w.week) return { sent: 0, reason: 'no weekly update yet' };
-  const mark = 'sent:' + w.week;
-  if (!force && await env.STORE.get(mark)) return { sent: 0, reason: 'already sent for ' + w.week };
+  const [g, f] = await Promise.all([readJson(env, '/data/weekly.json'), readJson(env, '/fellowships/data/weekly.json')]);
+  const week = (g && g.week) || (f && f.week);
+  if (!week) return { sent: 0, reason: 'no weekly update yet' };
+  const mark = 'sent:' + week;
+  if (!force && await env.STORE.get(mark)) return { sent: 0, reason: 'already sent for ' + week };
   const to = String(env.ALERT_TO || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (!to.length) return { sent: 0, reason: 'ALERT_TO is not set' };
   const from = env.ALERT_FROM || 'grants@williamdeanbtc.com';
-  const msg = buildEmail(w);
+  // Only include a tracker whose update is for this week.
+  const msg = buildEmail(g && g.week === week ? g : null, f && f.week === week ? f : null);
   let sent = 0; const errors = [];
   for (const addr of to) {
     try { await env.EMAIL.send({ to: addr, from, subject: msg.subject, html: msg.html, text: msg.text }); sent++; }
     catch (e) { errors.push(`${addr}: ${e && e.message ? e.message : e}`); }
   }
   if (sent) await env.STORE.put(mark, new Date().toISOString());
-  return { sent, errors, week: w.week };
+  return { sent, errors, week };
 }
 
 export default {

@@ -46,6 +46,9 @@ Every push to `main` redeploys the site.
 1. **Cloudflare Access first:** Zero Trust → Access → Applications → Add an application → Self-hosted. Domain `fellowships.williamdeanbtc.com`, a policy that allows the emails of Lindsay, you and the lab members you choose, login method One-time PIN. Save. (Until Access is on, the Worker refuses every request to this hostname.)
 2. Merge this change into `main`. The next deploy adds the custom domain `fellowships.williamdeanbtc.com` from `wrangler.jsonc`. If the deploy log says it couldn't add the domain, add it in the Worker under **Settings → Domains & Routes → Add → Custom domain**.
 
+## Weekly fellowship update
+A scheduled Claude run follows `WEEKLY_FELLOWSHIPS.md` early every Monday and updates `public/fellowships/data/`. The Monday email covers grants and fellowships together.
+
 ## Updating the fellowship list
 Edit `public/fellowships/data/opportunities.csv` (same columns) and push. `python3 scripts/make_ics.py <csv> <out.ics>` writes a standalone calendar file if you want one outside the site.
 

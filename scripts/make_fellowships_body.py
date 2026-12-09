@@ -8,7 +8,7 @@ s = (root / 'scripts/tracker-body.html').read_text()
 
 ROSTER_SECTION = '''<section id="roster" class="no-print">
     <h2>Lab roster</h2>
-    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column above uses each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it.</p>
+    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column above uses each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
     <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
     <div class="scroll">
       <table id="roster-table">
@@ -19,6 +19,11 @@ ROSTER_SECTION = '''<section id="roster" class="no-print">
           <th>Started grad school or lab (year-month)</th>
           <th>US citizen or permanent resident</th>
           <th>Fellowship held now</th>
+          <th>Fellowship ends (year-month)</th>
+          <th>Career goal</th>
+          <th>Research topic</th>
+          <th>PhD from (school, country)</th>
+          <th>Visa type, if any</th>
           <th>Notes</th>
           <th><span class="muted">Remove</span></th>
         </tr></thead>
@@ -93,6 +98,8 @@ rep("'Grant deadline: ' + r.opportunity", "'Fellowship deadline: ' + r.opportuni
 rep("'9:00 AM', desc, 'Grants',", "'9:00 AM', desc, 'Fellowships',")
 rep("case-lab-grant-deadlines-outlook.csv", "case-lab-fellowship-deadlines-outlook.csv")
 rep("      'Amount: ' + (g.amount || ''),\n", "      'Who: ' + (g.who || '') + ' · Citizenship: ' + (g.citizenship || ''),\n      'Amount: ' + (g.amount || ''),\n")
+rep("['New grants found', d.new || []]", "['New fellowships found', d.new || []]")
+rep("'No new grants or changes this week.'", "'No new fellowships or changes this week.'")
 # Calendar (.ics) download
 rep("'PRODID:-//Case Lab//Grant tracker//EN'", "'PRODID:-//Case Lab//Fellowships tracker//EN'")
 rep("'X-WR-CALNAME:Case Lab grant deadlines'", "'X-WR-CALNAME:Case Lab fellowship deadlines'")
