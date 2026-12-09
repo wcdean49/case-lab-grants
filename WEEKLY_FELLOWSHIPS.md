@@ -16,6 +16,14 @@ visa holders matter as much as US-only ones. Each row says who it is for; the si
 from its roster, so cover every career stage.
 
 ## Steps
+0. **Read the lab roster profile.** `curl -sS https://fellowships.williamdeanbtc.com/api/roster-profile`
+   (the session's network settings add the Cloudflare Access service-token headers; never print or
+   store them). It returns each person's role, PhD date, program start, US citizen or PR answer,
+   current fellowship and its end date, career goal, research topic, PhD school and visa type, with no
+   names. Use it to aim the search: stages and topics present, people whose PhD window or current
+   fellowship ends soon, visa holders who need non-US-only awards. Search all stages anyway. In the
+   CSV and weekly.json, describe matches by stage only (for example "fits a postdoc 1 year past PhD"),
+   never by personal detail. If the request fails, do a broad search and say so in the summary.
 1. **Roll forward past deadlines.** For each row whose `deadline_date` is before today, check the
    funder page for the next cycle. If found, update `next_deadline` (full dates with a 4-digit year),
    `deadline_date` (YYYY-MM-DD) and `date_status` (`confirmed` or `estimated`). If not, leave it

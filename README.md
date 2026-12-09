@@ -49,6 +49,13 @@ Every push to `main` redeploys the site.
 ## Weekly fellowship update
 A scheduled Claude run follows `WEEKLY_FELLOWSHIPS.md` early every Monday and updates `public/fellowships/data/`. The Monday email covers grants and fellowships together.
 
+### Letting the weekly search read the roster (one time)
+1. Cloudflare dashboard → **Zero Trust** → **Access** → **Service credentials** → **Service Tokens** → **Create Service Token**. Name it `Claude weekly search`; pick a duration (Non-expiring, or 1 year with a reminder). Copy the **Client ID** and **Client Secret** (the secret is shown once).
+2. **Access** → **Applications** → the `fellowships.williamdeanbtc.com` app → **Policies** → **Add a policy**: name `Weekly search`, Action **Service Auth**, Include **Service Token** → `Claude weekly search`. Save.
+3. In Claude, the project's cloud environment settings → **Network secrets**: add two for host `fellowships.williamdeanbtc.com`, header `CF-Access-Client-Id` (the Client ID) and header `CF-Access-Client-Secret` (the Client Secret). Claude never sees the values; the network layer adds them to requests to that host.
+
+The run then reads `GET /api/roster-profile` (roster without names or notes).
+
 ## Updating the fellowship list
 Edit `public/fellowships/data/opportunities.csv` (same columns) and push. `python3 scripts/make_ics.py <csv> <out.ics>` writes a standalone calendar file if you want one outside the site.
 
