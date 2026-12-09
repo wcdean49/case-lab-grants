@@ -140,6 +140,11 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt:not([data-tab="outreach"]) > #outreach { display: none; }
 .gt #outreach { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
 .gt #outreach input.field.wide { min-width: 14rem; }
+.gt[data-tab="materials"] > :not(header):not(nav):not(#materials) { display: none !important; }
+.gt:not([data-tab="materials"]) > #materials { display: none; }
+.gt #materials input.field.wide, .gt #swap input.field.wide, .gt #alumni input.field.wide { min-width: 14rem; }
+.gt .sw.dash { border-radius: 0; width: 1.2em; height: 3px; vertical-align: middle; }
+.gt .pend-toggle { display: block; margin-top: .5em; font-size: var(--cds-font-size-caption); }
 .gt .mixbar { display: flex; height: 18px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 6px 0; }
 .gt .mixbar i { display: block; min-width: 3px; }
 .gt .checklist label { display: block; font-size: var(--cds-font-size-caption); margin: 3px 0; cursor: pointer; }

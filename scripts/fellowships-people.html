@@ -10,4 +10,11 @@
       <div class="card" id="windows"><h2>Eligibility windows closing</h2><div class="muted">Fellowships a postdoc can apply for now whose years-since-PhD limit ends in the next 6 months, with nothing planned by that person. Uses the PhD date on the roster.</div><div data-draw="windows"></div></div>
     </div>
     <div class="pp-grid" data-draw="pp-cards"></div>
+    <div class="card" id="swap"><h2>Draft swap</h2><div class="muted">Who reads whose draft before it goes to Lindsay, and by when. A second reader in the lab catches problems early and saves Lindsay's time. Reviews due within a week appear in Needs attention. Every cell saves when you leave it.</div>
+      <div class="actions"><button type="button" class="btn" id="swap-add">Add a draft review</button><span class="warn log-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+      <div class="scroll"><table><thead><tr><th>Writer</th><th>Application</th><th>Reviewer</th><th>Review due</th><th>Status</th><th>Notes</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="swap"></tbody></table></div></div>
+    <div class="card" id="alumni"><h2>Alumni outcomes</h2><div class="muted">Where lab members went after leaving, and the fellowships and awards they won. This is the mentoring record that tenure letters and training-grant applications ask for. Every cell saves when you leave it.</div>
+      <div data-draw="alumni-sum"></div>
+      <div class="actions"><button type="button" class="btn" id="alum-add">Add a past lab member</button></div>
+      <div class="scroll"><table><thead><tr><th>Name</th><th>Role in the lab</th><th>Left (yyyy-mm)</th><th>Went to</th><th>Fellowships and awards won</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="alumni"></tbody></table></div></div>
   </section>
