@@ -6,6 +6,27 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 s = (root / 'scripts/tracker-body.html').read_text()
 
+ROSTER_SECTION = '''<section id="roster" class="no-print">
+    <h2>Lab roster</h2>
+    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column above uses each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it.</p>
+    <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+    <div class="scroll">
+      <table id="roster-table">
+        <thead><tr>
+          <th>Name</th>
+          <th>Role</th>
+          <th>PhD date (year-month)</th>
+          <th>Started grad school or lab (year-month)</th>
+          <th>US citizen or permanent resident</th>
+          <th>Fellowship held now</th>
+          <th>Notes</th>
+          <th><span class="muted">Remove</span></th>
+        </tr></thead>
+        <tbody data-draw="roster"></tbody>
+      </table>
+    </div>
+  </section>'''
+
 def rep(a, b, count=1):
     global s
     n = s.count(a)
@@ -38,14 +59,15 @@ rep('''          <th data-field="opportunity" data-sort="opportunity" class="sor
     '''          <th data-field="opportunity" data-sort="opportunity" class="sortable">Fellowship</th>
           <th data-field="who" data-sort="who" class="sortable">Who it's for</th>
           <th data-field="citizenship" data-sort="citizenship" class="sortable">Citizenship</th>
+          <th title="Suggested from the lab roster below. (?) means a detail is missing or needs a closer look">Could apply</th>
           <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Score</th>''')
 rep('''          <th data-field="amount">Amount details</th>
           <th data-field="effort"''', '''          <th data-field="amount">Amount details</th>
           <th data-field="length">Length</th>
           <th data-field="effort"''')
-s, n = re.subn(r'const NC = (\d+);', lambda m: 'const NC = %d;' % (int(m.group(1)) + 3), s); assert n == 1  # 3 added columns
+s, n = re.subn(r'const NC = (\d+);', lambda m: 'const NC = %d;' % (int(m.group(1)) + 4), s); assert n == 1  # 4 added columns
 rep("tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'),",
-    "tr.append(td(r.category_short), nm, td(r.who, 'wide'), td(r.citizenship), td(String(GT.score(r)), 'num'),")
+    "tr.append(td(r.category_short), nm, td(r.who, 'wide'), td(r.citizenship), td(GT.couldApply ? GT.couldApply(r) : '', 'wide'), td(String(GT.score(r)), 'num'),")
 rep("td(r.amount, 'wide'), td(r.effort), fit,", "td(r.amount, 'wide'), td(r.length), td(r.effort), fit,")
 rep("      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();\n",
     "      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();\n"
@@ -59,15 +81,8 @@ rep('<h2>Expired grants</h2>', '<h2>Expired fellowships</h2>')
 rep("Deadlines that have passed for grants she didn't apply to, most recent first.", "Deadlines that have passed for fellowships nobody in the lab applied to, most recent first.")
 rep("Set a grant to Submitted, Awarded or Rejected", "Set a fellowship to Submitted, Awarded or Rejected")
 s = re.sub(r"'No deadlines have passed yet\.[^']*'", "'No deadlines have passed yet. The first will be the HHMI Hanna Gray Fellows Program on Dec 15.'", s, count=1)
-rep('<h2>Current and past funding</h2>', '<h2>Fellowships lab members hold</h2>')
-s, n = re.subn(r'(<section id="current"[^>]*>\s*<h2>[^<]*</h2>\s*<p class="muted">)[^<]*(</p>)',
-              r"\1Starting rows come from the lab website. Add each person's fellowships, amounts and end dates, so the list above can skip what people already have. Every cell saves when you leave it.\2", s)
+s, n = re.subn(r'<section id="current".*?</section>', lambda m: ROSTER_SECTION, s, count=1, flags=re.S)
 assert n == 1
-rep('<button type="button" class="btn" id="cur-add">Add a funding row</button>', '<button type="button" class="btn" id="cur-add">Add a fellowship</button>')
-rep('''          <th data-field="category">Category</th>
-          <th data-field="award">Award</th>''', '''          <th data-field="category">Person</th>
-          <th data-field="award">Fellowship</th>''')
-rep("'Current funding could not load.'", "'This table could not load.'")
 # Timeline lanes
 s, n = re.subn(r"const order = \[[^\]]*\];", "const order = ['Postdoc', 'Transition', 'Grad student', 'Undergrad & pre-grad', 'MIT & other'];", s)
 assert n == 1
@@ -97,6 +112,7 @@ s, n = re.subn(r'(<summary>)[^<]*(</summary>\s*<ul>).*?(</ul>)', lambda m: m.gro
       <li>Dates: estimated dates come from last year's cycle and change when the funder posts the new call. The calendar (.ics) download includes confirmed and estimated deadlines with reminders 2 weeks and 3 days before. Download it again after updates; Outlook replaces the old entries instead of duplicating them.</li>
     ''' + m.group(3), s, count=1, flags=re.S)
 assert n == 1
+s += '\n' + (root / 'scripts/fellowships-roster.html').read_text()
 out = root / 'scripts/fellowships-body.html'
 out.write_text(s)
 print('wrote', out)

@@ -8,6 +8,9 @@
 const MAX = 20000;
 const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'updated_at'];
 const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'notes', 'removed', 'updated_at'];
+// Lab roster (fellowships site): who is in the lab, for matching fellowships.
+const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'notes', 'removed', 'updated_at'];
+const KIND = { grants: ['g:', GRANT_FIELDS], current: ['c:', CUR_FIELDS], roster: ['r:', ROSTER_FIELDS] };
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -124,8 +127,8 @@ export default {
     const pre = fellowships ? 'f' : '';
 
     if (url.pathname === '/api/state' && request.method === 'GET') {
-      const [grants, current] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:')]);
-      return json({ grants, current });
+      const [grants, current, roster] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:'), listAll(env.STORE, pre + 'r:')]);
+      return json({ grants, current, roster });
     }
 
     // Send (or re-send) this week's email now; only signed-in users reach this.
@@ -133,7 +136,7 @@ export default {
       return json(await sendWeekly(env, true));
     }
 
-    const m = url.pathname.match(/^\/api\/(grants|current)\/([A-Za-z0-9_-]{1,64})$/);
+    const m = url.pathname.match(/^\/api\/(grants|current|roster)\/([A-Za-z0-9_-]{1,64})$/);
     if (m && request.method === 'PUT') {
       const text = await request.text();
       if (text.length > MAX) return json({ error: 'too large' }, 413);
@@ -141,10 +144,10 @@ export default {
       try { body = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
       if (!body || typeof body !== 'object') return json({ error: 'bad body' }, 400);
       const [, kind, id] = m;
-      const row = pick(body, kind === 'grants' ? GRANT_FIELDS : CUR_FIELDS);
+      const row = pick(body, KIND[kind][1]);
       const who = request.headers.get('cf-access-authenticated-user-email');
       if (who) row.updated_by = who;
-      await env.STORE.put(pre + (kind === 'grants' ? 'g:' : 'c:') + id, JSON.stringify(row));
+      await env.STORE.put(pre + KIND[kind][0] + id, JSON.stringify(row));
       return json({ ok: true });
     }
     return json({ error: 'not found' }, 404);

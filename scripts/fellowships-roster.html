@@ -1,0 +1,101 @@
+<script>
+// Lab roster: who is in the lab, saved for everyone like the other edits.
+// GT.couldApply() uses it to suggest names for each fellowship.
+Object.assign(GT, {
+  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'notes'],
+  ROLES: ['Postdoc', 'Grad student', 'Technician', 'Undergrad', 'Staff scientist', 'Other'],
+  US: ['Not sure', 'Yes', 'No'],
+  ROLE_KEY: { Postdoc: 'postdoc', 'Grad student': 'grad', Technician: 'tech', Undergrad: 'undergrad' },
+  ym(v) { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; },
+  rosterRows() {
+    const c = dash.data('roster'); const e = dash.data('roster_edits');
+    if (c.status !== 'ok' || e.status !== 'ok') return null;
+    const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+    const ids = new Set((c.data || []).map((r) => String(r.id)));
+    return (c.data || []).map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
+      .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
+      .filter((r) => !r.removed && (r.name || '').trim());
+  },
+  async saveRoster(r, patch) {
+    const row = {};
+    GT.ROSTER_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
+    Object.assign(row, patch, { updated_at: new Date().toISOString() });
+    let saved = true;
+    try { const db = await claude.use('db'); if (!db) throw new Error('no db'); await db.doc(`data/tracker/roster/${r.id}`).set(row); }
+    catch (e) { saved = false; }
+    document.querySelectorAll('#roster-unsaved').forEach((p) => { p.hidden = saved; });
+  },
+  // Names of people who could apply, from role, PhD date, program start and
+  // the US citizen or permanent resident answer. "?" = check this one.
+  couldApply(r) {
+    const people = GT.rosterRows();
+    if (!people) return '';
+    const roles = String(r.roles || '').split(';').filter(Boolean);
+    const due = r.deadline_date ? Date.parse(r.deadline_date + 'T00:00:00Z') : GT.todayUTC();
+    const out = [];
+    people.forEach((p) => {
+      const key = GT.ROLE_KEY[p.role];
+      if (!key || !roles.includes(key)) return;
+      let unsure = false;
+      if (r.us_only === 'yes') { if (p.us === 'No') return; if (p.us !== 'Yes') unsure = true; }
+      if (key === 'postdoc' && r.max_phd_years) {
+        const t = GT.ym(p.phd);
+        if (t == null) unsure = true;
+        else if ((due - t) / (365.25 * 864e5) > Number(r.max_phd_years) + 0.08) return;
+      }
+      if (key === 'grad' && r.grad_years) {
+        const t = GT.ym(p.start); const [lo, hi] = r.grad_years.split('-').map(Number);
+        if (t == null) unsure = true;
+        else { const yr = Math.floor((due - t) / (365.25 * 864e5)) + 1; if (yr < lo || yr > hi) return; }
+      }
+      out.push(p.name.trim() + (unsure ? ' (?)' : ''));
+    });
+    return out.join(', ');
+  },
+});
+
+dash.draw('roster', (tb) => {
+  const ae = document.activeElement;
+  if (ae && tb.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
+  const c = dash.data('roster'); const e = dash.data('roster_edits');
+  if (c.status !== 'ok' || e.status !== 'ok') {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8;
+    td.textContent = c.status === 'error' ? 'The roster could not load.' : '—'; tr.append(td); tb.replaceChildren(tr); return;
+  }
+  const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+  const ids = new Set(c.data.map((r) => String(r.id)));
+  const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
+    .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
+    .filter((r) => !r.removed);
+  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', notes: 'Notes' };
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    GT.ROSTER_FIELDS.forEach((k) => {
+      const td = document.createElement('td');
+      let el;
+      if (k === 'role' || k === 'us') {
+        el = document.createElement('select'); el.className = 'dash-select';
+        (k === 'role' ? GT.ROLES : GT.US).forEach((o) => el.append(new Option(o, o)));
+        el.value = r[k] || (k === 'us' ? 'Not sure' : 'Other');
+      } else {
+        el = document.createElement('input'); el.type = 'text'; el.placeholder = ph[k];
+        el.className = 'field' + (k === 'holds' || k === 'notes' ? ' wide' : '');
+        el.value = r[k] || '';
+        el.onkeydown = (ev) => { if (ev.key === 'Enter') el.blur(); };
+      }
+      el.setAttribute('aria-label', k + ' for ' + (r.name || 'new person'));
+      el.onchange = () => GT.saveRoster(r, { [k]: el.value });
+      td.append(el); tr.append(td);
+    });
+    const td = document.createElement('td');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '×';
+    b.setAttribute('aria-label', 'Remove ' + (r.name || 'this person'));
+    b.onclick = () => GT.saveRoster(r, { removed: true });
+    td.append(b); tr.append(td);
+    return tr;
+  }));
+});
+document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('click', () => {
+  GT.saveRoster({ id: 'n' + Date.now().toString(36) }, { role: 'Postdoc', us: 'Not sure' });
+}));
+</script>
