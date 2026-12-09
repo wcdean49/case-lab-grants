@@ -7,6 +7,7 @@
     current_funding: { status: 'loading', data: null },
     grant_status: { status: 'loading', data: null },
     current_edits: { status: 'loading', data: null },
+    weekly: { status: 'loading', data: null },
   };
   const calcs = new Map();
   const draws = new Map();
@@ -118,6 +119,9 @@
       loadCsv('opportunities', '/data/opportunities.csv'),
       loadCsv('current_funding', '/data/current_funding.csv'),
       loadState(),
+      fetch('/data/weekly.json', { cache: 'no-cache' }).then((r) => r.json())
+        .then((d) => { sources.weekly = { status: 'ok', data: d }; })
+        .catch(() => { sources.weekly = { status: 'ok', data: {} }; }),
     ]);
     document.querySelectorAll('.dash-skeleton').forEach((el) => el.classList.remove('dash-skeleton'));
     render();

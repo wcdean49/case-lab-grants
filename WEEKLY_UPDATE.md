@@ -1,0 +1,50 @@
+# Weekly grant update (instructions for the scheduled Claude run)
+
+Run once a week, early Monday Eastern time. Goal: keep `public/data/opportunities.csv`
+current, write `public/data/weekly.json`, and push to `main`. The site's Worker emails
+`weekly.json` on Monday at 16:30 UTC (11:30 AM Eastern). Saved statuses, owners, notes and amounts live in
+Cloudflare KV and are never touched by this run.
+
+## Who it's for
+Lindsay Case, MIT Biology assistant professor (started early 2021; PhD UNC 2014).
+Lab: membrane receptor signaling, receptor clustering, biomolecular condensates,
+focal adhesion / integrin mechanotransduction, kinase condensates, glioblastoma receptor project.
+Already holds (exclude): NIH DP2 New Innovator (GM149549), NSF CAREER, AFOSR YIP and an AFOSR grant,
+ARPA-H, Searle Scholar. Applying to HHMI Freeman Hrabowski. DP2 counts as an R01-equivalent.
+She is no longer an NIH early-stage investigator (use established-investigator MIRA, PAR-26-121).
+
+## Steps
+1. **Roll forward past deadlines.** For each row whose `deadline_date` is before today:
+   check the funder page for the next cycle. If found, update `next_deadline` (always write
+   full dates with a 4-digit year, e.g. "Feb 5, 2027"), `deadline_date` (YYYY-MM-DD) and
+   `date_status` (`confirmed` or `expected`). If no next cycle is known, leave the row as is
+   (the site shows it under "Expired grants"). List each rolled row in `rolled_forward`.
+2. **Search for new grants** in small batches (web fetches are limited to about 100 an hour):
+   her science keywords (condensates, phase separation, receptor clustering, mechanobiology,
+   integrin, kinase signaling, glioblastoma, cell biophysics); funders of her peers;
+   MIT limited-submission pages and the Koch Institute; NIH Guide new notices (NIGMS, NCI, NIBIB);
+   NSF MCB/PoLS/CMMI; private foundations and disease charities for early/mid-career faculty.
+3. **Fact-check every new row on the funder's own page** before adding it: eligibility for her
+   career stage, amount, deadline, limited submission. Skip anything she's ineligible for.
+4. **Add new rows** to the CSV with every column filled (see the header):
+   `id` (short, unique, lowercase_with_underscores), `category` / `category_short` (reuse
+   existing values), `opportunity`, `link`, `amount`, `length`, `next_deadline`, `deadline_date`,
+   `date_status`, `effort`, `effort_level` (Low/Medium/High/Varies), `fit`, `fit_level`
+   (Strong/Good/Medium/Needs an angle/Low), `new_in_sweep` = `yes` for new rows (clear it on rows
+   added in earlier weeks), `verification` = "Verified <Mon D, YYYY>", `confidence` (0-100),
+   `total_usd` (whole-award estimate, digits only, blank if unknown), `how_to_apply`, `eligibility`.
+   Never change an existing row's `id`: saved statuses are keyed by it.
+5. **Update or remove** rows whose funder page now says closed for good, changed amount, or
+   ineligible. List them in `changed` / `removed` with a one-line reason.
+6. **Write `public/data/weekly.json`:**
+   ```json
+   {"week": "YYYY-MM-DD (this Monday)", "generated_at": "ISO time",
+    "summary": "One or two plain sentences.",
+    "new": [{"opportunity": "...", "link": "https://...", "detail": "Due Mar 3, 2027 · $450K · Good fit"}],
+    "changed": [{"opportunity": "...", "link": "...", "detail": "what changed"}],
+    "rolled_forward": [{"opportunity": "...", "link": "...", "detail": "next deadline Feb 5, 2027"}],
+    "removed": [{"opportunity": "...", "detail": "why"}]}
+   ```
+   Always write it, even with empty lists, so the email says "no new grants this week".
+7. Check the CSV parses with the same columns, then commit
+   ("Weekly grant update YYYY-MM-DD") and push to `main`. Cloudflare redeploys automatically.

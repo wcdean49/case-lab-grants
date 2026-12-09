@@ -89,6 +89,8 @@
     </div>
   </header>
 
+  <section id="whatsnew" class="card no-print" data-draw="whatsnew" hidden></section>
+
   <section id="summary" class="kpis">
     <div class="card kpi" id="kpi-total"><div class="lab">Opportunities found</div><div class="val dash-skeleton" data-draw="k-total" data-source="summary" data-row="0" data-field="opportunities">—</div></div>
     <div class="card kpi" id="kpi-fit"><div class="lab">Strong or good fit</div><div class="val dash-skeleton" data-draw="k-fit" data-source="summary" data-row="0" data-field="strong_or_good">—</div></div>
@@ -556,6 +558,31 @@ const nextField = (name, f) => dash.draw(name, (el) => {
 nextField('next-name', (r) => r.opportunity);
 nextField('next-date', (r) => GT.fmt(GT.parse(r.deadline_date)));
 nextField('next-days', (r) => r.days_left === 0 ? 'today' : r.days_left === 1 ? 'tomorrow' : `in ${r.days_left} days`);
+
+dash.draw('whatsnew', (sec) => {
+  const w = dash.data('weekly');
+  const d = w.status === 'ok' ? w.data || {} : {};
+  const lists = [['New grants found', d.new || []], ['Changed', d.changed || []], ['Deadlines moved to the next cycle', d.rolled_forward || []], ['Removed', d.removed || []]].filter(([, l]) => l.length);
+  sec.hidden = !d.week;
+  if (!d.week) { sec.replaceChildren(); return; }
+  const h = document.createElement('h2'); h.textContent = `What's new this week (${GT.fmt(GT.parse(d.week))})`;
+  const out = [h];
+  if (d.summary) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = d.summary; out.push(p); }
+  if (!lists.length) { const p = document.createElement('p'); p.textContent = 'No new grants or changes this week.'; out.push(p); }
+  lists.forEach(([title, list]) => {
+    const h4 = document.createElement('h3'); h4.style.margin = 'var(--cds-gap-md) 0 var(--cds-gap-xs)'; h4.style.fontSize = 'var(--cds-font-size-body)'; h4.textContent = `${title} (${list.length})`;
+    const ul = document.createElement('ul'); ul.style.margin = '0'; ul.style.paddingLeft = '1.2em';
+    list.forEach((it) => {
+      const li = document.createElement('li');
+      const url = GT.safeUrl(it.link);
+      const name = url ? Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener', textContent: it.opportunity }) : document.createTextNode(it.opportunity || '');
+      li.append(name, it.detail ? ' · ' + it.detail : '');
+      ul.append(li);
+    });
+    out.push(h4, ul);
+  });
+  sec.replaceChildren(...out);
+});
 
 dash.draw('count', (el) => {
   const o = dash.data('opportunities');
