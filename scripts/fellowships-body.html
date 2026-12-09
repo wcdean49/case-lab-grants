@@ -286,7 +286,7 @@
           <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Score</th>
           <th data-source="upcoming" data-field="days_left" data-sort="deadline" class="sortable num">Days left</th>
           <th data-field="next_deadline" data-sort="deadline" class="sortable">Next deadline</th>
-          <th data-field="total_usd" data-sort="value" class="sortable num">Amount (est. total)</th>
+          <th data-field="total_usd" data-sort="value" class="sortable num">Amount</th>
           <th data-field="amount">Amount details</th>
           <th data-field="length">Length</th>
           <th data-field="effort" data-sort="effort" class="sortable">Effort</th>
@@ -313,7 +313,7 @@
           <th data-field="opportunity">Opportunity</th>
           <th data-field="deadline_date">Deadline</th>
           <th class="num">Days</th>
-          <th data-field="total_usd" class="num">Amount (est. total)</th>
+          <th data-field="total_usd" class="num">Amount</th>
           <th data-source="grant_status" data-field="status">Status</th>
           <th data-source="grant_status" data-field="owner">Applicant</th>
           <th data-source="grant_status" data-field="next_step">Next step</th>
@@ -339,7 +339,7 @@
           <th data-field="opportunity">Opportunity</th>
           <th data-field="deadline_date">Deadline</th>
           <th class="num">Days ago</th>
-          <th data-field="total_usd" class="num">Amount (est. total)</th>
+          <th data-field="total_usd" class="num">Amount</th>
           <th data-source="grant_status" data-field="status">Status</th>
           <th data-source="grant_status" data-field="owner">Applicant</th>
           <th data-source="grant_status" data-field="next_step">Next step</th>
@@ -2343,11 +2343,24 @@ Object.assign(GT, {
   couldApply(r) {
     const people = GT.rosterRows();
     if (!people) return '';
-    const out = [];
-    people.forEach((p) => {
-      const m = GT.match(r, p); if (!m) return;
-      out.push(p.name.trim() + (m.unsure ? ' (?)' : '') + (m.busy ? ` (funded to ${p.ends})` : ''));
+    // A role where every roster member qualifies shows as "All 5 postdocs"
+    // instead of each name; the whole roster qualifying shows "Everyone in the lab".
+    const PLURAL = { Postdoc: 'postdocs', 'Grad student': 'grad students', Technician: 'technicians', Undergrad: 'undergrads', 'Staff scientist': 'staff scientists', Other: 'others' };
+    const groups = new Map();
+    people.forEach((p) => { const k = p.role || 'Other'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+    const out = []; let everyone = true;
+    groups.forEach((list, role) => {
+      const hits = list.map((p) => [p, GT.match(r, p)]).filter(([, m]) => m);
+      if (hits.length < list.length) everyone = false;
+      if (hits.length && hits.length === list.length && list.length > 1) {
+        const unsure = hits.some(([, m]) => m.unsure);
+        const busy = hits.filter(([p, m]) => m.busy).map(([p]) => `${p.name.trim()} funded to ${p.ends}`);
+        out.push((list.length === 2 ? "Both " : `All ${list.length} `) + (PLURAL[role] || "others") + (unsure ? ' (?)' : '') + (busy.length ? ` (${busy.join('; ')})` : ''));
+      } else {
+        hits.forEach(([p, m]) => out.push(p.name.trim() + (m.unsure ? ' (?)' : '') + (m.busy ? ` (funded to ${p.ends})` : '')));
+      }
     });
+    if (everyone && people.length > 1) return 'Everyone in the lab' + (out.some((t) => t.includes('(?)')) ? ' (?)' : '');
     return out.join(', ');
   },
   // Applicant menu: names from the roster (an older typed name stays listed).
