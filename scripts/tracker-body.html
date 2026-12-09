@@ -209,7 +209,7 @@
   <section class="two no-print" id="attn-row">
     <div class="card" id="todo" data-draw="todo" hidden></div>
     <div class="card" id="upcoming">
-      <h2>Next 8 deadlines</h2>
+      <h2>Deadlines in the next 45 days</h2>
       <ul class="up" data-draw="upcoming" data-source="upcoming"></ul>
     </div>
   </section>
@@ -781,7 +781,9 @@ dash.draw('upcoming', (ul) => {
     li.textContent = u.status === 'error' ? 'Deadlines could not load.' : '—';
     ul.replaceChildren(li); return;
   }
-  ul.replaceChildren(...u.data.slice(0, 8).map((r) => {
+  const soon = u.data.filter((r) => r.days_left != null && r.days_left <= 45);
+  if (!soon.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Nothing due in the next 45 days.' + (u.data[0] ? ` Next: ${u.data[0].opportunity}, ${GT.fmtShort(GT.parse(u.data[0].deadline_date))}.` : ''); ul.replaceChildren(li); return; }
+  ul.replaceChildren(...soon.map((r) => {
     const li = document.createElement('li');
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.opportunity;
     const dl = document.createElement('span'); dl.className = 'dl' + (r.days_left <= 30 ? ' soon' : r.days_left <= 90 ? ' mid' : '');
