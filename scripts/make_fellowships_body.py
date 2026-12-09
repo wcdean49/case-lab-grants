@@ -8,7 +8,7 @@ s = (root / 'scripts/tracker-body.html').read_text()
 
 ROSTER_SECTION = '''<section id="roster" class="no-print">
     <h2>Lab roster</h2>
-    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column above uses each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
+    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column on the Tracker tab and the cards above use each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
     <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
     <div class="scroll">
       <table id="roster-table">
@@ -64,7 +64,7 @@ rep('''          <th data-field="opportunity" data-sort="opportunity" class="sor
     '''          <th data-field="opportunity" data-sort="opportunity" class="sortable">Fellowship</th>
           <th data-field="who" data-sort="who" class="sortable">Who it's for</th>
           <th data-field="citizenship" data-sort="citizenship" class="sortable">Citizenship</th>
-          <th title="Suggested from the lab roster below. (?) means a detail is missing or needs a closer look">Could apply</th>
+          <th title="Suggested from the lab roster on the People tab. (?) means a detail is missing or needs a closer look">Could apply</th>
           <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Score</th>''')
 rep('''          <th data-field="amount">Amount details</th>
           <th data-field="effort"''', '''          <th data-field="amount">Amount details</th>
@@ -119,6 +119,13 @@ s, n = re.subn(r'(<summary>)[^<]*(</summary>\s*<ul>).*?(</ul>)', lambda m: m.gro
       <li>Dates: estimated dates come from last year's cycle and change when the funder posts the new call. The calendar (.ics) download includes confirmed and estimated deadlines with reminders 2 weeks and 3 days before. Download it again after updates; Outlook replaces the old entries instead of duplicating them.</li>
     ''' + m.group(3), s, count=1, flags=re.S)
 assert n == 1
+# People tab: one card per lab member, with the roster table under it.
+rep('<button type="button" role="tab" data-tab="progress">Progress</button>',
+    '<button type="button" role="tab" data-tab="progress">Progress</button>\n    <button type="button" role="tab" data-tab="people">People</button>')
+rep('  <section id="roster" class="no-print">', (root / 'scripts/fellowships-people.html').read_text() + '\n  <section id="roster" class="no-print">')
+rep('<div class="muted">From the Owner box.</div>', '<div class="muted">From the Applicant menu.</div>')
+n = s.count('>Owner</th>'); assert n >= 5, n
+s = s.replace('>Owner</th>', '>Applicant</th>')
 s += '\n' + (root / 'scripts/fellowships-roster.html').read_text()
 out = root / 'scripts/fellowships-body.html'
 out.write_text(s)
