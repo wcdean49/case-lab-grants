@@ -70,6 +70,6 @@ Replace `public/data/opportunities.csv` (same columns) and push. To change the p
 ### One-time email setup in Cloudflare
 1. **Email → Email Routing** for `williamdeanbtc.com`: enable it (Cloudflare adds the DNS records), then under **Destination addresses** add each address in `ALERT_TO` and click the link in the verification email. The free plan only sends to verified addresses.
 2. **Email Service / Email Sending**: onboard `williamdeanbtc.com` as a sending domain if the dashboard asks (it adds the sending DNS records).
-3. To test, open the grants site and run this in the browser console: `fetch('/api/send-weekly?test=1', {method: 'POST'}).then(r => r.json()).then(console.log)`. It sends a sample email with the next 5 deadlines and shows any error. Without `?test=1` it re-sends the current week's email.
+3. To test, open the grants site and run this in the browser console: `fetch('/api/send-weekly?test=1', {method: 'POST'}).then(r => r.json()).then(console.log)`. It sends a sample email with the next 5 deadlines and shows any error. Without `?test=1` it re-sends the current week's email. Run the same command on the fellowships site (fellowships.williamdeanbtc.com) to get a fellowships test email with its next 5 deadlines.
 
 To change who gets it, edit `ALERT_TO` (comma-separated) in `wrangler.jsonc` and push.
