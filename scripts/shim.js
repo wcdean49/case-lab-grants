@@ -104,7 +104,7 @@
   };
   const downloads = {
     async save({ filename, data }) {
-      const blob = new Blob([data], { type: 'text/csv;charset=utf-8' });
+      const blob = new Blob([data], { type: /\.ics$/.test(filename) ? 'text/calendar;charset=utf-8' : 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = filename;
       document.body.append(a); a.click(); a.remove();
