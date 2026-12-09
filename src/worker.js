@@ -9,9 +9,9 @@ const MAX = 20000;
 // requested_usd, submitted_on and decided_on feed the Progress tab; name,
 // category_short and removed are for applications added there by hand.
 const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'updated_at'];
-const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'notes', 'removed', 'updated_at'];
+const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes', 'removed', 'updated_at'];
 // Lab roster (fellowships site): who is in the lab, for matching fellowships.
-const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'goal', 'topic', 'phd_from', 'visa', 'notes', 'removed', 'updated_at'];
+const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'f_usd', 'f_from', 'goal', 'topic', 'phd_from', 'visa', 'notes', 'removed', 'updated_at'];
 const KIND = { grants: ['g:', GRANT_FIELDS], current: ['c:', CUR_FIELDS], roster: ['r:', ROSTER_FIELDS] };
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {

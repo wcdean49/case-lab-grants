@@ -2,7 +2,7 @@
 // Lab roster: who is in the lab, saved for everyone like the other edits.
 // GT.couldApply() uses it to suggest names for each fellowship.
 Object.assign(GT, {
-  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'goal', 'topic', 'phd_from', 'visa', 'notes'],
+  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'f_usd', 'f_from', 'goal', 'topic', 'phd_from', 'visa', 'notes'],
   GOALS: ['Not sure', 'Faculty job', 'Industry or other'],
   ROLES: ['Postdoc', 'Grad student', 'Technician', 'Undergrad', 'Staff scientist', 'Other'],
   US: ['Not sure', 'Yes', 'No'],
@@ -90,7 +90,7 @@ dash.draw('roster', (tb) => {
   const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
     .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
     .filter((r) => !r.removed);
-  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', ends: 'e.g. 2027-08', topic: 'e.g. condensates, glioblastoma', phd_from: 'e.g. Duke, USA', visa: 'e.g. J-1, H-1B, F-1', notes: 'Notes' };
+  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', ends: 'e.g. 2027-08', f_usd: 'e.g. 70000', f_from: 'e.g. 2025-09', topic: 'e.g. condensates, glioblastoma', phd_from: 'e.g. Duke, USA', visa: 'e.g. J-1, H-1B, F-1', notes: 'Notes' };
   tb.replaceChildren(...rows.map((r) => {
     const tr = document.createElement('tr');
     GT.ROSTER_FIELDS.forEach((k) => {

@@ -93,6 +93,7 @@
     <button type="button" role="tab" data-tab="">Tracker</button>
     <button type="button" role="tab" data-tab="progress">Progress</button>
     <button type="button" role="tab" data-tab="people">People</button>
+    <button type="button" role="tab" data-tab="burn">Burn-down</button>
   </nav>
 
   <section id="progress">
@@ -121,6 +122,22 @@
       <div class="actions"><button type="button" class="btn" id="pg-add">Add a past application</button><span class="warn" id="pg-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
       <div class="scroll"><table><thead><tr><th>Application</th><th>Type</th><th>Applicant</th><th>Submitted (yyyy-mm-dd)</th><th>Decided (yyyy-mm-dd)</th><th class="num">Requested ($)</th><th class="num">Awarded ($)</th><th>Outcome</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="pg-manual"></tbody></table></div>
     </div>
+  </section>
+
+  <section id="burn">
+    <div>
+      <h2>Fellowship burn-down</h2>
+      <p class="muted" id="burn-lede">How much fellowship money lab members hold, and where it runs down to year by year. Each fellowship pays evenly until its end month. Amounts come from the roster on the People tab: fill in each person's fellowship, its $ per year and its end month (the start month is optional). Every dollar here is salary that doesn't come from Lindsay's grants, and each line that drops to zero is a person who needs a new fellowship or grant money.</p>
+    </div>
+    <div class="kpis" data-draw="burn-kpis"></div>
+    <div class="card chart">
+      <div class="burn-head"><h2 id="burn-chart-title">Money left, all fellowships together and each person</h2>
+        <div class="seg" role="group" aria-label="Chart view"><button type="button" class="btn" data-burn-view="stack" aria-pressed="true">Stacked total</button><button type="button" class="btn" data-burn-view="lines" aria-pressed="false">Each person separately</button></div></div>
+      <div class="muted" id="burn-chart-note">Stacked: the top edge is the total left; each band is one person. Separately: one line per person, plus the total. Hover or tap for the amounts in any month.</div>
+      <div class="burn-fig" data-draw="burn-chart"></div>
+    </div>
+    <div class="card"><h2>Left at the start of each year</h2><div class="muted">Money left on January 1, and how much is spent during that year.</div><div class="scroll"><table id="burn-table"><thead data-draw="burn-thead"></thead><tbody data-draw="burn-tbody"></tbody></table></div></div>
+    <div class="card" data-draw="burn-missing"></div>
   </section>
 
   <section id="whatsnew" class="card no-print" data-draw="whatsnew" hidden></section>
@@ -309,7 +326,7 @@
 
   <section id="roster" class="no-print">
     <h2>Lab roster</h2>
-    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column on the Tracker tab and the cards above use each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
+    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column on the Tracker tab and the cards above use each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Fellowship $ per year (stipend plus any allowance) and start month feed the Burn-down tab. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
     <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
     <div class="scroll">
       <table id="roster-table">
@@ -321,6 +338,8 @@
           <th>US citizen or permanent resident</th>
           <th>Fellowship held now</th>
           <th>Fellowship ends (year-month)</th>
+          <th>Fellowship $ per year</th>
+          <th>Fellowship started (year-month)</th>
           <th>Career goal</th>
           <th>Research topic</th>
           <th>PhD from (school, country)</th>
@@ -415,7 +434,8 @@ window.GT = {
     inp.onchange = () => save(inp.value); inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
     return inp;
   },
-  CUR_FIELDS: ['category', 'award', 'amount', 'length', 'dates', 'status', 'notes'],
+  CUR_PH: { total_usd: 'e.g. 1500000', start: 'e.g. 2022-09', end: 'e.g. 2027-08' },
+  CUR_FIELDS: ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes'],
   async saveCurrent(r, patch) {
     const row = {};
     GT.CUR_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
@@ -941,7 +961,7 @@ dash.draw('current', (tb) => {
   if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return; // keep text being typed
   const c = dash.data('current_funding');
   if (c.status !== 'ok') {
-    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8;
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 11;
     td.textContent = c.status === 'error' ? 'Current funding could not load.' : '—';
     tr.append(td); tb.replaceChildren(tr); return;
   }
@@ -958,7 +978,8 @@ dash.draw('current', (tb) => {
       const td = document.createElement('td');
       const inp = document.createElement('input'); inp.type = 'text';
       inp.className = 'field' + (k === 'award' || k === 'notes' || k === 'amount' ? ' wide' : '');
-      inp.value = r[k] || ''; inp.setAttribute('aria-label', k + ' for ' + (r.award || 'new row'));
+      inp.value = r[k] || '';
+      if (GT.CUR_PH[k]) inp.placeholder = GT.CUR_PH[k]; inp.setAttribute('aria-label', k + ' for ' + (r.award || 'new row'));
       inp.onchange = () => GT.saveCurrent(r, { [k]: inp.value });
       inp.onkeydown = (ev) => { if (ev.key === 'Enter') inp.blur(); };
       td.append(inp); tr.append(td);
@@ -1338,10 +1359,185 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
 </script>
 
 <script>
+// ---- Burn-down tab ----------------------------------------------------------
+// Money left over time, from each award's total, start month and end month
+// (spent evenly between them). The fellowships page swaps BURN_SOURCE to the
+// lab roster (each person's fellowship $ per year and end month).
+(function () {
+  const BURN_SOURCE = 'roster';
+  const PAL = ['#2f6f4f', '#4f8fbf', '#c9962b', '#b25c8a', '#6a4bb0', '#d0643b', '#3f9c9c', '#8a8a3a', '#7a5c3e', '#5d6f8f'];
+  const DAY = 864e5;
+  const ym = (v) => { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; };
+  const endOf = (t) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
+  const monthStart = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), 1); };
+  const mon = d3.utcFormat('%b %Y');
+  const money = (v) => GT.money(Math.max(0, Math.round(v)));
+  let view = 'stack';
+
+  // Items: { id, label, start, end (exclusive), total }. Missing: [label, why].
+  const items = () => {
+    const out = []; const miss = [];
+    const now = monthStart();
+    if (BURN_SOURCE === 'roster') {
+      const ppl = GT.rosterRows ? GT.rosterRows() : null;
+      if (!ppl) return null;
+      ppl.forEach((p) => {
+        const holds = (p.holds || '').trim(); if (!holds) return;
+        const label = `${p.name.trim()}: ${holds}`;
+        const rate = GT.usd(p.f_usd); const e = ym(p.ends); const st = ym(p.f_from);
+        if (!rate || e == null) { miss.push([label, !rate && e == null ? 'Add $ per year and the end month' : !rate ? 'Add the fellowship $ per year' : 'Add the end month']); return; }
+        const end = endOf(e); if (end <= now) { miss.push([label, `Ended ${mon(new Date(e))}`]); return; }
+        const start = st != null && st < end ? st : now;
+        out.push({ id: p.id, label, start, end, total: rate * (end - start) / (365.25 * DAY) });
+      });
+    } else {
+      const c = dash.data('current_funding'); const e = dash.data('current_edits');
+      if (c.status !== 'ok' || e.status !== 'ok') return null;
+      const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+      const ids = new Set(c.data.map((r) => String(r.id)));
+      const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
+        .concat([...em.values()].filter((r) => !ids.has(String(r.id))).map((r) => ({ ...r, id: String(r.id) })))
+        .filter((r) => !r.removed && (r.award || '').trim());
+      rows.forEach((r) => {
+        const label = r.award.trim(); const total = GT.usd(r.total_usd); const st = ym(r.start); const en = ym(r.end);
+        if (!total || st == null || en == null) {
+          if (!/active/i.test(r.status || '')) return; // only active awards need amounts
+          const need = [!total && 'Total $', st == null && 'Start', en == null && 'End'].filter(Boolean);
+          miss.push([label, 'Add ' + need.join(', ').replace(/, ([^,]*)$/, ' and $1')]); return;
+        }
+        const end = endOf(en); if (end <= st) { miss.push([label, 'End is before start']); return; }
+        if (end <= now) return;
+        out.push({ id: r.id, label, start: st, end, total });
+      });
+    }
+    out.sort((a, b) => a.end - b.end);
+    out.forEach((it, i) => { it.color = PAL[i % PAL.length]; });
+    return { list: out, miss };
+  };
+  const left = (it, t) => t <= it.start ? it.total : t >= it.end ? 0 : it.total * (it.end - t) / (it.end - it.start);
+  const months = (list) => {
+    const now = monthStart(); const last = Math.min(d3.max(list, (d) => d.end), Date.UTC(new Date(now).getUTCFullYear() + 12, 0, 1));
+    const out = []; for (let t = now; t <= last; t = endOf(t)) out.push(t); return out;
+  };
+  const empty = (el, text) => { const p = document.createElement('p'); p.className = 'muted'; p.textContent = text; el.replaceChildren(p); };
+  const NONE = BURN_SOURCE === 'roster'
+    ? 'No fellowship amounts yet. On the People tab, fill in each person\'s fellowship, its $ per year and its end month in the roster, and the chart appears.'
+    : 'No award has a Total $, Start and End yet. Fill them in the "Current and past funding" table below and the chart appears.';
+
+  dash.draw('burn-kpis', (box) => {
+    const d = items(); if (!d) { box.textContent = ''; return; }
+    const now = monthStart(); const yr = Date.UTC(new Date(now).getUTCFullYear() + 1, new Date(now).getUTCMonth(), 1);
+    const tot = (t) => d3.sum(d.list, (it) => left(it, t));
+    const nowLeft = tot(now); const next = d.list[0]; const lastEnd = d3.max(d.list, (it) => it.end);
+    let half = null; if (nowLeft) for (const t of months(d.list)) { if (tot(t) <= nowLeft / 2) { half = t; break; } }
+    const cards = [
+      ['Left to spend now', d.list.length ? money(nowLeft) : '—', `${d.list.length} active ${BURN_SOURCE === 'roster' ? 'fellowship' : 'award'}${d.list.length === 1 ? '' : 's'} with amounts`],
+      ['Spending over the next 12 months', d.list.length ? money(nowLeft - tot(yr)) : '—', 'At the current even pace'],
+      ['Half gone by', half ? mon(new Date(half)) : '—', 'When the total drops below half of today'],
+      ['Next to end', next ? mon(new Date(next.end - DAY)) : '—', next ? next.label : ''],
+      ['All current money ends', lastEnd ? mon(new Date(lastEnd - DAY)) : '—', d.miss.length ? `${d.miss.length} without amounts or dates, not counted` : 'Every row counted'],
+    ];
+    box.replaceChildren(...cards.map(([lab, val, sub]) => {
+      const c = document.createElement('div'); c.className = 'card kpi';
+      const l = document.createElement('div'); l.className = 'lab'; l.textContent = lab;
+      const v = document.createElement('div'); v.className = 'val'; v.textContent = val;
+      const s2 = document.createElement('div'); s2.className = 'sub'; s2.textContent = sub;
+      c.append(l, v, s2); return c;
+    }));
+  });
+
+  dash.draw('burn-chart', (box) => {
+    const d = items(); if (!d) return;
+    if (!d.list.length) { empty(box, NONE); return; }
+    const ts = months(d.list);
+    const rows = ts.map((t) => { const o = { t }; d.list.forEach((it) => { o[it.id] = left(it, t); }); o.total = d3.sum(d.list, (it) => o[it.id]); return o; });
+    const W = Math.max(320, box.clientWidth || 720), H = W < 560 ? 260 : 320, m = { t: 16, r: 14, b: 28, l: 58 };
+    const x = d3.scaleUtc().domain([ts[0], ts[ts.length - 1]]).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).nice().range([H - m.b, m.t]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Money left over time');
+    const yrs = d3.utcYear.range(d3.utcYear.ceil(ts[0]), ts[ts.length - 1] + 1);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(W < 560 ? yrs.filter((_, i) => i % 2 === 0) : yrs).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => (v ? GT.money(v) : '$0')).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove());
+    if (view === 'stack') {
+      const st = d3.stack().keys(d.list.map((it) => it.id))(rows);
+      const area = d3.area().x((p) => x(p.data.t)).y0((p) => y(p[0])).y1((p) => y(p[1])).curve(d3.curveStepAfter);
+      svg.append('g').selectAll('path').data(st).join('path').attr('d', area).style('fill', (s, i) => d.list[i].color).style('opacity', 0.85);
+    } else {
+      const line = (k) => d3.line().x((r) => x(r.t)).y((r) => y(r[k])).curve(d3.curveStepAfter);
+      d.list.forEach((it) => svg.append('path').attr('d', line(it.id)(rows)).attr('fill', 'none').style('stroke', it.color).attr('stroke-width', 2.25));
+    }
+    svg.append('path').attr('d', d3.line().x((r) => x(r.t)).y((r) => y(r.total)).curve(d3.curveStepAfter)(rows)).attr('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5).attr('stroke-dasharray', view === 'stack' ? null : '5 4');
+    const lastT = rows[0]; svg.append('text').attr('x', x(lastT.t) + 6).attr('y', y(lastT.total) - 6).text(`Total ${money(lastT.total)}`);
+    // Hover: a rule and a tip with each award's amount that month.
+    const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').style('display', 'none');
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+    const ov = svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent');
+    const show = (ev) => {
+      const [px] = d3.pointer(ev, svg.node());
+      const i = Math.max(0, Math.min(rows.length - 1, d3.bisectCenter(ts, x.invert(px).getTime())));
+      const r = rows[i]; rule.attr('x1', x(r.t)).attr('x2', x(r.t)).style('display', null);
+      const b = document.createElement('b'); b.textContent = `${mon(new Date(r.t))}: ${money(r.total)} left`;
+      const lines = d.list.filter((it) => r[it.id] > 0).map((it) => { const sp = document.createElement('span'); sp.style.display = 'block'; const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = it.color; sp.append(sw, `${it.label}: ${money(r[it.id])}`); return sp; });
+      tip.replaceChildren(b, ...lines); tip.hidden = false;
+      const bw = box.clientWidth; const fx = x(r.t) / W * bw;
+      tip.style.left = (fx > bw * 0.55 ? fx - 12 - Math.min(256, bw * 0.6) : fx + 12) + 'px'; tip.style.top = '8px';
+    };
+    ov.on('mousemove', show).on('click', show).on('mouseleave', () => { rule.style('display', 'none'); tip.hidden = true; });
+    const legend = document.createElement('div'); legend.className = 'legend';
+    d.list.forEach((it) => { const sp = document.createElement('span'); const i = document.createElement('i'); i.className = 'sw'; i.style.background = it.color; sp.append(i, `${it.label} (ends ${mon(new Date(it.end - DAY))})`); legend.append(sp); });
+    { const sp = document.createElement('span'); const i = document.createElement('i'); i.className = 'sw'; i.style.background = 'var(--color-fg)'; sp.append(i, 'Total'); legend.append(sp); }
+    box.replaceChildren(svg.node(), tip, legend);
+  });
+
+  const yearRows = (d) => {
+    const now = monthStart(); const y0 = new Date(now).getUTCFullYear(); const yEnd = new Date(d3.max(d.list, (it) => it.end) - DAY).getUTCFullYear();
+    const out = [{ label: 'Today (' + mon(new Date(now)) + ')', t: now, next: Date.UTC(y0 + 1, 0, 1) }];
+    for (let y = y0 + 1; y <= Math.min(yEnd + 1, y0 + 12); y++) out.push({ label: 'Jan 1, ' + y, t: Date.UTC(y, 0, 1), next: Date.UTC(y + 1, 0, 1) });
+    return out;
+  };
+  dash.draw('burn-thead', (th) => {
+    const d = items(); if (!d || !d.list.length) { th.replaceChildren(); return; }
+    const tr = document.createElement('tr');
+    const h = (t, cls) => { const c = document.createElement('th'); c.textContent = t; if (cls) c.className = cls; tr.append(c); };
+    h('Date'); h('Total left', 'num'); h('Spent before next Jan 1', 'num'); d.list.forEach((it) => h(it.label, 'num'));
+    th.replaceChildren(tr);
+  });
+  dash.draw('burn-tbody', (tb) => {
+    const d = items(); if (!d) return;
+    if (!d.list.length) { tb.replaceChildren(); return; }
+    tb.replaceChildren(...yearRows(d).map((r) => {
+      const tr = document.createElement('tr');
+      const td = (t, cls) => { const c = document.createElement('td'); c.textContent = t; if (cls) c.className = cls; tr.append(c); };
+      const tot = d3.sum(d.list, (it) => left(it, r.t)); const after = d3.sum(d.list, (it) => left(it, r.next));
+      td(r.label); td(money(tot), 'num'); td(money(tot - after), 'num'); d.list.forEach((it) => td(money(left(it, r.t)), 'num'));
+      return tr;
+    }));
+  });
+  dash.draw('burn-missing', (box) => {
+    const d = items(); if (!d) return;
+    const h = document.createElement('h2'); h.textContent = d.miss.length ? 'Not in the chart yet' : 'Every current award is counted';
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = d.miss.length ? (BURN_SOURCE === 'roster' ? 'These fellowships need details in the roster on the People tab:' : 'These rows in the funding table need details before they count:') : 'Add a row to the funding table when a new award starts.';
+    const ul = document.createElement('ul'); ul.className = 'up';
+    d.miss.forEach(([n, why]) => { const li = document.createElement('li'); const a = document.createElement('span'); a.className = 'nm'; a.textContent = n; const b = document.createElement('span'); b.className = 'dl muted'; b.textContent = why; li.append(a, b); ul.append(li); });
+    box.replaceChildren(h, p, ul);
+  });
+  document.querySelectorAll('[data-burn-view]').forEach((b) => b.addEventListener('click', () => {
+    view = b.getAttribute('data-burn-view');
+    document.querySelectorAll('[data-burn-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    dash.draw('burn-chart');
+  }));
+  let w = window.innerWidth;
+  window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; dash.draw('burn-chart'); } });
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('data-tab') === 'burn') setTimeout(() => dash.draw('burn-chart'), 0); }));
+})();
+</script>
+
+<script>
 // Lab roster: who is in the lab, saved for everyone like the other edits.
 // GT.couldApply() uses it to suggest names for each fellowship.
 Object.assign(GT, {
-  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'goal', 'topic', 'phd_from', 'visa', 'notes'],
+  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'f_usd', 'f_from', 'goal', 'topic', 'phd_from', 'visa', 'notes'],
   GOALS: ['Not sure', 'Faculty job', 'Industry or other'],
   ROLES: ['Postdoc', 'Grad student', 'Technician', 'Undergrad', 'Staff scientist', 'Other'],
   US: ['Not sure', 'Yes', 'No'],
@@ -1429,7 +1625,7 @@ dash.draw('roster', (tb) => {
   const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
     .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
     .filter((r) => !r.removed);
-  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', ends: 'e.g. 2027-08', topic: 'e.g. condensates, glioblastoma', phd_from: 'e.g. Duke, USA', visa: 'e.g. J-1, H-1B, F-1', notes: 'Notes' };
+  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', ends: 'e.g. 2027-08', f_usd: 'e.g. 70000', f_from: 'e.g. 2025-09', topic: 'e.g. condensates, glioblastoma', phd_from: 'e.g. Duke, USA', visa: 'e.g. J-1, H-1B, F-1', notes: 'Notes' };
   tb.replaceChildren(...rows.map((r) => {
     const tr = document.createElement('tr');
     GT.ROSTER_FIELDS.forEach((k) => {
