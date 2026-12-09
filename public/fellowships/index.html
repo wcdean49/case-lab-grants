@@ -47,6 +47,8 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
     current_funding: { status: 'loading', data: null },
     grant_status: { status: 'loading', data: null },
     current_edits: { status: 'loading', data: null },
+    roster: { status: 'loading', data: null },
+    roster_edits: { status: 'loading', data: null },
     weekly: { status: 'loading', data: null },
   };
   const calcs = new Map();
@@ -105,10 +107,12 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
       const s = await r.json();
       sources.grant_status = { status: 'ok', data: s.grants || [] };
       sources.current_edits = { status: 'ok', data: s.current || [] };
+      sources.roster_edits = { status: 'ok', data: s.roster || [] };
     } catch (e) {
       console.error('state', e);
       if (sources.grant_status.status !== 'ok') sources.grant_status = { status: 'ok', data: [] };
       if (sources.current_edits.status !== 'ok') sources.current_edits = { status: 'ok', data: [] };
+      if (sources.roster_edits.status !== 'ok') sources.roster_edits = { status: 'ok', data: [] };
     }
   }
   async function loadCsv(name, url) {
@@ -128,7 +132,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
     doc(path) {
       return {
         async set(row) {
-          const m = path.match(/^data\/tracker\/(grants|current)\/([^/]+)$/);
+          const m = path.match(/^data\/tracker\/(grants|current|roster)\/([^/]+)$/);
           if (!m) throw new Error('bad path');
           const [, kind, id] = m;
           const r = await fetch(`/api/${kind}/${encodeURIComponent(id)}`, {
@@ -136,7 +140,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
             headers: { 'content-type': 'application/json' }, body: JSON.stringify(row),
           });
           if (!r.ok) throw new Error('save failed ' + r.status);
-          const key = kind === 'grants' ? 'grant_status' : 'current_edits';
+          const key = { grants: 'grant_status', current: 'current_edits', roster: 'roster_edits' }[kind];
           sources[key] = { status: 'ok', data: upsert(sources[key].data, id, row) };
           render();
         },
@@ -158,6 +162,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
     await Promise.all([
       loadCsv('opportunities', '/data/opportunities.csv'),
       loadCsv('current_funding', '/data/current_funding.csv'),
+      document.getElementById('roster') ? loadCsv('roster', '/data/roster.csv') : Promise.resolve(),
       loadState(),
       fetch('/data/weekly.json', { cache: 'no-cache' }).then((r) => r.json())
         .then((d) => { sources.weekly = { status: 'ok', data: d }; })
@@ -375,6 +380,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
           <th data-field="opportunity" data-sort="opportunity" class="sortable">Fellowship</th>
           <th data-field="who" data-sort="who" class="sortable">Who it's for</th>
           <th data-field="citizenship" data-sort="citizenship" class="sortable">Citizenship</th>
+          <th title="Suggested from the lab roster below. (?) means a detail is missing or needs a closer look">Could apply</th>
           <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Score</th>
           <th data-source="upcoming" data-field="days_left" data-sort="deadline" class="sortable num">Days left</th>
           <th data-field="next_deadline" data-sort="deadline" class="sortable">Next deadline</th>
@@ -439,23 +445,23 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
     </div>
   </section>
 
-  <section id="current" class="no-print">
-    <h2>Fellowships lab members hold</h2>
-    <p class="muted">Starting rows come from the lab website. Add each person's fellowships, amounts and end dates, so the list above can skip what people already have. Every cell saves when you leave it.</p>
-    <div class="actions"><button type="button" class="btn" id="cur-add">Add a fellowship</button><span class="warn" id="cur-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+  <section id="roster" class="no-print">
+    <h2>Lab roster</h2>
+    <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column above uses each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it.</p>
+    <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
     <div class="scroll">
-      <table id="cur-table" data-source="current_funding" data-row-key="id">
+      <table id="roster-table">
         <thead><tr>
-          <th data-field="category">Person</th>
-          <th data-field="award">Fellowship</th>
-          <th data-field="amount">Amount</th>
-          <th data-field="length">Length</th>
-          <th data-field="dates">Dates</th>
-          <th data-field="status">Status</th>
-          <th data-field="notes">Notes</th>
+          <th>Name</th>
+          <th>Role</th>
+          <th>PhD date (year-month)</th>
+          <th>Started grad school or lab (year-month)</th>
+          <th>US citizen or permanent resident</th>
+          <th>Fellowship held now</th>
+          <th>Notes</th>
           <th><span class="muted">Remove</span></th>
         </tr></thead>
-        <tbody data-draw="current"></tbody>
+        <tbody data-draw="roster"></tbody>
       </table>
     </div>
   </section>
@@ -918,7 +924,7 @@ dash.draw('opps', (tb) => {
   const o = dash.data('opportunities');
   const ae = document.activeElement;
   if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return; // keep text being typed
-  const NC = 17;
+  const NC = 18;
   if (o.status !== 'ok') {
     const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = NC;
     td.textContent = o.status === 'error' ? 'The opportunity list could not load.' : '—';
@@ -999,7 +1005,7 @@ dash.draw('opps', (tb) => {
     const oc = td(''); oc.append(input(r, 'owner', 'Owner'));
     const nc = td(''); nc.append(input(r, 'next_step', 'Next step', 'wide'));
     const notec = td(''); notec.append(input(r, 'note', 'Notes', 'wide'));
-    tr.append(td(r.category_short), nm, td(r.who, 'wide'), td(r.citizenship), td(String(GT.score(r)), 'num'), dcell, td(r.next_deadline, 'wide'), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.length), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc, notec);
+    tr.append(td(r.category_short), nm, td(r.who, 'wide'), td(r.citizenship), td(GT.couldApply ? GT.couldApply(r) : '', 'wide'), td(String(GT.score(r)), 'num'), dcell, td(r.next_deadline, 'wide'), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.length), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc, notec);
     out.push(tr);
     if (isOpen) out.push(detailRow(r));
   };
@@ -1052,7 +1058,7 @@ dash.draw('current', (tb) => {
   const c = dash.data('current_funding');
   if (c.status !== 'ok') {
     const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8;
-    td.textContent = c.status === 'error' ? 'This table could not load.' : '—';
+    td.textContent = c.status === 'error' ? 'Current funding could not load.' : '—';
     tr.append(td); tb.replaceChildren(tr); return;
   }
   const e = dash.data('current_edits');
@@ -1119,6 +1125,108 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
 });
 pastTable('inprog', (s) => GT.APPLIED.includes(s), 'Nothing here yet. Set a fellowship to Submitted, Awarded or Rejected and it moves here.');
 pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No deadlines have passed yet. The first will be the HHMI Hanna Gray Fellows Program on Dec 15.');
+</script>
+
+<script>
+// Lab roster: who is in the lab, saved for everyone like the other edits.
+// GT.couldApply() uses it to suggest names for each fellowship.
+Object.assign(GT, {
+  ROSTER_FIELDS: ['name', 'role', 'phd', 'start', 'us', 'holds', 'notes'],
+  ROLES: ['Postdoc', 'Grad student', 'Technician', 'Undergrad', 'Staff scientist', 'Other'],
+  US: ['Not sure', 'Yes', 'No'],
+  ROLE_KEY: { Postdoc: 'postdoc', 'Grad student': 'grad', Technician: 'tech', Undergrad: 'undergrad' },
+  ym(v) { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; },
+  rosterRows() {
+    const c = dash.data('roster'); const e = dash.data('roster_edits');
+    if (c.status !== 'ok' || e.status !== 'ok') return null;
+    const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+    const ids = new Set((c.data || []).map((r) => String(r.id)));
+    return (c.data || []).map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
+      .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
+      .filter((r) => !r.removed && (r.name || '').trim());
+  },
+  async saveRoster(r, patch) {
+    const row = {};
+    GT.ROSTER_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
+    Object.assign(row, patch, { updated_at: new Date().toISOString() });
+    let saved = true;
+    try { const db = await claude.use('db'); if (!db) throw new Error('no db'); await db.doc(`data/tracker/roster/${r.id}`).set(row); }
+    catch (e) { saved = false; }
+    document.querySelectorAll('#roster-unsaved').forEach((p) => { p.hidden = saved; });
+  },
+  // Names of people who could apply, from role, PhD date, program start and
+  // the US citizen or permanent resident answer. "?" = check this one.
+  couldApply(r) {
+    const people = GT.rosterRows();
+    if (!people) return '';
+    const roles = String(r.roles || '').split(';').filter(Boolean);
+    const due = r.deadline_date ? Date.parse(r.deadline_date + 'T00:00:00Z') : GT.todayUTC();
+    const out = [];
+    people.forEach((p) => {
+      const key = GT.ROLE_KEY[p.role];
+      if (!key || !roles.includes(key)) return;
+      let unsure = false;
+      if (r.us_only === 'yes') { if (p.us === 'No') return; if (p.us !== 'Yes') unsure = true; }
+      if (key === 'postdoc' && r.max_phd_years) {
+        const t = GT.ym(p.phd);
+        if (t == null) unsure = true;
+        else if ((due - t) / (365.25 * 864e5) > Number(r.max_phd_years) + 0.08) return;
+      }
+      if (key === 'grad' && r.grad_years) {
+        const t = GT.ym(p.start); const [lo, hi] = r.grad_years.split('-').map(Number);
+        if (t == null) unsure = true;
+        else { const yr = Math.floor((due - t) / (365.25 * 864e5)) + 1; if (yr < lo || yr > hi) return; }
+      }
+      out.push(p.name.trim() + (unsure ? ' (?)' : ''));
+    });
+    return out.join(', ');
+  },
+});
+
+dash.draw('roster', (tb) => {
+  const ae = document.activeElement;
+  if (ae && tb.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
+  const c = dash.data('roster'); const e = dash.data('roster_edits');
+  if (c.status !== 'ok' || e.status !== 'ok') {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8;
+    td.textContent = c.status === 'error' ? 'The roster could not load.' : '—'; tr.append(td); tb.replaceChildren(tr); return;
+  }
+  const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+  const ids = new Set(c.data.map((r) => String(r.id)));
+  const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
+    .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
+    .filter((r) => !r.removed);
+  const ph = { name: 'Name', phd: 'e.g. 2024-05', start: 'e.g. 2023-09', holds: 'Fellowship held now', notes: 'Notes' };
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    GT.ROSTER_FIELDS.forEach((k) => {
+      const td = document.createElement('td');
+      let el;
+      if (k === 'role' || k === 'us') {
+        el = document.createElement('select'); el.className = 'dash-select';
+        (k === 'role' ? GT.ROLES : GT.US).forEach((o) => el.append(new Option(o, o)));
+        el.value = r[k] || (k === 'us' ? 'Not sure' : 'Other');
+      } else {
+        el = document.createElement('input'); el.type = 'text'; el.placeholder = ph[k];
+        el.className = 'field' + (k === 'holds' || k === 'notes' ? ' wide' : '');
+        el.value = r[k] || '';
+        el.onkeydown = (ev) => { if (ev.key === 'Enter') el.blur(); };
+      }
+      el.setAttribute('aria-label', k + ' for ' + (r.name || 'new person'));
+      el.onchange = () => GT.saveRoster(r, { [k]: el.value });
+      td.append(el); tr.append(td);
+    });
+    const td = document.createElement('td');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '×';
+    b.setAttribute('aria-label', 'Remove ' + (r.name || 'this person'));
+    b.onclick = () => GT.saveRoster(r, { removed: true });
+    td.append(b); tr.append(td);
+    return tr;
+  }));
+});
+document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('click', () => {
+  GT.saveRoster({ id: 'n' + Date.now().toString(36) }, { role: 'Postdoc', us: 'Not sure' });
+}));
 </script>
 
 <p class="site-foot">Private page for the Case Lab. Fellowship list updated as funders post new calls; statuses and notes save for everyone who signs in.</p>

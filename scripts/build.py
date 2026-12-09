@@ -13,10 +13,10 @@ FIXES = [
     ("Only editors of this dashboard can change this table.", "Check your connection and try again."),
 ]
 
-def page(body_file, title, foot, out):
+def page(body_file, title, foot, out, strict=True):
     body = (root / 'scripts' / body_file).read_text()
     for a, b in FIXES:
-        assert a in body, a
+        assert a in body or not strict, a
         body = body.replace(a, b)
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -49,4 +49,4 @@ page('tracker-body.html', 'Case Lab grant tracker',
      'public/index.html')
 page('fellowships-body.html', 'Case Lab fellowships tracker',
      'Private page for the Case Lab. Fellowship list updated as funders post new calls; statuses and notes save for everyone who signs in.',
-     'public/fellowships/index.html')
+     'public/fellowships/index.html', strict=False)

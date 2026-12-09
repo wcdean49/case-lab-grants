@@ -7,6 +7,8 @@
     current_funding: { status: 'loading', data: null },
     grant_status: { status: 'loading', data: null },
     current_edits: { status: 'loading', data: null },
+    roster: { status: 'loading', data: null },
+    roster_edits: { status: 'loading', data: null },
     weekly: { status: 'loading', data: null },
   };
   const calcs = new Map();
@@ -65,10 +67,12 @@
       const s = await r.json();
       sources.grant_status = { status: 'ok', data: s.grants || [] };
       sources.current_edits = { status: 'ok', data: s.current || [] };
+      sources.roster_edits = { status: 'ok', data: s.roster || [] };
     } catch (e) {
       console.error('state', e);
       if (sources.grant_status.status !== 'ok') sources.grant_status = { status: 'ok', data: [] };
       if (sources.current_edits.status !== 'ok') sources.current_edits = { status: 'ok', data: [] };
+      if (sources.roster_edits.status !== 'ok') sources.roster_edits = { status: 'ok', data: [] };
     }
   }
   async function loadCsv(name, url) {
@@ -88,7 +92,7 @@
     doc(path) {
       return {
         async set(row) {
-          const m = path.match(/^data\/tracker\/(grants|current)\/([^/]+)$/);
+          const m = path.match(/^data\/tracker\/(grants|current|roster)\/([^/]+)$/);
           if (!m) throw new Error('bad path');
           const [, kind, id] = m;
           const r = await fetch(`/api/${kind}/${encodeURIComponent(id)}`, {
@@ -96,7 +100,7 @@
             headers: { 'content-type': 'application/json' }, body: JSON.stringify(row),
           });
           if (!r.ok) throw new Error('save failed ' + r.status);
-          const key = kind === 'grants' ? 'grant_status' : 'current_edits';
+          const key = { grants: 'grant_status', current: 'current_edits', roster: 'roster_edits' }[kind];
           sources[key] = { status: 'ok', data: upsert(sources[key].data, id, row) };
           render();
         },
@@ -118,6 +122,7 @@
     await Promise.all([
       loadCsv('opportunities', '/data/opportunities.csv'),
       loadCsv('current_funding', '/data/current_funding.csv'),
+      document.getElementById('roster') ? loadCsv('roster', '/data/roster.csv') : Promise.resolve(),
       loadState(),
       fetch('/data/weekly.json', { cache: 'no-cache' }).then((r) => r.json())
         .then((d) => { sources.weekly = { status: 'ok', data: d }; })
