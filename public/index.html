@@ -229,8 +229,6 @@ body .gt select.dash-select[data-s] option { color: var(--color-fg); background:
 body .gt td { border-bottom-color: color-mix(in srgb, var(--color-border-line) 55%, transparent); }
 body .gt tr.row:hover td, body .gt #inprog-table tbody tr:hover td, body .gt #expired-table tbody tr:hover td, body .gt #cur-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 8%, var(--color-bg)); }
 body .gt tr.row { transition: background-color .12s; }
-body .gt #opportunities .scroll { max-height: 78vh; overflow: auto; border-radius: 12px; }
-body .gt #opp-table thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--color-border-line); }
 /* P5 section icons */
 body .gt h2 .h-ico { display: inline-flex; vertical-align: -3px; margin-right: 8px; color: var(--accent); }
 /* Funder logos */
@@ -238,8 +236,11 @@ body .gt .flogo { display: inline-block; width: 20px; height: 20px; object-fit: 
 body .gt .flogo.wide { width: auto; height: 22px; padding: 0; }
 body .gt .flogo.mono { display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; letter-spacing: -.02em; color: var(--accent); background: var(--accent-soft); box-shadow: none; overflow: hidden; }
 body .gt td.with-logo { display: flex; align-items: center; gap: 0; }
-@media (max-width: 640px) { body .gt #opportunities .scroll { max-height: none; overflow: visible; } body .gt td.with-logo { display: block; } }
-@media print { body .gt .card { box-shadow: none; } body .gt #opportunities .scroll { max-height: none; overflow: visible; } }
+@media (max-width: 640px) { body .gt td.with-logo { display: block; } }
+@media print { body .gt .card { box-shadow: none; } }
+/* KPI cards keep their colored top edge and a light tint of the same color */
+body .gt .kpi.card { border-top: 4px solid var(--k, var(--accent)); background: color-mix(in srgb, var(--k, var(--accent)) 7%, var(--color-panel)); }
+@media (prefers-color-scheme: dark) { body .gt .kpi.card { background: color-mix(in srgb, var(--k, var(--accent)) 12%, var(--color-panel)); } }
 
 </style>
 <script src="/vendor/d3.min.js"></script>
