@@ -28,33 +28,52 @@ Object.assign(GT, {
   },
   // Names of people who could apply, from role, PhD date, program start and
   // the US citizen or permanent resident answer. "?" = check this one.
+  // Whether person p could apply to fellowship r: null if not, else
+  // { unsure, busy }. "unsure" = a roster detail is missing.
+  match(r, p, due) {
+    const roles = String(r.roles || '').split(';').filter(Boolean);
+    if (due == null) due = r.deadline_date ? Date.parse(r.deadline_date + 'T00:00:00Z') : GT.todayUTC();
+    const key = GT.ROLE_KEY[p.role];
+    if (!key || !roles.includes(key)) return null;
+    if (r.category_short === 'Transition' && key === 'postdoc' && p.goal === 'Industry or other') return null;
+    let unsure = false;
+    if (r.us_only === 'yes') { if (p.us === 'No') return null; if (p.us !== 'Yes') unsure = true; }
+    if (key === 'postdoc' && r.max_phd_years) {
+      const t = GT.ym(p.phd);
+      if (t == null) unsure = true;
+      else if ((due - t) / (365.25 * 864e5) > Number(r.max_phd_years) + 0.08) return null;
+    }
+    if (key === 'grad' && r.grad_years) {
+      const t = GT.ym(p.start); const [lo, hi] = r.grad_years.split('-').map(Number);
+      if (t == null) unsure = true;
+      else { const yr = Math.floor((due - t) / (365.25 * 864e5)) + 1; if (yr < lo || yr > hi) return null; }
+    }
+    const ends = GT.ym(p.ends);
+    const busy = ends != null && (p.holds || '').trim() && ends > due + 180 * 864e5;
+    return { unsure, busy };
+  },
+  // Names of people who could apply, from role, PhD date, program start and
+  // the US citizen or permanent resident answer. "?" = check this one.
   couldApply(r) {
     const people = GT.rosterRows();
     if (!people) return '';
-    const roles = String(r.roles || '').split(';').filter(Boolean);
-    const due = r.deadline_date ? Date.parse(r.deadline_date + 'T00:00:00Z') : GT.todayUTC();
     const out = [];
     people.forEach((p) => {
-      const key = GT.ROLE_KEY[p.role];
-      if (!key || !roles.includes(key)) return;
-      if (r.category_short === 'Transition' && key === 'postdoc' && p.goal === 'Industry or other') return;
-      let unsure = false;
-      if (r.us_only === 'yes') { if (p.us === 'No') return; if (p.us !== 'Yes') unsure = true; }
-      if (key === 'postdoc' && r.max_phd_years) {
-        const t = GT.ym(p.phd);
-        if (t == null) unsure = true;
-        else if ((due - t) / (365.25 * 864e5) > Number(r.max_phd_years) + 0.08) return;
-      }
-      if (key === 'grad' && r.grad_years) {
-        const t = GT.ym(p.start); const [lo, hi] = r.grad_years.split('-').map(Number);
-        if (t == null) unsure = true;
-        else { const yr = Math.floor((due - t) / (365.25 * 864e5)) + 1; if (yr < lo || yr > hi) return; }
-      }
-      const ends = GT.ym(p.ends);
-      const busy = ends != null && (p.holds || '').trim() && ends > due + 180 * 864e5;
-      out.push(p.name.trim() + (unsure ? ' (?)' : '') + (busy ? ` (funded to ${p.ends})` : ''));
+      const m = GT.match(r, p); if (!m) return;
+      out.push(p.name.trim() + (m.unsure ? ' (?)' : '') + (m.busy ? ` (funded to ${p.ends})` : ''));
     });
     return out.join(', ');
+  },
+  // Applicant menu: names from the roster (an older typed name stays listed).
+  ownerField(label, value, save) {
+    const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Applicant for ' + label);
+    const names = (GT.rosterRows() || []).map((p) => p.name.trim());
+    sel.append(new Option('Applicant', ''));
+    names.forEach((n) => sel.append(new Option(n, n)));
+    if (value && !names.includes(value)) sel.append(new Option(value + ' (not on roster)', value));
+    sel.value = value || '';
+    sel.onchange = () => save(sel.value);
+    return sel;
   },
 });
 
@@ -102,4 +121,135 @@ dash.draw('roster', (tb) => {
 document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('click', () => {
   GT.saveRoster({ id: 'n' + Date.now().toString(36) }, { role: 'Postdoc', us: 'Not sure' });
 }));
+</script>
+
+<script>
+// ---- People tab: one card per person on the roster --------------------------
+(function () {
+  const DAY = 864e5;
+  const mon = d3.utcFormat('%b %Y');
+  const day = d3.utcFormat('%b %-d, %Y');
+  const yrs = (ms) => Math.round(ms / (365.25 * DAY) * 10) / 10;
+  const people = () => {
+    const ppl = GT.rosterRows(); const o = dash.data('opportunities');
+    if (!ppl || o.status !== 'ok') return null;
+    const today = GT.todayUTC(); const sm = GT.statusMap(); const apps = GT.applications() || [];
+    return ppl.map((p) => {
+      const name = p.name.trim();
+      const eligible = o.data.filter((r) => r.deadline_date && !GT.expired(r))
+        .map((r) => ({ r, m: GT.match(r, p), st: sm.get(String(r.id)) || {} }))
+        .filter((x) => x.m && !GT.SUBMITTED.includes(x.st.status) && !['Declined', 'Not pursuing'].includes(x.st.status))
+        .sort((a, b) => a.r.deadline_date.localeCompare(b.r.deadline_date));
+      const mine = apps.filter((a) => a.owner === name);
+      const active = o.data.filter((r) => { const st = sm.get(String(r.id)) || {}; return st.owner === name && ['Planned', 'Drafting'].includes(st.status) && !GT.expired(r); })
+        .sort((a, b) => (a.deadline_date || '9').localeCompare(b.deadline_date || '9'));
+      const alerts = [];
+      const ends = GT.ym(p.ends); const holds = (p.holds || '').trim();
+      const pending = active.length + mine.filter((a) => !a.decidedFlag).length;
+      if (holds && ends != null) {
+        if (ends < today) alerts.push(['bad', `${holds} ended ${mon(new Date(ends))}. Update the roster if it was renewed.`]);
+        else if (ends - today < 365 * DAY && !pending) alerts.push(['bad', `Funding gap: ${holds} ends ${mon(new Date(ends))} and nothing new is planned or submitted.`]);
+        else if (ends - today < 365 * DAY) alerts.push(['info', `${holds} ends ${mon(new Date(ends))}; ${pending} application${pending === 1 ? '' : 's'} planned or waiting.`]);
+      } else if (p.role === 'Postdoc' && !holds && !pending) alerts.push(['warn', 'No fellowship listed and nothing planned yet.']);
+      // Eligibility windows that close within 18 months (years since PhD).
+      const phd = GT.ym(p.phd);
+      if (p.role === 'Postdoc' && phd != null) {
+        const wins = new Map();
+        o.data.filter((r) => r.max_phd_years && GT.match(r, p, today)).forEach((r) => {
+          const close = phd + Number(r.max_phd_years) * 365.25 * DAY;
+          if (close > today && close - today < 548 * DAY) wins.set(r.opportunity, close);
+        });
+        [...wins.entries()].sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([n, c]) => alerts.push(['warn', `Window closing: ${n}. Eligibility ends about ${mon(new Date(c))} (years since PhD).`]));
+      }
+      const missing = [];
+      if (p.role === 'Postdoc' && phd == null) missing.push('PhD date');
+      if (p.role === 'Grad student' && GT.ym(p.start) == null) missing.push('program start');
+      if (!p.us || p.us === 'Not sure') missing.push('US citizen answer');
+      return { p, name, eligible, mine, active, alerts, missing, today };
+    });
+  };
+
+  dash.draw('pp-kpis', (box) => {
+    const list = people(); if (!list) return;
+    const gaps = list.filter((x) => x.alerts.some((a) => a[0] === 'bad')).length;
+    const held = list.filter((x) => (x.p.holds || '').trim()).length;
+    const cards = [
+      ['People on the roster', list.length],
+      ['Holding a fellowship now', held],
+      ['Funding gap alerts', gaps],
+      ['Eligible matches, upcoming', d3.sum(list, (x) => x.eligible.length)],
+      ['Planned or drafting', d3.sum(list, (x) => x.active.length)],
+      ['Awarded so far', d3.sum(list, (x) => x.mine.filter((a) => a.won).length)],
+    ];
+    box.replaceChildren(...cards.map(([l, v]) => { const c = document.createElement('div'); c.className = 'card kpi'; const a = document.createElement('div'); a.className = 'lab'; a.textContent = l; const b = document.createElement('div'); b.className = 'val'; b.textContent = String(v); if (l === 'Funding gap alerts' && v) b.style.color = 'var(--color-bad)'; c.append(a, b); return c; }));
+  });
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  dash.draw('pp-cards', (box) => {
+    const list = people(); if (!list) return;
+    if (!list.length) { box.replaceChildren(el('p', 'muted', 'Add people to the lab roster below and their cards appear here.')); return; }
+    box.replaceChildren(...list.map((x) => {
+      const { p, today } = x;
+      const card = el('div', 'card pp-card');
+      const h = el('h3'); h.append(x.name, el('span', 'pp-role', p.role || 'Role not set')); card.append(h);
+      // Snapshot
+      const snap = [];
+      const phd = GT.ym(p.phd); const st = GT.ym(p.start);
+      if (p.role === 'Postdoc') snap.push(phd != null ? `${yrs(today - phd)} years since PhD (${mon(new Date(phd))})` : 'PhD date not entered');
+      if (p.role === 'Grad student') snap.push(st != null ? `Year ${Math.floor((today - st) / (365.25 * DAY)) + 1} of grad school` : 'Program start not entered');
+      if (p.role !== 'Postdoc' && p.role !== 'Grad student' && st != null) snap.push(`In the lab since ${mon(new Date(st))}`);
+      if ((p.holds || '').trim()) snap.push(`Holds ${p.holds.trim()}${GT.ym(p.ends) != null ? ' until ' + mon(new Date(GT.ym(p.ends))) : ''}`);
+      if (p.goal && p.goal !== 'Not sure') snap.push('Goal: ' + p.goal);
+      card.append(el('div', 'pp-snap', snap.join(' · ') || 'No details yet'));
+      x.alerts.forEach(([k, t]) => card.append(el('div', 'pp-alert ' + k, t)));
+      if (x.missing.length) card.append(el('div', 'pp-alert info', 'Add to the roster for better matches: ' + x.missing.join(', ') + '.'));
+      // Next steps
+      if (x.active.length) {
+        const sec = el('div'); sec.append(el('h4', null, 'Next steps'));
+        const ul = el('ul', 'pp-list');
+        x.active.slice(0, 5).forEach((r) => {
+          const li = el('li'); const due = r.deadline_date ? Date.parse(r.deadline_date + 'T00:00:00Z') : null;
+          li.append(el('span', null, r.opportunity), el('span', 'd', due ? 'Due ' + day(new Date(due)) : r.next_deadline || ''));
+          if (due) { const ask = due - 42 * DAY; li.append(el('span', 's', ask > today ? `Ask Lindsay for a letter by ${day(new Date(ask))}` : 'Letter from Lindsay: ask now')); }
+          ul.append(li);
+        });
+        sec.append(ul); card.append(sec);
+      }
+      // Eligible now
+      const sec = el('div'); sec.append(el('h4', null, `Eligible now (${x.eligible.length})`));
+      if (!x.eligible.length) sec.append(el('div', 'pp-snap', 'No upcoming matches. Check the roster details, or the rolling calls on the Tracker tab.'));
+      else {
+        const ul = el('ul', 'pp-list');
+        x.eligible.slice(0, 6).forEach(({ r, m, st: s2 }) => {
+          const li = el('li'); const nm = el('span'); const url = GT.safeUrl(r.link);
+          if (url) { const a = el('a', null, r.opportunity); a.href = url; a.target = '_blank'; a.rel = 'noopener'; nm.append(a); } else nm.append(r.opportunity);
+          if (m.unsure) nm.append(' (?)');
+          if (s2.status && s2.status !== 'Not started') { const t = el('span', 'pp-st', s2.status + (s2.owner ? ' · ' + s2.owner : '')); nm.append(t); }
+          const days = Math.round((Date.parse(r.deadline_date + 'T00:00:00Z') - today) / DAY);
+          const d = el('span', 'd' + (days <= 30 ? ' soon' : days <= 90 ? ' mid' : ''), `${day(GT.parse(r.deadline_date))} · ${days}d`);
+          li.append(nm, d);
+          if (m.busy) li.append(el('span', 's', `Current fellowship runs past this; check whether the funder allows overlap.`));
+          ul.append(li);
+        });
+        sec.append(ul);
+        if (x.eligible.length > 6) sec.append(el('div', 'pp-snap', `and ${x.eligible.length - 6} more on the Tracker tab`));
+      }
+      card.append(sec);
+      // Their applications
+      const ap = el('div'); ap.append(el('h4', null, 'Applications'));
+      const dec = x.mine.filter((a) => a.decidedFlag).length; const won = x.mine.filter((a) => a.won);
+      const stats = el('div', 'pp-stats');
+      [['Submitted', x.mine.length], ['Waiting', x.mine.length - dec], ['Awarded', won.length], ['Success rate', dec ? Math.round(100 * won.length / dec) + '%' : '—'], ['Won', GT.money(d3.sum(won, (a) => a.awarded))]]
+        .forEach(([l, v]) => { const s3 = el('span'); s3.append(el('b', null, String(v)), ' ' + l.toLowerCase()); stats.append(s3); });
+      ap.append(stats);
+      if (x.mine.length) {
+        const ul = el('ul', 'pp-list');
+        x.mine.slice(0, 5).forEach((a) => { const li = el('li'); li.append(el('span', null, a.name), el('span', 'd', a.won ? 'Awarded' : a.decidedFlag ? 'Not funded' : 'Waiting')); ul.append(li); });
+        ap.append(ul);
+      }
+      card.append(ap);
+      return card;
+    }));
+  });
+})();
 </script>

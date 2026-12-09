@@ -382,6 +382,12 @@ window.GT = {
     inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
     return inp;
   },
+  ownerField(label, value, save) {
+    const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'field'; inp.placeholder = 'Owner';
+    inp.setAttribute('aria-label', 'Owner for ' + label); inp.value = value || '';
+    inp.onchange = () => save(inp.value); inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+    return inp;
+  },
   CUR_FIELDS: ['category', 'award', 'amount', 'length', 'dates', 'status', 'notes'],
   async saveCurrent(r, patch) {
     const row = {};
@@ -851,7 +857,7 @@ dash.draw('opps', (tb) => {
     sel.value = st.status || 'Not started';
     sel.onchange = () => GT.saveField(r.id, 'status', sel.value);
     sc.append(sel);
-    const oc = td(''); oc.append(input(r, 'owner', 'Owner'));
+    const oc = td(''); oc.append(GT.ownerField(r.opportunity, (sm.get(r.id) || {}).owner, (v) => GT.saveField(r.id, 'owner', v)));
     const nc = td(''); nc.append(input(r, 'next_step', 'Next step', 'wide'));
     const notec = td(''); notec.append(input(r, 'note', 'Notes', 'wide'));
     tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'), dcell, td(r.next_deadline, 'wide'), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc, notec);
@@ -965,7 +971,7 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
     sel.value = (sm.get(r.id) || {}).status || 'Not started';
     sel.onchange = () => GT.saveField(r.id, 'status', sel.value);
     cell(sel);
-    cell(GT.field(r, 'owner', 'Owner'));
+    cell(GT.ownerField(r.opportunity, (sm.get(r.id) || {}).owner, (v) => GT.saveField(r.id, 'owner', v)));
     cell(GT.field(r, 'next_step', 'Next step', 'wide'));
     cell(GT.field(r, 'awarded_usd', '$ awarded'), 'num');
     if (extra) {
@@ -1287,7 +1293,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
       const id = String(r.id); const tr = document.createElement('tr');
       const inp = (k, ph, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; const i = document.createElement('input'); i.type = 'text'; i.className = 'field'; i.placeholder = ph; i.value = r[k] || ''; i.setAttribute('aria-label', ph);
         i.onchange = () => saveManual(id, { [k]: i.value }); i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); }; td.append(i); tr.append(td); };
-      inp('name', 'Name of the award'); inp('category_short', 'e.g. Federal'); inp('owner', 'Owner'); inp('submitted_on', 'yyyy-mm-dd'); inp('decided_on', 'yyyy-mm-dd');
+      inp('name', 'Name of the award'); inp('category_short', 'e.g. Federal'); { const td = document.createElement('td'); td.append(GT.ownerField(r.name || 'this application', r.owner, (v) => saveManual(id, { owner: v }))); tr.append(td); } inp('submitted_on', 'yyyy-mm-dd'); inp('decided_on', 'yyyy-mm-dd');
       inp('requested_usd', '$ requested', 'num'); inp('awarded_usd', '$ awarded', 'num');
       const td = document.createElement('td'); const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Outcome');
       OUTCOMES.forEach(([v, l]) => sel.append(new Option(l, v))); sel.value = GT.SUBMITTED.includes(r.status) ? (r.status === 'Rejected, will try again' ? 'Rejected' : r.status) : 'Submitted';
