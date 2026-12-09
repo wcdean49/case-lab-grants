@@ -111,6 +111,7 @@
       <div class="card"><h2>By funder type</h2><div class="scroll"><table><thead><tr><th>Type</th><th class="num">Submitted</th><th class="num">Awarded</th><th class="num">Success rate</th><th class="num">Requested</th><th class="num">Awarded $</th></tr></thead><tbody data-draw="pg-bycat"></tbody></table></div></div>
       <div class="card"><h2>By person</h2><div class="muted">From the Owner box.</div><div class="scroll"><table><thead><tr><th>Owner</th><th class="num">Submitted</th><th class="num">Awarded</th><th class="num">Success rate</th><th class="num">Awarded $</th></tr></thead><tbody data-draw="pg-byowner"></tbody></table></div></div>
     </div>
+    <div class="card" id="resub"><h2>Resubmission plan</h2><div class="muted">Every application that was turned down, with what reviewers said and the plan. NIH allows one resubmission within 37 months, and resubmissions have historically been funded at about two and a half times the rate of first tries. Dates in "Resubmit by" go on the calendar download and the Needs attention list. Every cell saves when you leave it.</div><div class="scroll"><table><thead><tr><th>Application</th><th>Owner</th><th>Turned down</th><th>Score or percentile</th><th>Top reviewer critiques</th><th>Plan</th><th>Resubmit by</th><th>Funder's next deadline</th></tr></thead><tbody data-draw="resub"></tbody></table></div></div>
     <div>
       <h2>All applications</h2>
       <div class="scroll"><table><thead><tr><th>Application</th><th>Type</th><th>Owner</th><th>Submitted</th><th>Decided</th><th class="num">Days to answer</th><th class="num">Requested</th><th class="num">Awarded</th><th>Outcome</th></tr></thead><tbody data-draw="pg-list"></tbody></table></div>
@@ -141,6 +142,8 @@
 
   <section id="whatsnew" class="card no-print" data-draw="whatsnew" hidden></section>
 
+  <section id="todo" class="card no-print" data-draw="todo" hidden></section>
+
   <section id="summary" class="kpis">
     <div class="card kpi" id="kpi-total"><div class="lab">Opportunities found</div><div class="val dash-skeleton" data-draw="k-total" data-source="summary" data-row="0" data-field="opportunities">—</div></div>
     <div class="card kpi" id="kpi-fit"><div class="lab">Strong or good fit</div><div class="val dash-skeleton" data-draw="k-fit" data-source="summary" data-row="0" data-field="strong_or_good">—</div></div>
@@ -148,6 +151,7 @@
     <div class="card kpi" id="kpi-prog"><div class="lab">In progress (planned, drafting, submitted)</div><div class="val dash-skeleton" data-draw="k-prog" data-source="summary" data-row="0" data-field="in_progress">—</div></div>
     <div class="card kpi" id="kpi-pipe"><div class="lab">Estimated value in progress</div><div class="val dash-skeleton" data-draw="k-pipe" data-source="summary" data-row="0" data-field="in_progress_usd">—</div></div>
     <div class="card kpi" id="kpi-won"><div class="lab">Awarded</div><div class="val dash-skeleton" data-draw="k-won" data-source="summary" data-row="0" data-field="awarded">—</div></div>
+    <div class="card kpi" id="kpi-nih"><div class="lab">NIH applications this year (NIH allows 6)</div><div class="val" data-draw="k-nih">—</div></div>
     <div class="card kpi" id="kpi-wonusd"><div class="lab">Value awarded</div><div class="val dash-skeleton" data-draw="k-wonusd" data-source="summary" data-row="0" data-field="awarded_usd">—</div></div>
   </section>
 
@@ -349,7 +353,7 @@ window.GT = {
   APPLIED: ['Submitted', 'Awarded', 'Rejected'],
   SUBMITTED: ['Submitted', 'Awarded', 'Rejected', 'Rejected, will try again'],
   DECIDED: ['Awarded', 'Rejected', 'Rejected, will try again'],
-  KEEP: ['owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed'],
+  KEEP: ['owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on'],
   usd(v) { const n = Number(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; },
   ACTIVE: ['Planned', 'Drafting', 'Submitted'],
   FITS: ['Strong', 'Good', 'Medium', 'Needs an angle', 'Low'],
@@ -392,6 +396,19 @@ window.GT = {
       if (!hay.includes(f.q)) return false;
     }
     return true;
+  },
+  // MIT internal deadline for limited-submission calls: the CSV date when MIT
+  // has posted it, otherwise an estimate 10 weeks before the funder's deadline
+  // (MIT announces results 4 to 8 weeks before the sponsor deadline).
+  internal(r) {
+    if (!r || !(r.limited === 'yes' || r.internal_deadline)) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(r.internal_deadline || '')) return { t: Date.parse(r.internal_deadline + 'T00:00:00Z'), est: false };
+    if (!r.deadline_date) return null;
+    return { t: Date.parse(r.deadline_date + 'T00:00:00Z') - 70 * 864e5, est: true };
+  },
+  internalText(r) {
+    const i = GT.internal(r); if (!i) return '';
+    return `MIT internal deadline: ${i.est ? 'about ' : ''}${GT.fmt(new Date(i.t))}${i.est ? " (estimate; check MIT's internal call)" : ''}`;
   },
   expired(r) { return !!r.deadline_date && Date.parse(r.deadline_date + 'T00:00:00Z') < GT.todayUTC(); },
   field(r, field, ph, cls) {
@@ -564,6 +581,25 @@ document.querySelectorAll('#dl-ics').forEach((btn) => btn.addEventListener('clic
     ev.push('END:VEVENT');
     L.push(...ev);
   });
+  const todayMs = GT.todayUTC();
+  const extra = (uid, t, summary, description) => {
+    const d = new Date(t);
+    L.push('BEGIN:VEVENT', 'UID:' + uid + '@' + location.hostname, 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + ymd(d), 'DTEND;VALUE=DATE:' + ymd(d3.utcDay.offset(d, 1)),
+      'SUMMARY:' + icsText(summary), 'DESCRIPTION:' + icsText(description), 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(summary), 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT');
+  };
+  o.data.forEach((g) => {
+    const i = GT.internal(g); const st = (sm.get(g.id) || {}).status || 'Not started';
+    if (!i || i.t < todayMs || ['Declined', 'Not pursuing'].includes(st)) return;
+    extra('mit-' + g.id, i.t, 'MIT internal deadline: ' + g.opportunity + (i.est ? ' (estimated)' : ''),
+      (i.est ? "Estimated 10 weeks before the funder's deadline; check MIT's Funding Opportunities portal for the real date. " : '') + "Funder's deadline: " + (g.next_deadline || ''));
+  });
+  sm.forEach((st, id) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(st.resub_on || '') || st.resub_plan === 'Drop') return;
+    const t = Date.parse(st.resub_on + 'T00:00:00Z'); if (t < todayMs) return;
+    const g = byId.get(id); const nm = g ? g.opportunity : (st.name || 'Application');
+    extra('resub-' + id, t, 'Resubmit: ' + nm, 'Plan: ' + (st.resub_plan || 'not set') + (st.resub_score ? '. Score: ' + st.resub_score : '') + (st.resub_critiques ? '. Critiques: ' + st.resub_critiques : ''));
+  });
   L.push('END:VCALENDAR');
   let ok = true;
   try {
@@ -697,6 +733,7 @@ dash.draw('upcoming', (ul) => {
     dl.append(GT.fmtShort(GT.parse(r.deadline_date)) + ' · ', days, r.days_left === 1 ? ' day' : ' days');
     const sub = document.createElement('span'); sub.className = 'sub';
     sub.textContent = `${r.category_short} · ${r.fit_level} fit · ${r.date_status === 'confirmed' ? 'confirmed date' : 'estimated date'} · ${r.status}`;
+    { const o = dash.data('opportunities'); const g = o.status === 'ok' ? o.data.find((x) => x.id === r.id) : null; const it = GT.internalText(g); if (it) sub.textContent += ' · ' + it.replace(" (estimate; check MIT's internal call)", ' (estimate)'); }
     li.append(nm, dl, sub);
     return li;
   }));
@@ -881,7 +918,7 @@ dash.draw('opps', (tb) => {
     const oc = td(''); oc.append(GT.ownerField(r.opportunity, (sm.get(r.id) || {}).owner, (v) => GT.saveField(r.id, 'owner', v)));
     const nc = td(''); nc.append(input(r, 'next_step', 'Next step', 'wide'));
     const notec = td(''); notec.append(input(r, 'note', 'Notes', 'wide'));
-    tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'), dcell, td(r.next_deadline, 'wide'), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc, notec);
+    tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'), dcell, (() => { const c = td(r.next_deadline, 'wide'); const it = GT.internalText(r); if (it) { const d = document.createElement('div'); d.className = 'muted'; d.textContent = it; c.append(d); } return c; })(), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc, notec);
     out.push(tr);
     if (isOpen) out.push(detailRow(r));
   };
@@ -1501,5 +1538,94 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   let w = window.innerWidth;
   window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; dash.draw('burn-chart'); } });
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('data-tab') === 'burn') setTimeout(() => dash.draw('burn-chart'), 0); }));
+})();
+</script>
+
+<script>
+// ---- Needs attention, NIH counter, resubmission plan --------------------------
+(function () {
+  const SITE_KIND = 'grants';
+  const DAY = 864e5;
+  const day = d3.utcFormat('%b %-d, %Y');
+  const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+  const NIH = /\b(NIH|NIGMS|NCI|MIRA|R01|R21|R35|DP[1-5]|S10|K99|F3[12])\b/;
+  // NIH applications submitted this calendar year (NIH allows 6 per PI).
+  GT.nihCount = () => {
+    const o = dash.data('opportunities'); const s = dash.data('grant_status');
+    if (o.status !== 'ok' || s.status !== 'ok') return null;
+    const byId = new Map(o.data.map((r) => [String(r.id), r])); const yr = String(new Date().getFullYear());
+    return (s.data || []).filter((st) => {
+      if (st.removed || !GT.SUBMITTED.includes(st.status)) return false;
+      const r = byId.get(String(st.id)); const nm = r ? r.opportunity + ' ' + r.category : (st.name || '');
+      return NIH.test(nm) && !/^NSF\b/.test(nm) && ((isDate(st.submitted_on) ? st.submitted_on : (st.updated_at || '')).slice(0, 4) === yr);
+    }).length;
+  };
+  dash.draw('k-nih', (el) => {
+    const n = GT.nihCount(); if (n == null) return;
+    el.textContent = `${n} of 6`; el.style.color = n >= 5 ? 'var(--color-bad)' : '';
+  });
+
+  // Turned-down applications and their plan.
+  const rejected = () => {
+    const list = GT.applications ? GT.applications() : null; if (!list) return null;
+    const sm = GT.statusMap();
+    return list.filter((a) => a.decidedFlag && !a.won).map((a) => ({ a, st: sm.get(a.id) || {} }));
+  };
+  const PLANS = ['', 'Resubmit', 'New application', 'Other funder', 'Drop'];
+  dash.draw('resub', (tb) => {
+    const ae = document.activeElement;
+    if (ae && tb.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
+    const list = rejected(); if (!list) return;
+    const o = dash.data('opportunities'); const byId = new Map((o.data || []).map((r) => [String(r.id), r]));
+    if (!list.length) { const tr = document.createElement('tr'); const c = document.createElement('td'); c.colSpan = 8; c.className = 'muted'; c.textContent = 'Nothing turned down yet. Applications marked Rejected show here.'; tr.append(c); tb.replaceChildren(tr); return; }
+    const inp = (id, k, v, ph, wide) => { const i = document.createElement('input'); i.type = 'text'; i.className = 'field' + (wide ? ' wide' : ''); i.placeholder = ph; i.value = v || ''; i.setAttribute('aria-label', ph);
+      i.onchange = () => GT.saveField(id, k, i.value); i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); }; return i; };
+    tb.replaceChildren(...list.map(({ a, st }) => {
+      const tr = document.createElement('tr'); const cell = (x, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; if (x instanceof Node) c.append(x); else c.textContent = x; tr.append(c); return c; };
+      const nm = cell(a.name, 'nm'); if (a.status === 'Rejected, will try again') { const t = document.createElement('span'); t.className = 'tag retry'; t.textContent = 'try again'; nm.append(t); }
+      cell(a.owner || '');
+      cell(a.decided ? day(new Date(a.decided + 'T00:00:00Z')) : '');
+      cell(inp(a.id, 'resub_score', st.resub_score, 'e.g. 32nd percentile'));
+      cell(inp(a.id, 'resub_critiques', st.resub_critiques, 'Top 3 critiques', true), 'wide');
+      const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Plan for ' + a.name);
+      PLANS.forEach((v) => sel.append(new Option(v || 'Decide', v))); sel.value = st.resub_plan || (a.status === 'Rejected, will try again' ? 'Resubmit' : '');
+      sel.onchange = () => GT.saveField(a.id, 'resub_plan', sel.value); cell(sel);
+      const due = inp(a.id, 'resub_on', st.resub_on, 'yyyy-mm-dd'); cell(due);
+      const r = byId.get(a.id);
+      const next = r && r.deadline_date && !GT.expired(r) ? GT.fmt(GT.parse(r.deadline_date)) : (r ? 'Not posted yet' : '');
+      const nc = cell(next);
+      if (r && r.deadline_date && !GT.expired(r) && !st.resub_on) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Use this date'; b.style.marginLeft = '6px'; b.onclick = () => GT.saveField(a.id, 'resub_on', r.deadline_date); nc.append(b); }
+      return tr;
+    }));
+  });
+
+  // Needs attention: the next few things with a date on them.
+  dash.draw('todo', (box) => {
+    const o = dash.data('opportunities'); if (o.status !== 'ok' || dash.data('grant_status').status !== 'ok') return;
+    const today = GT.todayUTC(); const sm = GT.statusMap(); const items = [];
+    o.data.forEach((r) => {
+      const i = GT.internal(r); const st = (sm.get(String(r.id)) || {}).status || 'Not started';
+      if (!i || ['Declined', 'Not pursuing', 'Submitted', 'Awarded', 'Rejected'].includes(st)) return;
+      const d = Math.round((i.t - today) / DAY);
+      if (i.est && d < 0 && d >= -60 && r.deadline_date && !GT.expired(r)) items.push([today, 'warn', `MIT internal deadline may have passed for ${r.opportunity}`, `Estimated about ${day(new Date(i.t))}; the funder's deadline is ${GT.fmt(GT.parse(r.deadline_date))}. Check with the MIT office that runs the nomination (ResearchDev@mit.edu for faculty awards) whether a slot is still open.`]);
+      if (d >= 0 && d <= 45) items.push([i.t, d <= 14 ? 'bad' : 'warn', `MIT internal deadline for ${r.opportunity}: ${i.est ? 'about ' : ''}${day(new Date(i.t))}`, i.est ? "Estimated from the funder's deadline. Check MIT's internal call (the Funding Opportunities portal for faculty awards), or ask ResearchDev@mit.edu if none is posted." : "Apply through MIT's Funding Opportunities portal."]);
+    });
+    (rejected() || []).forEach(({ a, st }) => {
+      if (st.resub_plan === 'Drop') return;
+      if (isDate(st.resub_on)) { const t = Date.parse(st.resub_on + 'T00:00:00Z'); const d = Math.round((t - today) / DAY); if (d >= -7 && d <= 60) items.push([t, d <= 21 ? 'bad' : 'warn', `Resubmit ${a.name}${a.owner && SITE_KIND === 'fellowships' ? ' (' + a.owner + ')' : ''} by ${day(new Date(t))}`, st.resub_plan ? 'Plan: ' + st.resub_plan : '']); }
+      else if (!st.resub_plan) items.push([today + 90 * DAY, 'info', `Decide what to do about ${a.name}`, 'Turned down' + (a.decided ? ' ' + day(new Date(a.decided + 'T00:00:00Z')) : '') + '. Add the score and critiques on the Progress tab.']);
+    });
+    if (SITE_KIND === 'grants') { const n = GT.nihCount(); if (n != null && n >= 4) items.push([today, n >= 6 ? 'bad' : 'warn', `${n} of 6 NIH applications used this year`, 'NIH counts new, resubmitted, renewal and revision applications, multi-PI ones included.']); }
+    if (GT.letterQueue) (GT.letterQueue() || []).filter((x) => x.due - today <= 21 * DAY).forEach((x) => items.push([x.due, x.crowded ? 'bad' : 'warn', `Letter from Lindsay for ${x.owner || 'an applicant'}: ${x.r.opportunity}, by ${day(new Date(x.due))}`, `Deadline ${day(new Date(x.deadline))}.${x.crowded ? ' Three or more letters are due within two weeks.' : ''}`]));
+    if (GT.closingWindows) { const w = GT.closingWindows(); if (w) w.closing.forEach((x) => items.push([x.close, x.close - today < 90 * DAY ? 'bad' : 'warn', `Window closing for ${x.name}: ${x.r.opportunity}`, `Eligibility ends about ${day(new Date(x.close))} and nothing is planned. Next deadline ${GT.fmt(GT.parse(x.r.deadline_date))}.`])); }
+    if (!items.length) { box.hidden = true; return; }
+    box.hidden = false;
+    items.sort((a, b) => a[0] - b[0]);
+    const h = document.createElement('h2'); h.textContent = 'Needs attention';
+    const ul = document.createElement('ul'); ul.className = 'up todo';
+    items.slice(0, 12).forEach(([, lvl, text, sub]) => { const li = document.createElement('li'); li.className = 'lvl-' + lvl; const a = document.createElement('span'); a.className = 'nm'; a.textContent = text; const b = document.createElement('span'); b.className = 'sub'; b.textContent = sub; li.append(a, document.createElement('span'), b); ul.append(li); });
+    const more = items.length > 12 ? Object.assign(document.createElement('p'), { className: 'muted', textContent: `${items.length - 12} more not shown.` }) : null;
+    box.replaceChildren(h, ul, ...(more ? [more] : []));
+  });
 })();
 </script>

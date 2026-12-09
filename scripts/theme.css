@@ -127,3 +127,11 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt #burn .burn-fig .domain { stroke: var(--cds-chart-axis); }
 .gt #burn .tip span { display: block; }
 .gt #burn-table th.num { white-space: normal; min-width: 7em; }
+/* Needs attention box, letter queue */
+.gt #todo h2 { margin-bottom: var(--cds-gap-xs); }
+.gt .todo li { border-left: 4px solid var(--color-border-line); padding-left: 10px; }
+.gt .todo li.lvl-bad { border-left-color: var(--color-bad); }
+.gt .todo li.lvl-warn { border-left-color: var(--color-warn); }
+.gt .todo li.lvl-info { border-left-color: var(--accent); }
+.gt #letters tr.crowded td { color: var(--color-bad); }
+.gt #resub td.wide input { min-width: 16rem; }

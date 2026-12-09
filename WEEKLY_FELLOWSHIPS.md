@@ -42,7 +42,13 @@ from its roster, so cover every career stage.
    (clear it on rows from earlier weeks), `verification` = "Verified <Mon D, YYYY>", `confidence`,
    `total_usd` (digits only), and the matching columns: `roles` (any of postdoc;grad;tech;undergrad),
    `us_only` (yes/no), `max_phd_years` (postdocs: most years from PhD to deadline, blank if no limit),
-   `grad_years` (e.g. 2-3, blank if any). Never change an existing row's `id`.
+   `grad_years` (e.g. 2-3, blank if any).
+   `limited` = `yes` when MIT can send only a set number of applications or must nominate (blank
+   otherwise), and `internal_deadline` (YYYY-MM-DD) once MIT posts its internal date (blank until then;
+   the site estimates 10 weeks before `deadline_date`). Each week, check MIT's Funding Opportunities
+   portal, the research development office's limited-submission calendar and MIT's fellowships offices
+   for posted internal dates and fill them in on existing `limited` rows too.
+   Never change an existing row's `id`.
 5. **Update or remove** rows whose funder page says closed for good, changed or ineligible; list them
    in `changed` / `removed` with a one-line reason.
 6. **Write `public/fellowships/data/weekly.json`** with the same shape as `public/data/weekly.json`

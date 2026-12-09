@@ -35,6 +35,11 @@ She is no longer an NIH early-stage investigator (use established-investigator M
    (Strong/Good/Medium/Needs an angle/Low), `new_in_sweep` = `yes` for new rows (clear it on rows
    added in earlier weeks), `verification` = "Verified <Mon D, YYYY>", `confidence` (0-100),
    `total_usd` (whole-award estimate, digits only, blank if unknown), `how_to_apply`, `eligibility`.
+   `limited` = `yes` when MIT can send only a set number of applications or must nominate (blank
+   otherwise), and `internal_deadline` (YYYY-MM-DD) once MIT posts its internal date (blank until then;
+   the site estimates 10 weeks before `deadline_date`). Each week, check MIT's Funding Opportunities
+   portal, the research development office's limited-submission calendar and MIT's fellowships offices
+   for posted internal dates and fill them in on existing `limited` rows too.
    Never change an existing row's `id`: saved statuses are keyed by it.
 5. **Update or remove** rows whose funder page now says closed for good, changed amount, or
    ineligible. List them in `changed` / `removed` with a one-line reason.
