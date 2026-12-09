@@ -266,6 +266,17 @@ async function rosterProfile(env) {
   return all.map((x, i) => Object.fromEntries([['person', 'P' + (i + 1)], ...PROFILE_FIELDS.map((k) => [k, x[k] || ''])]));
 }
 
+async function labNames(env) {
+  const r = await env.ASSETS.fetch(new Request(SITE + '/fellowships/data/roster.csv'));
+  const seed = r.ok ? parseCsv(await r.text()) : [];
+  const edits = new Map((await listAll(env.STORE, 'fr:')).map((e) => [String(e.id), e]));
+  const ids = new Set(seed.map((x) => String(x.id)));
+  return seed.map((x) => ({ ...x, ...(edits.get(String(x.id)) || {}) }))
+    .concat([...edits.values()].filter((e) => !ids.has(String(e.id))))
+    .filter((x) => !x.removed && String(x.name || '').trim())
+    .map((x) => ({ name: String(x.name).trim(), role: x.role || '' }));
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(sendWeekly(env, false).then((r) => console.log('weekly email', JSON.stringify(r))));
@@ -291,7 +302,10 @@ export default {
 
     if (url.pathname === '/api/state' && request.method === 'GET') {
       const [grants, current, roster, log] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:'), listAll(env.STORE, pre + 'r:'), listAll(env.STORE, pre + 'l:')]);
-      return json({ grants, current, roster, log });
+      // The grants site gets lab member names (only names and roles) from the
+      // fellowships roster, for the Team checkboxes.
+      const lab = fellowships ? [] : await labNames(env);
+      return json({ grants, current, roster, log, lab });
     }
 
     // Send (or re-send) this week's email now; only signed-in users reach this.
