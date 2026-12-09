@@ -35,6 +35,60 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
 .site-foot { margin-top: 40px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 @media print { body { padding: 0; } }
 
+/* ---- Color ------------------------------------------------------------------
+   Each site has its own accent: grants teal to blue, fellowships violet to rose. */
+body.site-grants { --accent: #1f6f5c; --accent-2: #2a7fb8; --accent-soft: #e4f1ec; }
+body.site-fellowships { --accent: #6a4bb0; --accent-2: #c2547f; --accent-soft: #eee8f8; }
+@media (prefers-color-scheme: dark) {
+  body.site-grants { --accent: #4fb397; --accent-2: #5aa7dc; --accent-soft: #1f2e2a; }
+  body.site-fellowships { --accent: #a58be0; --accent-2: #e07ea3; --accent-soft: #2a2436; }
+}
+body .gt header#top { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
+body .gt header#top .lede, body .gt header#top .muted { color: rgba(255,255,255,.88); }
+body .gt header#top .btn { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.45); color: #fff; }
+body .gt header#top .btn:hover { background: rgba(255,255,255,.28); }
+@media (prefers-color-scheme: dark) { body .gt header#top { color: #10100f; } body .gt header#top .lede, body .gt header#top .muted { color: rgba(16,16,15,.82); } body .gt header#top .btn { color: #10100f; border-color: rgba(16,16,15,.35); background: rgba(255,255,255,.22); } }
+body .gt h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
+body .gt .kpi { border-top: 4px solid var(--k, var(--accent)); }
+body .gt .kpis > .kpi:nth-child(7n+1) { --k: #1f6f5c; } body .gt .kpis > .kpi:nth-child(7n+2) { --k: #2a7fb8; }
+body .gt .kpis > .kpi:nth-child(7n+3) { --k: #c9962b; } body .gt .kpis > .kpi:nth-child(7n+4) { --k: #b25c8a; }
+body .gt .kpis > .kpi:nth-child(7n+5) { --k: #6a4bb0; } body .gt .kpis > .kpi:nth-child(7n+6) { --k: #d0643b; }
+body .gt .kpis > .kpi:nth-child(7n+7) { --k: #3c8d40; }
+body .gt th { background: var(--accent-soft); color: var(--color-fg); }
+body .gt #whatsnew { border-left: 4px solid var(--accent-2); }
+/* Status menus are tinted by their value. */
+body .gt select.dash-select[data-s] { border-left-width: 4px; }
+body .gt select[data-s="Considering"] { background: rgba(90,110,140,.14); border-color: #5a6e8c; }
+body .gt select[data-s="Planned"] { background: rgba(42,127,184,.14); border-color: #2a7fb8; }
+body .gt select[data-s="Drafting"] { background: rgba(201,150,43,.18); border-color: #c9962b; }
+body .gt select[data-s="Submitted"] { background: rgba(80,90,200,.16); border-color: #505ac8; }
+body .gt select[data-s="Awarded"] { background: rgba(47,140,80,.2); border-color: #2f8c50; }
+body .gt select[data-s="Rejected"] { background: rgba(179,38,30,.14); border-color: #b3261e; }
+body .gt select[data-s="Rejected, will try again"] { background: rgba(208,100,59,.16); border-color: #d0643b; }
+body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background: rgba(120,120,120,.12); border-color: #8a867e; }
+/* Tabs */
+.gt .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: calc(-1 * var(--cds-gap-md)); }
+.gt .tabs button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gt .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .gt .tabs button[aria-selected="true"] { color: #10100f; } }
+.gt[data-tab="progress"] > :not(header):not(nav):not(#progress) { display: none !important; }
+.gt:not([data-tab="progress"]) > #progress { display: none; }
+@media print { .gt .tabs { display: none; } }
+/* Progress tab */
+.gt #progress { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #progress .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #progress .chart svg { display: block; width: 100%; }
+.gt #progress .chart text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #progress .chart .tick line { stroke: var(--cds-chart-grid); }
+.gt #progress .chart .domain { stroke: var(--cds-chart-axis); }
+.gt #progress .bar-row { display: grid; grid-template-columns: 9rem 1fr 3.5rem; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--cds-font-size-caption); }
+.gt #progress .bar-row .bar { height: 18px; border-radius: 4px; min-width: 2px; }
+.gt #progress .bar-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+.gt #progress .rate { font-weight: 600; }
+.gt #progress .rate.good { color: var(--color-ok); } .gt #progress .rate.bad { color: var(--color-bad); }
+.gt #progress .two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .gt #progress .two { grid-template-columns: 1fr; } }
+
 </style>
 <script src="/vendor/d3.min.js"></script>
 <script>
@@ -180,7 +234,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
 
 </script>
 </head>
-<body>
+<body class="site-grants">
 <meta name="dash-one-writer">
 <meta name="dash-form" content="dashboard">
 <style>
@@ -272,6 +326,37 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
       <span class="muted" id="dl-msg" hidden>The download didn't go through. Try again.</span>
     </div>
   </header>
+  <nav class="tabs no-print" id="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" data-tab="">Tracker</button>
+    <button type="button" role="tab" data-tab="progress">Progress</button>
+  </nav>
+
+  <section id="progress">
+    <div>
+      <h2>Long-term progress</h2>
+      <p class="muted">Results from every application marked Submitted, Awarded or Rejected, here and in the table of past applications below. Success rate counts only applications with an answer. Amounts use what you typed (requested and awarded); where a requested amount is blank, the funder's estimated total stands in and is marked "est.". Dates are filled in automatically when the status changes, and you can correct them in the "In progress: applied" table on the Tracker tab.</p>
+    </div>
+    <div class="kpis" data-draw="pg-kpis"></div>
+    <div class="two">
+      <div class="card chart"><h2>Applications by year</h2><div class="muted">Submitted and awarded each year, with the success rate of those decided.</div><div data-draw="pg-count-chart"></div></div>
+      <div class="card"><h2>Pipeline</h2><div class="muted">Everything given a status so far, by how far it got. Missed means the deadline passed while it was still Considering, Planned or Drafting.</div><div data-draw="pg-funnel"></div></div>
+    </div>
+    <div class="card chart"><h2>Dollars requested and awarded by year</h2><div class="muted">Total requested across submitted applications, and total awarded.</div><div data-draw="pg-usd-chart"></div></div>
+    <div class="two">
+      <div class="card"><h2>By funder type</h2><div class="scroll"><table><thead><tr><th>Type</th><th class="num">Submitted</th><th class="num">Awarded</th><th class="num">Success rate</th><th class="num">Requested</th><th class="num">Awarded $</th></tr></thead><tbody data-draw="pg-bycat"></tbody></table></div></div>
+      <div class="card"><h2>By person</h2><div class="muted">From the Owner box.</div><div class="scroll"><table><thead><tr><th>Owner</th><th class="num">Submitted</th><th class="num">Awarded</th><th class="num">Success rate</th><th class="num">Awarded $</th></tr></thead><tbody data-draw="pg-byowner"></tbody></table></div></div>
+    </div>
+    <div>
+      <h2>All applications</h2>
+      <div class="scroll"><table><thead><tr><th>Application</th><th>Type</th><th>Owner</th><th>Submitted</th><th>Decided</th><th class="num">Days to answer</th><th class="num">Requested</th><th class="num">Awarded</th><th>Outcome</th></tr></thead><tbody data-draw="pg-list"></tbody></table></div>
+    </div>
+    <div>
+      <h2>Past and other applications</h2>
+      <p class="muted">Add applications that aren't in the list above, such as ones sent before this site existed, so the success rate reflects the whole record. Every cell saves when you leave it.</p>
+      <div class="actions"><button type="button" class="btn" id="pg-add">Add a past application</button><span class="warn" id="pg-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+      <div class="scroll"><table><thead><tr><th>Application</th><th>Type</th><th>Owner</th><th>Submitted (yyyy-mm-dd)</th><th>Decided (yyyy-mm-dd)</th><th class="num">Requested ($)</th><th class="num">Awarded ($)</th><th>Outcome</th><th><span class="muted">Remove</span></th></tr></thead><tbody data-draw="pg-manual"></tbody></table></div>
+    </div>
+  </section>
 
   <section id="whatsnew" class="card no-print" data-draw="whatsnew" hidden></section>
 
@@ -407,6 +492,9 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
           <th data-source="grant_status" data-field="owner">Owner</th>
           <th data-source="grant_status" data-field="next_step">Next step</th>
           <th data-source="grant_status" data-field="awarded_usd" class="num">Amount awarded</th>
+          <th data-source="grant_status" data-field="requested_usd" class="num">Amount requested</th>
+          <th data-source="grant_status" data-field="submitted_on">Submitted on</th>
+          <th data-source="grant_status" data-field="decided_on">Answer on</th>
           <th data-source="grant_status" data-field="note">Notes</th>
         </tr></thead>
         <tbody data-draw="inprog"></tbody>
@@ -475,6 +563,9 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
 window.GT = {
   STATUSES: ['Not started', 'Considering', 'Planned', 'Drafting', 'Submitted', 'Awarded', 'Rejected', 'Rejected, will try again', 'Declined', 'Not pursuing'],
   APPLIED: ['Submitted', 'Awarded', 'Rejected'],
+  SUBMITTED: ['Submitted', 'Awarded', 'Rejected', 'Rejected, will try again'],
+  DECIDED: ['Awarded', 'Rejected', 'Rejected, will try again'],
+  KEEP: ['owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed'],
   usd(v) { const n = Number(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; },
   ACTIVE: ['Planned', 'Drafting', 'Submitted'],
   FITS: ['Strong', 'Good', 'Medium', 'Needs an angle', 'Low'],
@@ -551,8 +642,16 @@ window.GT = {
   safeUrl(u) { return typeof u === 'string' && /^https?:\/\//.test(u) ? u : null; },
   async saveField(id, field, value) {
     const cur = GT.statusMap().get(id) || {};
-    const row = { status: cur.status || 'Not started', owner: cur.owner || '', next_step: cur.next_step || '', note: cur.note || '', awarded_usd: cur.awarded_usd || '' };
+    const row = { status: cur.status || 'Not started' };
+    GT.KEEP.forEach((k) => { row[k] = cur[k] || ''; });
     row[field] = value;
+    if (field === 'status') {
+      const today = new Date().toISOString().slice(0, 10);
+      if (GT.SUBMITTED.includes(value) && !row.submitted_on) row.submitted_on = today;
+      if (GT.DECIDED.includes(value) && !row.decided_on) row.decided_on = today;
+      if (!GT.DECIDED.includes(value)) row.decided_on = '';
+      if (!GT.SUBMITTED.includes(value)) row.submitted_on = '';
+    }
     row.updated_at = new Date().toISOString();
     let saved = true;
     try {
@@ -1077,10 +1176,11 @@ document.querySelectorAll('#cur-add').forEach((btn) => btn.addEventListener('cli
 }));
 
 const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
+  const extra = name === 'inprog';
   const ae = document.activeElement;
   if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return;
   const o = dash.data('opportunities');
-  const one = (text) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 10; td.className = 'muted'; td.textContent = text; tr.append(td); return tr; };
+  const one = (text) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = extra ? 13 : 10; td.className = 'muted'; td.textContent = text; tr.append(td); return tr; };
   if (o.status !== 'ok') { tb.replaceChildren(one(o.status === 'error' ? 'The opportunity list could not load.' : '—')); return; }
   const sm = GT.statusMap(); const today = GT.todayUTC();
   const rows = o.data.filter((r) => keep((sm.get(r.id) || {}).status || 'Not started', r))
@@ -1104,12 +1204,247 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
     cell(GT.field(r, 'owner', 'Owner'));
     cell(GT.field(r, 'next_step', 'Next step', 'wide'));
     cell(GT.field(r, 'awarded_usd', '$ awarded'), 'num');
+    if (extra) {
+      const req = GT.field(r, 'requested_usd', r.total_usd ? 'est. ' + d3.format(',')(Number(r.total_usd)) : '$ requested');
+      cell(req, 'num');
+      cell(GT.field(r, 'submitted_on', 'yyyy-mm-dd'));
+      cell(GT.field(r, 'decided_on', 'yyyy-mm-dd'));
+    }
     cell(GT.field(r, 'note', 'Notes', 'wide'));
     return tr;
   }));
 });
 pastTable('inprog', (s) => GT.APPLIED.includes(s), 'Nothing here yet. Set a grant to Submitted, Awarded or Rejected and it moves here.');
 pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No deadlines have passed yet. The first to move here will be the two due Dec 9 (Blavatnik and the AHA Innovative Project Award).');
+</script>
+
+<script>
+// ---- Progress tab -----------------------------------------------------------
+// Long-term results from every application given a submitted status, plus
+// applications added by hand (past ones, or ones not in the list).
+(function () {
+  const gt = document.querySelector('.gt');
+  const setTab = (t) => {
+    gt.setAttribute('data-tab', t || '');
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String((b.getAttribute('data-tab') || '') === (t || ''))));
+  };
+  setTab((dash.params() || {}).tab);
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
+    const t = b.getAttribute('data-tab') || '';
+    setTab(t); dash.setParams({ tab: t || null }); window.scrollTo({ top: 0 });
+  }));
+
+  // Tint each status menu by its value.
+  const tint = (sel) => { if (GT.STATUSES.includes(sel.value)) sel.setAttribute('data-s', sel.value); else sel.removeAttribute('data-s'); };
+  dash.onData(() => document.querySelectorAll('.gt select.dash-select').forEach(tint));
+  document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('.gt select.dash-select')) tint(e.target); });
+
+  const money = (v) => (v ? GT.money(v) : '$0');
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
+  const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+  const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+
+  GT.applications = () => {
+    const o = dash.data('opportunities'); const s = dash.data('grant_status');
+    if (o.status !== 'ok' || s.status !== 'ok') return null;
+    const byId = new Map(o.data.map((r) => [String(r.id), r]));
+    const out = [];
+    (s.data || []).forEach((st) => {
+      const id = String(st.id);
+      const r = byId.get(id);
+      if (!r && (!/^x/.test(id) || st.removed)) return;
+      if (!GT.SUBMITTED.includes(st.status)) return;
+      const typed = GT.usd(st.requested_usd); const est = r ? Number(r.total_usd) || 0 : 0;
+      const requested = typed || est;
+      const awTyped = GT.usd(st.awarded_usd);
+      const won = st.status === 'Awarded';
+      const submitted = isDate(st.submitted_on) ? st.submitted_on : (r && r.deadline_date) || '';
+      const decided = GT.DECIDED.includes(st.status) && isDate(st.decided_on) ? st.decided_on : '';
+      out.push({
+        id, manual: !r, name: r ? r.opportunity : (st.name || 'Untitled application'), link: r ? GT.safeUrl(r.link) : null,
+        cat: (r ? r.category_short : st.category_short) || 'Other', owner: (st.owner || '').trim(),
+        status: st.status, won, decidedFlag: GT.DECIDED.includes(st.status),
+        requested, reqEst: !typed && !!est, awarded: won ? (awTyped || requested) : 0, awEst: won && !awTyped,
+        submitted, decided, days: submitted && decided ? dayDiff(submitted, decided) : null,
+        year: (submitted || st.updated_at || '').slice(0, 4) || 'Unknown',
+      });
+    });
+    return out.sort((a, b) => (b.submitted || '').localeCompare(a.submitted || ''));
+  };
+
+  const stats = (list) => {
+    const dec = list.filter((a) => a.decidedFlag); const won = list.filter((a) => a.won);
+    const sum = (l, k) => l.reduce((x, a) => x + (a[k] || 0), 0);
+    return { n: list.length, dec: dec.length, won: won.length, pending: list.length - dec.length,
+      req: sum(list, 'requested'), reqDec: sum(dec, 'requested'), aw: sum(won, 'awarded'),
+      reqPending: sum(list.filter((a) => !a.decidedFlag), 'requested') };
+  };
+  const median = (v) => { if (!v.length) return null; const s = [...v].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+
+  const missed = () => {
+    const o = dash.data('opportunities'); if (o.status !== 'ok') return [];
+    const sm = GT.statusMap();
+    return o.data.filter((r) => GT.expired(r) && ['Considering', 'Planned', 'Drafting'].includes((sm.get(String(r.id)) || {}).status));
+  };
+
+  dash.draw('pg-kpis', (box) => {
+    const list = GT.applications();
+    if (!list) { box.textContent = ''; return; }
+    const t = stats(list);
+    const won = list.filter((a) => a.won);
+    const share = won.filter((a) => a.requested && !a.reqEst && !a.awEst).map((a) => a.awarded / a.requested);
+    const rate = t.dec ? t.won / t.dec : null;
+    const days = median(list.map((a) => a.days).filter((d) => d != null && d >= 0));
+    const sm = GT.statusMap();
+    const live = [...sm.values()].filter((st) => ['Planned', 'Drafting'].includes(st.status)).length;
+    const cards = [
+      ['Applications submitted', d3.format(',')(t.n), t.n ? `${new Set(list.map((a) => a.year)).size} year(s) of records` : 'None yet'],
+      ['Waiting for an answer', d3.format(',')(t.pending), t.pending ? money(t.reqPending) + ' requested' : ''],
+      ['Success rate', rate == null ? '—' : Math.round(rate * 100) + '%', t.dec ? `${t.won} of ${t.dec} answered` : 'No answers yet'],
+      ['Dollar success rate', t.reqDec ? pct(t.aw, t.reqDec) : '—', t.reqDec ? `${money(t.aw)} of ${money(t.reqDec)} requested` : 'Awarded $ ÷ requested $, answered only'],
+      ['Total awarded', money(t.aw), `${t.won} award${t.won === 1 ? '' : 's'}`],
+      ['Total requested', money(t.req), 'All submitted applications'],
+      ['Average request', t.n ? money(t.req / t.n) : '—', 'Per application'],
+      ['Average award', t.won ? money(t.aw / t.won) : '—', 'Per award'],
+      ['Share of request funded', share.length ? Math.round(100 * d3.mean(share)) + '%' : '—', 'Average, awards with both amounts typed'],
+      ['Expected from pending', rate == null || !t.pending ? '—' : money(t.reqPending * rate), 'Pending $ × success rate'],
+      ['Median days to answer', days == null ? '—' : String(days), 'Submitted to decision'],
+      ['Planned or drafting now', String(live), `${missed().length} missed deadline${missed().length === 1 ? '' : 's'} so far`],
+    ];
+    box.replaceChildren(...cards.map(([lab, val, sub]) => {
+      const c = document.createElement('div'); c.className = 'card kpi';
+      const l = document.createElement('div'); l.className = 'lab'; l.textContent = lab;
+      const v = document.createElement('div'); v.className = 'val'; v.textContent = val;
+      const s2 = document.createElement('div'); s2.className = 'sub'; s2.textContent = sub;
+      c.append(l, v, s2); return c;
+    }));
+  });
+
+  const empty = (el, text) => { const p = document.createElement('p'); p.className = 'muted'; p.textContent = text; el.replaceChildren(p); };
+  const NONE = 'Nothing submitted yet. Mark applications Submitted, Awarded or Rejected, or add past ones below, and this fills in.';
+
+  const yearChart = (name, series, fmt) => dash.draw(name, (box) => {
+    const list = GT.applications();
+    if (!list) return;
+    if (!list.length) { empty(box, NONE); return; }
+    const years = [...new Set(list.map((a) => a.year))].sort();
+    const data = years.map((y) => { const l = list.filter((a) => a.year === y); return { y, l, ...Object.fromEntries(series.map((s) => [s.key, s.val(l)])) }; });
+    const W = Math.max(320, box.clientWidth || 640), H = 240, m = { t: 24, r: 10, b: 28, l: 56 };
+    const x0 = d3.scaleBand().domain(years).range([m.l, W - m.r]).padding(0.25);
+    const x1 = d3.scaleBand().domain(series.map((s) => s.key)).range([0, x0.bandwidth()]).padding(0.08);
+    const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d3.max(series, (s) => d[s.key])) || 1]).nice().range([H - m.b, m.t]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', name);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x0).tickSizeOuter(0));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(name === 'pg-count-chart' ? y.ticks(5).filter(Number.isInteger) : y.ticks(5)).tickFormat(fmt).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove());
+    const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (d) => `translate(${x0(d.y)},0)`);
+    series.forEach((s) => {
+      g.append('rect').attr('x', x1(s.key)).attr('width', x1.bandwidth()).attr('y', (d) => y(d[s.key])).attr('height', (d) => y(0) - y(d[s.key])).attr('rx', 3).style('fill', s.color)
+        .append('title').text((d) => `${d.y} · ${s.label}: ${fmt(d[s.key])}`);
+    });
+    if (name === 'pg-count-chart') g.append('text').attr('x', x0.bandwidth() / 2).attr('y', (d) => y(Math.max(...series.map((s) => d[s.key]))) - 6).attr('text-anchor', 'middle')
+      .text((d) => { const t = stats(d.l); return t.dec ? `${pct(t.won, t.dec)} success` : ''; });
+    const legend = document.createElement('div'); legend.className = 'legend';
+    series.forEach((s) => { const sp = document.createElement('span'); const i = document.createElement('i'); i.className = 'sw'; i.style.background = s.color; sp.append(i, s.label); legend.append(sp); });
+    box.replaceChildren(svg.node(), legend);
+  });
+  yearChart('pg-count-chart', [
+    { key: 'sub', label: 'Submitted', color: 'var(--accent-2)', val: (l) => l.length },
+    { key: 'won', label: 'Awarded', color: '#2f8c50', val: (l) => l.filter((a) => a.won).length },
+  ], d3.format('d'));
+  yearChart('pg-usd-chart', [
+    { key: 'req', label: 'Requested', color: 'var(--accent-2)', val: (l) => d3.sum(l, (a) => a.requested) },
+    { key: 'aw', label: 'Awarded', color: '#2f8c50', val: (l) => d3.sum(l, (a) => a.awarded) },
+  ], (v) => (v ? GT.money(v) : '$0'));
+
+  dash.draw('pg-funnel', (box) => {
+    const sm = GT.statusMap(); const list = GT.applications();
+    if (!list) return;
+    const vals = [...sm.values()].filter((st) => !st.removed).map((st) => st.status);
+    const at = (arr) => vals.filter((v) => arr.includes(v)).length;
+    const rows = [
+      ['Considered', vals.filter((v) => v && v !== 'Not started').length, '#5a6e8c'],
+      ['Planned', at(['Planned', 'Drafting', ...GT.SUBMITTED]), '#2a7fb8'],
+      ['Drafted', at(['Drafting', ...GT.SUBMITTED]), '#c9962b'],
+      ['Submitted', list.length, '#505ac8'],
+      ['Awarded', list.filter((a) => a.won).length, '#2f8c50'],
+      ['Missed deadline', missed().length, '#b3261e'],
+    ];
+    const max = Math.max(1, ...rows.map((r) => r[1]));
+    box.replaceChildren(...rows.map(([lab, n, c]) => {
+      const d = document.createElement('div'); d.className = 'bar-row';
+      const l = document.createElement('span'); l.textContent = lab;
+      const wrap = document.createElement('div'); const b = document.createElement('div'); b.className = 'bar'; b.style.width = (100 * n / max) + '%'; b.style.background = c; wrap.append(b);
+      const v = document.createElement('span'); v.className = 'n'; v.textContent = n;
+      d.append(l, wrap, v); return d;
+    }));
+  });
+
+  const rateCell = (won, dec) => { const td = document.createElement('td'); td.className = 'num rate' + (dec ? (won / dec >= 0.25 ? ' good' : won === 0 ? ' bad' : '') : ''); td.textContent = pct(won, dec); return td; };
+  const groupTable = (name, key, cols) => dash.draw(name, (tb) => {
+    const list = GT.applications(); if (!list) return;
+    const one = (t) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = cols; td.className = 'muted'; td.textContent = t; tr.append(td); return tr; };
+    if (!list.length) { tb.replaceChildren(one('Nothing yet.')); return; }
+    const groups = d3.groups(list, (a) => a[key] || 'Not set').map(([k, l]) => [k, stats(l)]).sort((a, b) => b[1].n - a[1].n);
+    tb.replaceChildren(...groups.map(([k, t]) => {
+      const tr = document.createElement('tr');
+      const c = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = v; tr.append(td); };
+      c(k); c(t.n, 'num'); c(t.won, 'num'); tr.append(rateCell(t.won, t.dec));
+      if (cols === 6) c(money(t.req), 'num');
+      c(money(t.aw), 'num');
+      return tr;
+    }));
+  });
+  groupTable('pg-bycat', 'cat', 6);
+  groupTable('pg-byowner', 'owner', 5);
+
+  dash.draw('pg-list', (tb) => {
+    const list = GT.applications(); if (!list) return;
+    if (!list.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 9; td.className = 'muted'; td.textContent = NONE; tr.append(td); tb.replaceChildren(tr); return; }
+    const f = (d) => (d ? GT.fmt(GT.parse(d)) : '');
+    tb.replaceChildren(...list.map((a) => {
+      const tr = document.createElement('tr');
+      const c = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.append(v == null ? '' : v); tr.append(td); return td; };
+      if (a.link) { const l = document.createElement('a'); l.href = a.link; l.target = '_blank'; l.rel = 'noopener'; l.textContent = a.name; c(l, 'nm'); } else c(a.name + (a.manual ? ' (added by hand)' : ''), 'nm');
+      c(a.cat); c(a.owner); c(f(a.submitted)); c(f(a.decided)); c(a.days == null ? '' : String(a.days), 'num');
+      c(a.requested ? money(a.requested) + (a.reqEst ? ' est.' : '') : '—', 'num');
+      c(a.won ? money(a.awarded) + (a.awEst ? ' est.' : '') : '', 'num');
+      c(a.won ? 'Awarded' : a.decidedFlag ? 'Not funded' : 'Waiting');
+      return tr;
+    }));
+  });
+
+  // Applications added by hand: saved like any other status record, under an id starting with x.
+  const OUTCOMES = [['Submitted', 'Waiting for an answer'], ['Awarded', 'Awarded'], ['Rejected', 'Not funded']];
+  const saveManual = async (id, patch) => {
+    const cur = GT.statusMap().get(id) || {};
+    const row = { status: cur.status || 'Submitted' };
+    GT.KEEP.forEach((k) => { row[k] = cur[k] || ''; });
+    Object.assign(row, patch, { updated_at: new Date().toISOString() });
+    let ok = true;
+    try { const db = await claude.use('db'); await db.doc(`data/tracker/grants/${id}`).set(row); } catch (e) { ok = false; }
+    document.querySelectorAll('#pg-unsaved').forEach((p) => { p.hidden = ok; });
+  };
+  dash.draw('pg-manual', (tb) => {
+    const ae = document.activeElement; if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return;
+    const s = dash.data('grant_status'); if (s.status !== 'ok') return;
+    const rows = (s.data || []).filter((r) => /^x/.test(String(r.id)) && !r.removed);
+    if (!rows.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 9; td.className = 'muted'; td.textContent = 'None added yet.'; tr.append(td); tb.replaceChildren(tr); return; }
+    tb.replaceChildren(...rows.map((r) => {
+      const id = String(r.id); const tr = document.createElement('tr');
+      const inp = (k, ph, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; const i = document.createElement('input'); i.type = 'text'; i.className = 'field'; i.placeholder = ph; i.value = r[k] || ''; i.setAttribute('aria-label', ph);
+        i.onchange = () => saveManual(id, { [k]: i.value }); i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); }; td.append(i); tr.append(td); };
+      inp('name', 'Name of the award'); inp('category_short', 'e.g. Federal'); inp('owner', 'Owner'); inp('submitted_on', 'yyyy-mm-dd'); inp('decided_on', 'yyyy-mm-dd');
+      inp('requested_usd', '$ requested', 'num'); inp('awarded_usd', '$ awarded', 'num');
+      const td = document.createElement('td'); const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Outcome');
+      OUTCOMES.forEach(([v, l]) => sel.append(new Option(l, v))); sel.value = GT.SUBMITTED.includes(r.status) ? (r.status === 'Rejected, will try again' ? 'Rejected' : r.status) : 'Submitted';
+      sel.onchange = () => saveManual(id, { status: sel.value }); td.append(sel); tr.append(td);
+      const td2 = document.createElement('td'); const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '×'; b.setAttribute('aria-label', 'Remove ' + (r.name || 'this application'));
+      b.onclick = () => saveManual(id, { removed: true, status: 'Not pursuing' }); td2.append(b); tr.append(td2);
+      return tr;
+    }));
+  });
+  document.querySelectorAll('#pg-add').forEach((b) => b.addEventListener('click', () => saveManual('x' + Date.now().toString(36), { status: 'Submitted' })));
+})();
 </script>
 
 <p class="site-foot">Private page for the Case Lab. Grant list updated weekly; statuses and notes save for everyone who signs in.</p>

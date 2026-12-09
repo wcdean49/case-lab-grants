@@ -25,3 +25,57 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
 .dash-skeleton { color: transparent !important; background: var(--color-panel); border-radius: 4px; }
 .site-foot { margin-top: 40px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 @media print { body { padding: 0; } }
+
+/* ---- Color ------------------------------------------------------------------
+   Each site has its own accent: grants teal to blue, fellowships violet to rose. */
+body.site-grants { --accent: #1f6f5c; --accent-2: #2a7fb8; --accent-soft: #e4f1ec; }
+body.site-fellowships { --accent: #6a4bb0; --accent-2: #c2547f; --accent-soft: #eee8f8; }
+@media (prefers-color-scheme: dark) {
+  body.site-grants { --accent: #4fb397; --accent-2: #5aa7dc; --accent-soft: #1f2e2a; }
+  body.site-fellowships { --accent: #a58be0; --accent-2: #e07ea3; --accent-soft: #2a2436; }
+}
+body .gt header#top { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
+body .gt header#top .lede, body .gt header#top .muted { color: rgba(255,255,255,.88); }
+body .gt header#top .btn { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.45); color: #fff; }
+body .gt header#top .btn:hover { background: rgba(255,255,255,.28); }
+@media (prefers-color-scheme: dark) { body .gt header#top { color: #10100f; } body .gt header#top .lede, body .gt header#top .muted { color: rgba(16,16,15,.82); } body .gt header#top .btn { color: #10100f; border-color: rgba(16,16,15,.35); background: rgba(255,255,255,.22); } }
+body .gt h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
+body .gt .kpi { border-top: 4px solid var(--k, var(--accent)); }
+body .gt .kpis > .kpi:nth-child(7n+1) { --k: #1f6f5c; } body .gt .kpis > .kpi:nth-child(7n+2) { --k: #2a7fb8; }
+body .gt .kpis > .kpi:nth-child(7n+3) { --k: #c9962b; } body .gt .kpis > .kpi:nth-child(7n+4) { --k: #b25c8a; }
+body .gt .kpis > .kpi:nth-child(7n+5) { --k: #6a4bb0; } body .gt .kpis > .kpi:nth-child(7n+6) { --k: #d0643b; }
+body .gt .kpis > .kpi:nth-child(7n+7) { --k: #3c8d40; }
+body .gt th { background: var(--accent-soft); color: var(--color-fg); }
+body .gt #whatsnew { border-left: 4px solid var(--accent-2); }
+/* Status menus are tinted by their value. */
+body .gt select.dash-select[data-s] { border-left-width: 4px; }
+body .gt select[data-s="Considering"] { background: rgba(90,110,140,.14); border-color: #5a6e8c; }
+body .gt select[data-s="Planned"] { background: rgba(42,127,184,.14); border-color: #2a7fb8; }
+body .gt select[data-s="Drafting"] { background: rgba(201,150,43,.18); border-color: #c9962b; }
+body .gt select[data-s="Submitted"] { background: rgba(80,90,200,.16); border-color: #505ac8; }
+body .gt select[data-s="Awarded"] { background: rgba(47,140,80,.2); border-color: #2f8c50; }
+body .gt select[data-s="Rejected"] { background: rgba(179,38,30,.14); border-color: #b3261e; }
+body .gt select[data-s="Rejected, will try again"] { background: rgba(208,100,59,.16); border-color: #d0643b; }
+body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background: rgba(120,120,120,.12); border-color: #8a867e; }
+/* Tabs */
+.gt .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: calc(-1 * var(--cds-gap-md)); }
+.gt .tabs button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gt .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .gt .tabs button[aria-selected="true"] { color: #10100f; } }
+.gt[data-tab="progress"] > :not(header):not(nav):not(#progress) { display: none !important; }
+.gt:not([data-tab="progress"]) > #progress { display: none; }
+@media print { .gt .tabs { display: none; } }
+/* Progress tab */
+.gt #progress { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #progress .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #progress .chart svg { display: block; width: 100%; }
+.gt #progress .chart text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #progress .chart .tick line { stroke: var(--cds-chart-grid); }
+.gt #progress .chart .domain { stroke: var(--cds-chart-axis); }
+.gt #progress .bar-row { display: grid; grid-template-columns: 9rem 1fr 3.5rem; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--cds-font-size-caption); }
+.gt #progress .bar-row .bar { height: 18px; border-radius: 4px; min-width: 2px; }
+.gt #progress .bar-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+.gt #progress .rate { font-weight: 600; }
+.gt #progress .rate.good { color: var(--color-ok); } .gt #progress .rate.bad { color: var(--color-bad); }
+.gt #progress .two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .gt #progress .two { grid-template-columns: 1fr; } }

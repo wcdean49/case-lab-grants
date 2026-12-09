@@ -13,7 +13,7 @@ FIXES = [
     ("Only editors of this dashboard can change this table.", "Check your connection and try again."),
 ]
 
-def page(body_file, title, foot, out, strict=True):
+def page(body_file, title, foot, out, strict=True, site='grants'):
     body = (root / 'scripts' / body_file).read_text()
     for a, b in FIXES:
         assert a in body or not strict, a
@@ -34,7 +34,7 @@ def page(body_file, title, foot, out, strict=True):
 {(root / 'scripts/shim.js').read_text()}
 </script>
 </head>
-<body>
+<body class="site-{site}">
 {body}
 <p class="site-foot">{foot}</p>
 </body>
@@ -49,4 +49,4 @@ page('tracker-body.html', 'Case Lab grant tracker',
      'public/index.html')
 page('fellowships-body.html', 'Case Lab fellowships tracker',
      'Private page for the Case Lab. Fellowship list updated as funders post new calls; statuses and notes save for everyone who signs in.',
-     'public/fellowships/index.html', strict=False)
+     'public/fellowships/index.html', strict=False, site='fellowships')
