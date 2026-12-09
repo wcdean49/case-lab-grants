@@ -112,6 +112,7 @@
         <th data-field="status">Status</th>
         <th data-source="grant_status" data-field="owner">Owner</th>
         <th data-source="grant_status" data-field="next_step">Next step</th>
+        <th data-source="grant_status" data-field="note">Notes</th>
       </tr></thead>
       <tbody data-draw="print90"></tbody>
     </table>
@@ -198,6 +199,7 @@
           <th data-source="grant_status" data-field="status" data-sort="status" class="sortable">Status</th>
           <th data-source="grant_status" data-field="owner" data-sort="owner" class="sortable">Owner</th>
           <th data-source="grant_status" data-field="next_step">Next step</th>
+          <th data-source="grant_status" data-field="note">Notes</th>
         </tr></thead>
         <tbody data-draw="opps"></tbody>
       </table>
@@ -220,6 +222,7 @@
           <th data-source="grant_status" data-field="owner">Owner</th>
           <th data-source="grant_status" data-field="next_step">Next step</th>
           <th data-source="grant_status" data-field="awarded_usd" class="num">Amount awarded</th>
+          <th data-source="grant_status" data-field="note">Notes</th>
         </tr></thead>
         <tbody data-draw="inprog"></tbody>
       </table>
@@ -241,6 +244,7 @@
           <th data-source="grant_status" data-field="owner">Owner</th>
           <th data-source="grant_status" data-field="next_step">Next step</th>
           <th data-source="grant_status" data-field="awarded_usd" class="num">Amount awarded</th>
+          <th data-source="grant_status" data-field="note">Notes</th>
         </tr></thead>
         <tbody data-draw="expired"></tbody>
       </table>
@@ -631,7 +635,7 @@ dash.draw('print90', (tb) => {
   tb.replaceChildren(...rows.map((r) => {
     const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.id));
     const st = sm.get(r.id) || {};
-    [r.opportunity, GT.fmt(GT.parse(r.deadline_date)) + (r.date_status === 'confirmed' ? '' : ' (est.)'), String(r.days_left), r.amount, r.status, st.owner || '', st.next_step || ''].forEach((v, i) => {
+    [r.opportunity, GT.fmt(GT.parse(r.deadline_date)) + (r.date_status === 'confirmed' ? '' : ' (est.)'), String(r.days_left), r.amount, r.status, st.owner || '', st.next_step || '', st.note || ''].forEach((v, i) => {
       const td = document.createElement('td'); td.textContent = v; if (i === 2) td.className = 'num'; tr.append(td);
     });
     return tr;
@@ -721,7 +725,7 @@ dash.draw('opps', (tb) => {
   const o = dash.data('opportunities');
   const ae = document.activeElement;
   if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return; // keep text being typed
-  const NC = 13;
+  const NC = 14;
   if (o.status !== 'ok') {
     const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = NC;
     td.textContent = o.status === 'error' ? 'The opportunity list could not load.' : '—';
@@ -800,7 +804,8 @@ dash.draw('opps', (tb) => {
     sc.append(sel);
     const oc = td(''); oc.append(input(r, 'owner', 'Owner'));
     const nc = td(''); nc.append(input(r, 'next_step', 'Next step', 'wide'));
-    tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'), dcell, td(r.next_deadline, 'wide'), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc);
+    const notec = td(''); notec.append(input(r, 'note', 'Notes', 'wide'));
+    tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'), dcell, td(r.next_deadline, 'wide'), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc, notec);
     out.push(tr);
     if (isOpen) out.push(detailRow(r));
   };
@@ -889,7 +894,7 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
   const ae = document.activeElement;
   if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return;
   const o = dash.data('opportunities');
-  const one = (text) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 9; td.className = 'muted'; td.textContent = text; tr.append(td); return tr; };
+  const one = (text) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 10; td.className = 'muted'; td.textContent = text; tr.append(td); return tr; };
   if (o.status !== 'ok') { tb.replaceChildren(one(o.status === 'error' ? 'The opportunity list could not load.' : '—')); return; }
   const sm = GT.statusMap(); const today = GT.todayUTC();
   const rows = o.data.filter((r) => keep((sm.get(r.id) || {}).status || 'Not started', r))
@@ -913,6 +918,7 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
     cell(GT.field(r, 'owner', 'Owner'));
     cell(GT.field(r, 'next_step', 'Next step', 'wide'));
     cell(GT.field(r, 'awarded_usd', '$ awarded'), 'num');
+    cell(GT.field(r, 'note', 'Notes', 'wide'));
     return tr;
   }));
 });
