@@ -12,6 +12,7 @@
     log_edits: { status: 'loading', data: null },
     honors: { status: 'ok', data: [] },
     lab: { status: 'ok', data: [] },
+    fellow: { status: 'ok', data: null },
     weekly: { status: 'loading', data: null },
   };
   const calcs = new Map();
@@ -73,6 +74,7 @@
       sources.roster_edits = { status: 'ok', data: s.roster || [] };
       sources.log_edits = { status: 'ok', data: s.log || [] };
       sources.lab = { status: 'ok', data: s.lab || [] };
+      sources.fellow = { status: 'ok', data: s.fellow || null };
     } catch (e) {
       console.error('state', e);
       if (sources.grant_status.status !== 'ok') sources.grant_status = { status: 'ok', data: [] };

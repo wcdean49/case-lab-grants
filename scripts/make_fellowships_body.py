@@ -149,6 +149,10 @@ s, n = re.subn(r'    <div class="card" id="oblig">.*?</tbody></table></div></div
 rep("CHECK_ITEMS: ['Program officer contacted', 'Specific aims or summary drafted', 'Full draft', 'Biosketch updated', 'Budget and justification', 'Letters of support', 'Sent to MIT RAS (5 business days before)'],",
     "CHECK_ITEMS: ['Research proposal drafted', 'Reference letters requested', 'Reference letters received', 'Sponsor statement from Lindsay', 'Training plan', 'CV or biosketch', 'Transcripts or diploma', 'eRA Commons ID (NIH only)'],")
 # Needs attention box and NIH counter
+# Grants-only: tenure packet button and the lab-fellowships scoreboard (this site is the fellowships one)
+rep('      <button type="button" class="btn" id="tenure-pdf">Tenure packet summary (PDF)</button>\n', '')
+s, n = re.subn(r'\n      <div id="score-fel">.*?</tbody></table></div></div>', '', s, count=1, flags=re.S); assert n == 1
+rep('placeholder="Search all grants and fellowships: name, funder, who it\'s for, notes" aria-label="Search all grants and fellowships"', 'placeholder="Search all fellowships and people: name, funder, who it\'s for, notes" aria-label="Search all fellowships and people"')
 rep("const SITE_KIND = 'grants';", "const SITE_KIND = 'fellowships';")
 s, n = re.subn(r'    <div class="card kpi" id="kpi-nih">.*?</div></div>\n', '', s, count=1); assert n == 1
 out = root / 'scripts/fellowships-body.html'
