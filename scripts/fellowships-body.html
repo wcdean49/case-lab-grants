@@ -825,7 +825,7 @@ dash.draw('upcoming', (ul) => {
   if (!soon.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Nothing due in the next 45 days.' + (u.data[0] ? ` Next: ${u.data[0].opportunity}, ${GT.fmtShort(GT.parse(u.data[0].deadline_date))}.` : ''); ul.replaceChildren(li); return; }
   ul.replaceChildren(...soon.map((r) => {
     const li = document.createElement('li');
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.opportunity;
+    const nm = document.createElement('span'); nm.className = 'nm'; if (GT.logo) { const o0 = dash.data('opportunities'); const g0 = o0.status === 'ok' ? o0.data.find((x) => x.id === r.id) : null; nm.append(GT.logo(g0 || r)); } nm.append(r.opportunity);
     const dl = document.createElement('span'); dl.className = 'dl' + (r.days_left <= 30 ? ' soon' : r.days_left <= 90 ? ' mid' : '');
     const days = document.createElement('span');
     days.setAttribute('data-source', 'upcoming'); days.setAttribute('data-where', 'id=' + encodeURIComponent(r.id)); days.setAttribute('data-field', 'days_left');
@@ -1021,7 +1021,7 @@ dash.draw('opps', (tb) => {
     };
     const nm = td('', 'nm');
     const caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = isOpen ? '▾' : '▸';
-    nm.append(caret);
+    nm.append(caret); if (GT.logo) nm.append(GT.logo(r));
     const url = GT.safeUrl(r.link);
     if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.opportunity; nm.append(a); }
     else nm.append(r.opportunity);
@@ -1118,6 +1118,7 @@ dash.draw('current', (tb) => {
       if (GT.CUR_PH[k]) inp.placeholder = GT.CUR_PH[k]; inp.setAttribute('aria-label', k + ' for ' + (r.award || 'new row'));
       inp.onchange = () => GT.saveCurrent(r, { [k]: inp.value });
       inp.onkeydown = (ev) => { if (ev.key === 'Enter') inp.blur(); };
+      if (k === 'award' && GT.logo && (r.award || '').trim()) { td.className = 'with-logo'; td.append(GT.logo({ opportunity: r.award, category: r.category }, true)); }
       td.append(inp); tr.append(td);
     });
     const td = document.createElement('td');
@@ -1147,7 +1148,7 @@ const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
     const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.id));
     const cell = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; if (v != null) td.append(v); tr.append(td); return td; };
     cell(r.category_short);
-    const nm = cell(null, 'nm'); const url = GT.safeUrl(r.link);
+    const nm = cell(null, 'nm'); const url = GT.safeUrl(r.link); if (GT.logo) nm.append(GT.logo(r));
     if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.opportunity; nm.append(a); } else nm.append(r.opportunity);
     cell(r.deadline_date ? GT.fmt(GT.parse(r.deadline_date)) + (r.date_status === 'confirmed' ? '' : ' (est.)') : (r.next_deadline || ''));
     const ago = r.deadline_date ? Math.round((today - Date.parse(r.deadline_date + 'T00:00:00Z')) / 864e5) : null;
@@ -2195,6 +2196,91 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     t.querySelectorAll('tbody tr').forEach((tr) => { if (tr.classList.contains('detail') || tr.classList.contains('grp')) return; [...tr.children].forEach((td, i) => { if (td.colSpan > 1) return; td.setAttribute('data-label', heads[i] || ''); }); });
   };
   IDS.forEach((id) => { const t = document.getElementById(id); if (!t) return; t.classList.add('cardify'); const tb = t.querySelector('tbody'); label(t); if (tb) new MutationObserver(() => label(t)).observe(tb, { childList: true }); });
+})();
+</script>
+
+<script>
+// ---- Funder logos -------------------------------------------------------------
+// One logo per funder. Three come from files William supplied; the rest are the
+// funder's site icon, fetched once by the worker (/api/logo/<domain>) and cached.
+// If no icon exists, a lettered badge stands in.
+(function () {
+  const LOCAL = [
+    [/New Innovator/i, '/vendor/logos/nih-new-innovator.png', true],
+    [/\bNSF\b|National Science Foundation/, '/vendor/logos/nsf.png'],
+    [/AFOSR|Air Force/i, '/vendor/logos/afosr.png'],
+  ];
+  const DOMAINS = [
+    [/\bNIH\b|NIGMS|\bNCI\b|National Cancer Institute|K99|\bF3[12]\b|\bDP[1-5]\b|\bK32\b|\bS10\b|MIRA|\bR01\b/, 'nih.gov'],
+    [/DoD|CDMRP/, 'cdmrp.health.mil'], [/\bArmy\b/, 'army.mil'], [/Naval|\bONR\b/, 'onr.navy.mil'], [/DARPA/, 'darpa.mil'],
+    [/\bDOE\b|Department of Energy/, 'energy.gov'], [/NASA/, 'nasa.gov'], [/ARPA-H/, 'arpa-h.gov'],
+    [/HHMI|Howard Hughes|Hrabowski|Hanna (H\. )?Gray|Gilliam/, 'hhmi.org'], [/Mary Kay/, 'marykayfoundation.org'],
+    [/HFSP|Human Frontier/, 'hfsp.org'], [/Searle/, 'searlescholars.net'], [/Damon Runyon/, 'damonrunyon.org'],
+    [/Brown-Goldstein/, 'utsouthwestern.edu'], [/Ludwig/, 'ludwigcancerresearch.org'],
+    [/\bMIT\b|Bowman|Buchsbaum|MISTI|Sizer|Gillis|Career Development Professor|HEALS|Koch/, 'mit.edu'],
+  ];
+  const GENERIC = /(^|\.)(grants\.gov|oncodaily\.com|royalsociety\.org\.nz|drive\.google\.com|docs\.google\.com)$/;
+  const domainOf = (r) => {
+    const text = [r.opportunity, r.funder, r.award].filter(Boolean).join(' ');
+    for (const [re, d] of DOMAINS) if (re.test(text)) return d;
+    try { let h = new URL(r.link).hostname.toLowerCase().replace(/^www\./, ''); if (GENERIC.test(h)) return null;
+      const m = /([a-z0-9-]+\.(nih|nsf|mit)\.(gov|edu))$/.exec(h); if (m) h = m[2] + '.' + m[3]; return h; } catch (e) { return null; }
+  };
+  const initials = (r) => {
+    const t = String(r.funder || r.opportunity || r.award || '?').replace(/\(.*?\)/g, '').trim();
+    const ac = /\b[A-Z]{2,5}\b/.exec(t); if (ac) return ac[0].slice(0, 4);
+    return t.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('') || t[0];
+  };
+  const badge = (r) => { const b = document.createElement('span'); b.className = 'flogo mono'; b.textContent = initials(r); b.setAttribute('aria-hidden', 'true'); return b; };
+  GT.logo = (r, wideOk) => {
+    if (!r) return badge({});
+    const text = [r.opportunity, r.funder, r.award].filter(Boolean).join(' ');
+    for (const [re, src, wide] of LOCAL) if (re.test(text) && (!wide || wideOk)) { const i = new Image(); i.src = src; i.alt = ''; i.className = 'flogo' + (wide ? ' wide' : ''); i.loading = 'lazy'; return i; }
+    const d = domainOf(r); if (!d) return badge(r);
+    const i = new Image(); i.src = '/api/logo/' + d; i.alt = ''; i.className = 'flogo'; i.loading = 'lazy'; i.decoding = 'async';
+    i.onerror = () => i.replaceWith(badge(r)); return i;
+  };
+})();
+</script>
+
+<script>
+// ---- Section icons -------------------------------------------------------------
+(function () {
+  const P = {
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+    archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+    wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+    bars: '<path d="M12 20V10M18 20V4M6 20v-4"/>',
+    pie: '<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    file: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    award: '<circle cx="12" cy="8" r="6"/><path d="M15.5 12.9 17 22l-5-3-5 3 1.5-9.1"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    spark: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+    check: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  };
+  const MAP = [
+    [/Needs attention/, 'bell'], [/Deadlines|deadline/, 'cal'], [/All opportunities/, 'list'], [/In progress/, 'send'], [/Expired/, 'archive'],
+    [/funding|Money left|Left at the start|Burn/i, 'wallet'], [/Funder mix/, 'pie'], [/Reporting and renewal/, 'flag'],
+    [/Applications by year|Dollars|By funder|By person|Pipeline|Long-term|Effort/, 'bars'], [/What if/, 'spark'], [/Resubmission|Past and other|All applications/, 'pen'],
+    [/Program officer/, 'phone'], [/Honors/, 'award'], [/Materials/, 'file'], [/Recent changes/, 'clock'], [/Recently removed/, 'undo'],
+    [/People|roster|New-hire|Alumni|Draft swap|Letters|by person/i, 'users'], [/windows|Not in the chart/, 'check'],
+  ];
+  const svg = (k) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+  const run = () => document.querySelectorAll('.gt section h2, .gt .card h2').forEach((h) => {
+    if (h.querySelector('.h-ico')) return; const t = h.textContent; const m = MAP.find(([re]) => re.test(t)); if (!m) return;
+    const sp = document.createElement('span'); sp.className = 'h-ico'; sp.innerHTML = svg(m[1]); h.prepend(sp);
+  });
+  run(); let q = 0;
+  new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); }).observe(document.querySelector('.gt'), { childList: true, subtree: true });
 })();
 </script>
 
