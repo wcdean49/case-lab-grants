@@ -1,0 +1,27 @@
+:root {
+  --font-anthropic-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-bg: #fbfaf7; --color-panel: #f2efe8; --color-fg: #1f1e1b; --color-fg-muted: #6b675f;
+  --color-border-line: #dcd7cc; --color-bad: #b3261e; --color-warn: #9a6200; --color-ok: #2f6f4f;
+  --cds-text-secondary: #6b675f; --cds-border: #dcd7cc; --cds-surface-popover: #ffffff;
+  --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
+  --cds-chart-grid: #e7e2d8; --cds-chart-axis: #b9b3a6; --cds-chart-muted: #b9b3a6; --cds-chart-reference: #b3261e;
+  --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 18px; --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px; --cds-radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1b1a18; --color-panel: #262421; --color-fg: #ece8e1; --color-fg-muted: #a39e94;
+    --color-border-line: #3a3733; --color-bad: #f08a80; --color-warn: #e3b45c; --color-ok: #7fc49d;
+    --cds-text-secondary: #a39e94; --cds-border: #3a3733; --cds-surface-popover: #2c2a26;
+    --cds-chart-grid: #34312d; --cds-chart-axis: #5a564f; --cds-chart-muted: #6b675f;
+  }
+}
+html { background: var(--color-bg); color: var(--color-fg); }
+body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; max-width: 1500px; margin-inline: auto; }
+.dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); }
+.dash-skeleton { color: transparent !important; background: var(--color-panel); border-radius: 4px; }
+.site-foot { margin-top: 40px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+@media print { body { padding: 0; } }

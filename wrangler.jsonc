@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "case-lab-grants",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Holds the shared edits. Wrangler creates it on the first deploy.
+  "kv_namespaces": [{ "binding": "STORE" }],
+  // Only reachable at the custom domain, which Cloudflare Access protects.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "grants.williamdeanbtc.com", "custom_domain": true }]
+}

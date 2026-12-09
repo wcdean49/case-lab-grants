@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Case Lab grant tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%232f6f4f%27/%3E%3C/svg%3E">
+<style>
+:root {
+  --font-anthropic-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-bg: #fbfaf7; --color-panel: #f2efe8; --color-fg: #1f1e1b; --color-fg-muted: #6b675f;
+  --color-border-line: #dcd7cc; --color-bad: #b3261e; --color-warn: #9a6200; --color-ok: #2f6f4f;
+  --cds-text-secondary: #6b675f; --cds-border: #dcd7cc; --cds-surface-popover: #ffffff;
+  --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
+  --cds-chart-grid: #e7e2d8; --cds-chart-axis: #b9b3a6; --cds-chart-muted: #b9b3a6; --cds-chart-reference: #b3261e;
+  --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 18px; --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px; --cds-radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1b1a18; --color-panel: #262421; --color-fg: #ece8e1; --color-fg-muted: #a39e94;
+    --color-border-line: #3a3733; --color-bad: #f08a80; --color-warn: #e3b45c; --color-ok: #7fc49d;
+    --cds-text-secondary: #a39e94; --cds-border: #3a3733; --cds-surface-popover: #2c2a26;
+    --cds-chart-grid: #34312d; --cds-chart-axis: #5a564f; --cds-chart-muted: #6b675f;
+  }
+}
+html { background: var(--color-bg); color: var(--color-fg); }
+body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; max-width: 1500px; margin-inline: auto; }
+.dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); }
+.dash-skeleton { color: transparent !important; background: var(--color-panel); border-radius: 4px; }
+.site-foot { margin-top: 40px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+@media print { body { padding: 0; } }
+
+</style>
+<script src="/vendor/d3.min.js"></script>
+<script>
+// Small runtime that gives the tracker page the same helpers it had as a
+// Claude dashboard: data sources, calculated tables, redraws, URL filters,
+// saving to the site's own store (/api) and file downloads.
+(function () {
+  const sources = {
+    opportunities: { status: 'loading', data: null },
+    current_funding: { status: 'loading', data: null },
+    grant_status: { status: 'loading', data: null },
+    current_edits: { status: 'loading', data: null },
+  };
+  const calcs = new Map();
+  const draws = new Map();
+  const dataHooks = [];
+  const calcOut = {};
+
+  function runCalcs() {
+    calcs.forEach((def, name) => {
+      const ins = def.inputs.map((n) => (sources[n] || calcOut[n] || {}));
+      if (ins.some((s) => s.status === 'error')) { calcOut[name] = { status: 'error', data: null }; return; }
+      if (ins.some((s) => s.status !== 'ok')) { calcOut[name] = { status: 'loading', data: null }; return; }
+      try { calcOut[name] = { status: 'ok', data: def.fn(...ins.map((s) => s.data)) }; }
+      catch (e) { console.error(e); calcOut[name] = { status: 'error', data: null }; }
+    });
+  }
+  function drawOne(name) {
+    const fn = draws.get(name);
+    if (!fn) return;
+    document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => {
+      try { fn(el); } catch (e) { console.error('draw ' + name, e); }
+    });
+  }
+  function render() {
+    runCalcs();
+    draws.forEach((_, name) => drawOne(name));
+    dataHooks.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+  }
+
+  const dash = {
+    colors: ['#2f6f4f', '#4f8fbf', '#c9962b', '#b25c8a'],
+    data(name) { return sources[name] || calcOut[name] || { status: 'loading', data: null }; },
+    calc(name, def) { calcs.set(name, def); },
+    draw(name, fn) {
+      if (fn) { draws.set(name, fn); runCalcs(); drawOne(name); }
+      else drawOne(name);
+    },
+    params() { return Object.fromEntries(new URLSearchParams(location.search)); },
+    setParams(patch) {
+      const p = new URLSearchParams(location.search);
+      Object.entries(patch).forEach(([k, v]) => { if (v == null || v === '') p.delete(k); else p.set(k, v); });
+      const q = p.toString();
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+      render();
+    },
+    onData(fn) { dataHooks.push(fn); fn(); },
+  };
+  window.dash = dash;
+
+  // Saved edits: one record per grant (status, owner, next step, note, amount
+  // awarded) and one per edited current-funding row.
+  async function loadState() {
+    try {
+      const r = await fetch('/api/state', { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const s = await r.json();
+      sources.grant_status = { status: 'ok', data: s.grants || [] };
+      sources.current_edits = { status: 'ok', data: s.current || [] };
+    } catch (e) {
+      console.error('state', e);
+      if (sources.grant_status.status !== 'ok') sources.grant_status = { status: 'ok', data: [] };
+      if (sources.current_edits.status !== 'ok') sources.current_edits = { status: 'ok', data: [] };
+    }
+  }
+  async function loadCsv(name, url) {
+    try {
+      const r = await fetch(url, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      sources[name] = { status: 'ok', data: d3.csvParse(await r.text()) };
+    } catch (e) { console.error(name, e); sources[name] = { status: 'error', data: null }; }
+  }
+
+  function upsert(list, id, row) {
+    const out = (list || []).filter((r) => String(r.id) !== id);
+    out.push({ ...row, id });
+    return out;
+  }
+  const db = {
+    doc(path) {
+      return {
+        async set(row) {
+          const m = path.match(/^data\/tracker\/(grants|current)\/([^/]+)$/);
+          if (!m) throw new Error('bad path');
+          const [, kind, id] = m;
+          const r = await fetch(`/api/${kind}/${encodeURIComponent(id)}`, {
+            method: 'PUT', credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' }, body: JSON.stringify(row),
+          });
+          if (!r.ok) throw new Error('save failed ' + r.status);
+          const key = kind === 'grants' ? 'grant_status' : 'current_edits';
+          sources[key] = { status: 'ok', data: upsert(sources[key].data, id, row) };
+          render();
+        },
+      };
+    },
+  };
+  const downloads = {
+    async save({ filename, data }) {
+      const blob = new Blob([data], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    },
+  };
+  window.claude = { async use(cap) { return cap === 'db' ? db : cap === 'downloads' ? downloads : null; } };
+
+  async function boot() {
+    await Promise.all([
+      loadCsv('opportunities', '/data/opportunities.csv'),
+      loadCsv('current_funding', '/data/current_funding.csv'),
+      loadState(),
+    ]);
+    document.querySelectorAll('.dash-skeleton').forEach((el) => el.classList.remove('dash-skeleton'));
+    render();
+    // Pick up other people's edits every minute.
+    setInterval(async () => { if (document.hidden) return; await loadState(); render(); }, 60000);
+    let w = window.innerWidth;
+    window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; drawOne('timeline'); } });
+  }
+  window.addEventListener('DOMContentLoaded', boot);
+})();
+
+</script>
+</head>
+<body>
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.gt { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.gt h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.gt .lede { margin: var(--cds-gap-sm) 0 0; color: var(--color-fg-muted); max-width: 60em; }
+.gt .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gt .actions { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-top: var(--cds-gap-md); }
+.gt .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gt .btn:hover { border-color: var(--color-fg-muted); }
+.gt .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--cds-gap-md); }
+.gt .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.gt .kpi .lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .kpi .val { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin-top: var(--cds-gap-xs); min-height: 1.2em; }
+.gt .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+.gt .tl-box { position: relative; min-height: 220px; }
+.gt .tl-box svg { display: block; width: 100%; }
+.gt .tl-box text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.gt .tl-box .tick line { stroke: var(--cds-chart-grid); }
+.gt .tl-box .domain { stroke: var(--cds-chart-axis); }
+.gt .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); max-width: 16rem; z-index: 2; }
+.gt .tip b { display: block; color: var(--color-fg); }
+.gt .tip span { color: var(--cds-text-secondary); }
+.gt .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
+.gt .sw { display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: .35em; vertical-align: baseline; }
+.gt .sw.hollow { background: transparent !important; border: 1.5px solid var(--color-fg-muted); }
+.gt .up { list-style: none; margin: 0; padding: 0; }
+.gt .up li { display: grid; grid-template-columns: 1fr auto; gap: var(--cds-gap-xs) var(--cds-gap-md); padding: var(--cds-pad-sm) 0; border-bottom: 1px solid var(--color-border-line); }
+.gt .up li:last-child { border-bottom: 0; }
+.gt .up .nm { font-weight: var(--cds-font-weight-medium); }
+.gt .up .dl { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gt .up .sub { grid-column: 1 / -1; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .soon { color: var(--color-bad); }
+.gt .mid { color: var(--color-warn); }
+.gt .filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-bottom: var(--cds-gap-md); }
+.gt .filters input[type=search] { font: inherit; padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); min-width: 10rem; flex: 1 1 10rem; max-width: 18rem; }
+.gt .scroll { overflow-x: auto; }
+.gt table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+.gt th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.gt td { padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.gt td.nm { font-weight: var(--cds-font-weight-medium); min-width: 11em; font-size: var(--cds-font-size-body); }
+.gt td.wide { min-width: 12em; }
+.gt td.num, .gt th.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.gt th.sortable { cursor: pointer; user-select: none; }
+.gt th.sortable:hover { color: var(--color-fg); }
+.gt th.sortable::after { content: " \2195"; opacity: .35; }
+.gt th.sortable[aria-sort="ascending"]::after { content: " \2191"; opacity: 1; }
+.gt th.sortable[aria-sort="descending"]::after { content: " \2193"; opacity: 1; }
+.gt th.sortable[aria-sort]:not([aria-sort="none"]) { color: var(--color-fg); }
+.gt tr.row { cursor: pointer; }
+.gt tr.row:hover td { background: var(--color-panel); }
+.gt tr.row.open td { background: var(--color-panel); border-bottom-color: transparent; }
+.gt .caret { display: inline-block; width: 1em; color: var(--color-fg-muted); }
+.gt tr.detail td { background: var(--color-panel); padding: var(--cds-pad-md) var(--cds-pad-lg) var(--cds-pad-lg); }
+.gt .dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--cds-gap-md) var(--cds-gap-lg); }
+.gt .dgrid h4 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.gt .dgrid p { margin: 0; font-size: var(--cds-font-size-body); }
+.gt tr.grp td { background: var(--color-panel); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); font-size: var(--cds-font-size-body); }
+.gt .chip { display: inline-block; padding: 0 .5em; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; margin-bottom: .25em; color: var(--color-fg); }
+.gt .tag { font-size: .85em; color: var(--color-ok); margin-left: .35em; }
+.gt td select.dash-select { min-width: 8.5rem; }
+.gt input.field { font: inherit; width: 100%; min-width: 8rem; padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); box-sizing: border-box; }
+.gt input.field.wide { min-width: 12rem; }
+.gt .warn { color: var(--color-bad); }
+.gt a { color: inherit; }
+.gt details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.gt details p, .gt details li { color: var(--color-fg-muted); }
+.gt .print-only { display: none; }
+.gt .grp-toggle { display: inline-flex; gap: .35em; align-items: center; white-space: nowrap; }
+@media print {
+  .gt .no-print { display: none !important; }
+  .gt .print-only { display: block; }
+  .gt .kpis { grid-template-columns: repeat(4, 1fr); }
+}
+</style>
+
+<div class="gt">
+  <header id="top">
+    <h1>Case Lab grant tracker</h1>
+    <p class="lede">Grants Lindsay Case could apply for, beyond what she already holds. Next deadline: <b data-draw="next-name" data-source="upcoming" data-row="0" data-field="opportunity" class="dash-skeleton">—</b> on <b data-draw="next-date" data-source="upcoming" data-row="0" data-field="deadline_date" class="dash-skeleton">—</b>, <span data-draw="next-days" class="dash-skeleton">—</span>.</p>
+    <div class="actions no-print">
+      <button type="button" class="btn" id="dl-outlook">Download deadlines for Outlook (CSV)</button>
+      <span class="muted">For a printable 90-day summary, use your browser's Print command (Ctrl+P, or Cmd+P on a Mac).</span>
+      <span class="muted" id="dl-msg" hidden>The download didn't go through. Try again.</span>
+    </div>
+  </header>
+
+  <section id="summary" class="kpis">
+    <div class="card kpi" id="kpi-total"><div class="lab">Opportunities found</div><div class="val dash-skeleton" data-draw="k-total" data-source="summary" data-row="0" data-field="opportunities">—</div></div>
+    <div class="card kpi" id="kpi-fit"><div class="lab">Strong or good fit</div><div class="val dash-skeleton" data-draw="k-fit" data-source="summary" data-row="0" data-field="strong_or_good">—</div></div>
+    <div class="card kpi" id="kpi-90"><div class="lab">Deadlines in next 90 days</div><div class="val dash-skeleton" data-draw="k-90" data-source="summary" data-row="0" data-field="due_90_days">—</div></div>
+    <div class="card kpi" id="kpi-prog"><div class="lab">In progress (planned, drafting, submitted)</div><div class="val dash-skeleton" data-draw="k-prog" data-source="summary" data-row="0" data-field="in_progress">—</div></div>
+    <div class="card kpi" id="kpi-pipe"><div class="lab">Estimated value in progress</div><div class="val dash-skeleton" data-draw="k-pipe" data-source="summary" data-row="0" data-field="in_progress_usd">—</div></div>
+    <div class="card kpi" id="kpi-won"><div class="lab">Awarded</div><div class="val dash-skeleton" data-draw="k-won" data-source="summary" data-row="0" data-field="awarded">—</div></div>
+    <div class="card kpi" id="kpi-wonusd"><div class="lab">Value awarded</div><div class="val dash-skeleton" data-draw="k-wonusd" data-source="summary" data-row="0" data-field="awarded_usd">—</div></div>
+  </section>
+
+  <section id="print90" class="print-only">
+    <h2>Deadlines in the next 90 days</h2>
+    <table data-source="upcoming" data-row-key="id">
+      <thead><tr>
+        <th data-field="opportunity">Opportunity</th>
+        <th data-field="deadline_date">Deadline</th>
+        <th data-field="days_left" class="num">Days left</th>
+        <th data-field="amount">Amount</th>
+        <th data-field="status">Status</th>
+        <th data-source="grant_status" data-field="owner">Owner</th>
+        <th data-source="grant_status" data-field="next_step">Next step</th>
+      </tr></thead>
+      <tbody data-draw="print90"></tbody>
+    </table>
+  </section>
+
+  <section class="two no-print">
+    <div class="card" id="timeline">
+      <h2>Deadlines over the next 13 months</h2>
+      <div class="muted">One dot per opportunity, by category. Filled dots are confirmed dates; hollow dots are estimated from last year's cycle. Rolling calls are not shown.</div>
+      <div class="tl-box" data-draw="timeline" data-source="upcoming"></div>
+      <div class="legend">
+        <span><i class="sw" data-fit="Strong"></i>Strong fit</span>
+        <span><i class="sw" data-fit="Good"></i>Good fit</span>
+        <span><i class="sw" data-fit="Medium"></i>Medium</span>
+        <span><i class="sw" data-fit="Needs an angle"></i>Needs a specific angle</span>
+        <span><i class="sw" data-fit="Low"></i>Low</span>
+        <span><i class="sw hollow"></i>Estimated date</span>
+      </div>
+    </div>
+    <div class="card" id="upcoming">
+      <h2>Next 8 deadlines</h2>
+      <ul class="up" data-draw="upcoming" data-source="upcoming"></ul>
+    </div>
+  </section>
+
+  <section id="opportunities" class="no-print">
+    <h2>All opportunities</h2>
+    <div class="filters">
+      <select class="dash-select" data-draw="catsel" aria-label="Category" data-source="opportunities"></select>
+      <select class="dash-select" id="f-fit" aria-label="Fit">
+        <option value="">Any fit</option>
+        <option value="Strong">Strong</option>
+        <option value="Good">Good</option>
+        <option value="Medium">Medium</option>
+        <option value="Needs an angle">Needs a specific angle</option>
+        <option value="Low">Low</option>
+      </select>
+      <select class="dash-select" id="f-effort" aria-label="Effort">
+        <option value="">Any effort</option>
+        <option value="Low">Low effort to start</option>
+        <option value="Medium">Medium effort</option>
+        <option value="High">High effort</option>
+      </select>
+      <select class="dash-select" id="f-status" aria-label="Status">
+        <option value="">Any status</option>
+        <option value="active">In progress</option>
+        <option value="Not started">Not started</option>
+        <option value="Considering">Considering</option>
+        <option value="Planned">Planned</option>
+        <option value="Drafting">Drafting</option>
+        <option value="Submitted">Submitted</option>
+        <option value="Awarded">Awarded</option>
+        <option value="Rejected">Rejected (applied, not funded)</option>
+        <option value="Declined">Declined</option>
+        <option value="Not pursuing">Not pursuing</option>
+      </select>
+      <select class="dash-select" id="f-sort" aria-label="Order">
+        <option value="cat">Original order</option>
+        <option value="score">Highest grant score first</option>
+        <option value="date">Soonest deadline first</option>
+        <option value="conf">Highest confidence first</option>
+        <option value="col" hidden>Sorted by a column</option>
+      </select>
+      <label class="muted grp-toggle"><input type="checkbox" id="f-group" checked> Keep category groups</label>
+      <input type="search" id="f-q" placeholder="Search" aria-label="Search opportunities">
+      <span class="muted" data-draw="count"></span>
+    </div>
+    <p class="warn" id="unsaved" hidden>That change wasn't saved. Check your connection and try again.</p>
+    <div class="scroll">
+      <table id="opp-table" data-source="opportunities" data-row-key="id">
+        <thead><tr>
+          <th data-field="category_short" data-sort="category" class="sortable">Category</th>
+          <th data-field="opportunity" data-sort="opportunity" class="sortable">Opportunity</th>
+          <th data-field="score" data-sort="score" class="sortable num" title="0 to 100: amount 35, fit 35, confidence 20, effort 10">Grant score</th>
+          <th data-source="upcoming" data-field="days_left" data-sort="deadline" class="sortable num">Days left</th>
+          <th data-field="next_deadline" data-sort="deadline" class="sortable">Next deadline</th>
+          <th data-field="total_usd" data-sort="value" class="sortable num">Amount (est. total)</th>
+          <th data-field="amount">Amount details</th>
+          <th data-field="effort" data-sort="effort" class="sortable">Effort</th>
+          <th data-field="fit" data-sort="fit" class="sortable">Fit</th>
+          <th data-field="confidence" data-sort="confidence" class="sortable num">Confidence</th>
+          <th data-source="grant_status" data-field="status" data-sort="status" class="sortable">Status</th>
+          <th data-source="grant_status" data-field="owner" data-sort="owner" class="sortable">Owner</th>
+          <th data-source="grant_status" data-field="next_step">Next step</th>
+        </tr></thead>
+        <tbody data-draw="opps"></tbody>
+      </table>
+    </div>
+    <p class="muted">Click a row to see what the application involves, eligibility, the source and notes. Status, owner, next step and notes save for everyone who opens this page; a text box saves when you leave it.</p>
+  </section>
+
+  <section id="inprogress" class="no-print">
+    <h2>In progress: applied, deadline passed</h2>
+    <p class="muted">Grants she applied for whose deadline has passed: waiting (Submitted) first, then Awarded and Rejected. When the answer comes, change the status, and type the amount awarded in the last column.</p>
+    <div class="scroll">
+      <table id="inprog-table" data-source="opportunities" data-row-key="id">
+        <thead><tr>
+          <th data-field="category_short">Category</th>
+          <th data-field="opportunity">Opportunity</th>
+          <th data-field="deadline_date">Deadline</th>
+          <th class="num">Days ago</th>
+          <th data-field="total_usd" class="num">Amount (est. total)</th>
+          <th data-source="grant_status" data-field="status">Status</th>
+          <th data-source="grant_status" data-field="owner">Owner</th>
+          <th data-source="grant_status" data-field="next_step">Next step</th>
+          <th data-source="grant_status" data-field="awarded_usd" class="num">Amount awarded</th>
+        </tr></thead>
+        <tbody data-draw="inprog"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="expired" class="no-print">
+    <h2>Expired grants</h2>
+    <p class="muted">Deadlines that have passed for grants she didn't apply to, most recent first. Many come back every year; the weekly update moves them back up once the funder posts the next date.</p>
+    <div class="scroll">
+      <table id="expired-table" data-source="opportunities" data-row-key="id">
+        <thead><tr>
+          <th data-field="category_short">Category</th>
+          <th data-field="opportunity">Opportunity</th>
+          <th data-field="deadline_date">Deadline</th>
+          <th class="num">Days ago</th>
+          <th data-field="total_usd" class="num">Amount (est. total)</th>
+          <th data-source="grant_status" data-field="status">Status</th>
+          <th data-source="grant_status" data-field="owner">Owner</th>
+          <th data-source="grant_status" data-field="next_step">Next step</th>
+          <th data-source="grant_status" data-field="awarded_usd" class="num">Amount awarded</th>
+        </tr></thead>
+        <tbody data-draw="expired"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="current" class="no-print">
+    <h2>Current and past funding</h2>
+    <p class="muted">From her lab news page, MIT profile and NIH grant records. The ARPA-H and current Air Force grants come from William; no public details were found. Every cell can be edited and saves when you leave it.</p>
+    <div class="actions"><button type="button" class="btn" id="cur-add">Add a funding row</button><span class="warn" id="cur-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+    <div class="scroll">
+      <table id="cur-table" data-source="current_funding" data-row-key="id">
+        <thead><tr>
+          <th data-field="category">Category</th>
+          <th data-field="award">Award</th>
+          <th data-field="amount">Amount</th>
+          <th data-field="length">Length</th>
+          <th data-field="dates">Dates</th>
+          <th data-field="status">Status</th>
+          <th data-field="notes">Notes</th>
+          <th><span class="muted">Remove</span></th>
+        </tr></thead>
+        <tbody data-draw="current"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="notes" class="no-print">
+    <summary>How to read fit, effort, confidence, value and dates</summary>
+    <ul>
+      <li>Fit: "Strong" and "Good" match her lab's work as it stands. "Needs a specific angle" means the funder only takes work on one disease or field, such as breast cancer or heart disease. "Low" means a poor match or a small award.</li>
+      <li>Effort: Low is a letter of intent or a short proposal. Medium is a full proposal of about 5 to 10 pages. High is a full federal-style application. "Low, then High" means a short first step, then a full proposal if invited.</li>
+      <li>Confidence: my estimate, as a percentage, that the row is current and that she is eligible as described. 85% or more means it was checked on the funder's own page with no open eligibility question. 60 to 80% means partly checked, or one fact about her still decides it (such as her start month or yearly funding total). Below 60% means not confirmed on an official page, or likely ineligible without a specific angle.</li>
+      <li>Grant score (0 to 100): ranks grants by estimated total amount (35 points, on a log scale from $25K to $3.5M; no stated amount scores 0), fit (35: Strong 35, Good 26, Medium 18, Needs a specific angle 9, Low 0), confidence (20 points at 100%) and effort (10: Low 10, Medium 5, High 0). Click the column header to rank by it.</li>
+      <li>Estimated value: a rough total for the whole award, using the funder's maximum or a typical award where no maximum is given. Grants with no stated amount count as zero.</li>
+      <li>Dates: estimated dates come from last year's cycle and change when the funder posts the new call. Many private and MIT calls have an earlier MIT internal deadline. The Outlook download includes confirmed and estimated deadlines with reminders 2 weeks and 3 days before.</li>
+      <li>Full write-up: <a href="https://claude.ai/artifact/C5sPhwucr2SdiXjkex7mhA" target="_blank" rel="noopener">grant opportunities page</a>. Review of the search and fact-check: <a href="https://claude.ai/artifact/ECVT5H1DhHncJs8GXFqzmb" target="_blank" rel="noopener">grant search review</a>.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+window.GT = {
+  STATUSES: ['Not started', 'Considering', 'Planned', 'Drafting', 'Submitted', 'Awarded', 'Rejected', 'Declined', 'Not pursuing'],
+  APPLIED: ['Submitted', 'Awarded', 'Rejected'],
+  usd(v) { const n = Number(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; },
+  ACTIVE: ['Planned', 'Drafting', 'Submitted'],
+  FITS: ['Strong', 'Good', 'Medium', 'Needs an angle', 'Low'],
+  open: new Set(),
+  parse: d3.utcParse('%Y-%m-%d'),
+  fmt: d3.utcFormat('%b %-d, %Y'),
+  fmtShort: d3.utcFormat('%b %-d'),
+  money(v) { if (!v) return '$0'; return v >= 1e6 ? '$' + d3.format('.2~f')(v / 1e6) + 'M' : '$' + d3.format(',.0f')(v / 1e3) + 'K'; },
+  todayUTC() { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); },
+  fitColor(f) {
+    const c = dash.colors || [];
+    const i = GT.FITS.indexOf(f);
+    if (f === 'Low' || i < 0) return 'var(--cds-chart-muted)';
+    return c[i] || 'var(--cds-chart-muted)';
+  },
+  statusMap() {
+    const s = dash.data('grant_status');
+    const m = new Map();
+    if (s.status === 'ok' && Array.isArray(s.data)) s.data.forEach((r) => m.set(String(r.id), r));
+    return m;
+  },
+  daysMap() {
+    const u = dash.data('upcoming');
+    const m = new Map();
+    if (u.status === 'ok' && Array.isArray(u.data)) u.data.forEach((r) => m.set(r.id, r.days_left));
+    return m;
+  },
+  filters() {
+    const p = dash.params() || {};
+    return { cat: p.cat || '', fit: p.fit || '', effort: p.effort || '', status: p.status || '', group: !p.nogroup, sort: p.sort || 'cat', dir: p.dir || 'asc', q: (p.q || '').toLowerCase() };
+  },
+  passes(r, st, f) {
+    if (f.cat && r.category !== f.cat) return false;
+    if (f.fit && r.fit_level !== f.fit) return false;
+    if (f.effort && r.effort_level !== f.effort) return false;
+    const s = (st && st.status) || 'Not started';
+    if (f.status === 'active' ? !GT.ACTIVE.includes(s) : (f.status && s !== f.status)) return false;
+    if (f.q) {
+      const hay = [r.opportunity, r.category, r.amount, r.fit, r.next_deadline, r.how_to_apply, r.eligibility, st && st.note, st && st.owner, st && st.next_step].join(' ').toLowerCase();
+      if (!hay.includes(f.q)) return false;
+    }
+    return true;
+  },
+  expired(r) { return !!r.deadline_date && Date.parse(r.deadline_date + 'T00:00:00Z') < GT.todayUTC(); },
+  field(r, field, ph, cls) {
+    const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'field' + (cls ? ' ' + cls : ''); inp.placeholder = ph;
+    inp.setAttribute('aria-label', ph + ' for ' + r.opportunity);
+    inp.value = (GT.statusMap().get(r.id) || {})[field] || '';
+    inp.onchange = () => GT.saveField(r.id, field, inp.value);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+    return inp;
+  },
+  CUR_FIELDS: ['category', 'award', 'amount', 'length', 'dates', 'status', 'notes'],
+  async saveCurrent(r, patch) {
+    const row = {};
+    GT.CUR_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
+    Object.assign(row, patch, { updated_at: new Date().toISOString() });
+    let saved = true;
+    try {
+      const db = await claude.use('db');
+      if (!db) throw new Error('no db');
+      await db.doc(`data/tracker/current/${r.id}`).set(row);
+    } catch (e) { saved = false; }
+    document.querySelectorAll('#cur-unsaved').forEach((p) => { p.hidden = saved; });
+  },
+  score(r) {
+    const usd = Number(r.total_usd) || 0;
+    const amt = usd > 0 ? Math.max(0, Math.min(1, Math.log(usd / 25e3) / Math.log(3.5e6 / 25e3))) : 0;
+    const fit = { Strong: 1, Good: 0.75, Medium: 0.5, 'Needs an angle': 0.25, Low: 0 }[r.fit_level] ?? 0;
+    const conf = r.confidence === '' || r.confidence == null ? 0 : Number(r.confidence) / 100;
+    const eff = { Low: 1, Medium: 0.5, High: 0, Varies: 0.5 }[r.effort_level] ?? 0.5;
+    return Math.round(35 * amt + 35 * fit + 20 * conf + 10 * eff);
+  },
+  safeUrl(u) { return typeof u === 'string' && /^https?:\/\//.test(u) ? u : null; },
+  async saveField(id, field, value) {
+    const cur = GT.statusMap().get(id) || {};
+    const row = { status: cur.status || 'Not started', owner: cur.owner || '', next_step: cur.next_step || '', note: cur.note || '', awarded_usd: cur.awarded_usd || '' };
+    row[field] = value;
+    row.updated_at = new Date().toISOString();
+    let saved = true;
+    try {
+      const db = await claude.use('db');
+      if (!db) throw new Error('no db');
+      await db.doc(`data/tracker/grants/${id}`).set(row);
+    } catch (e) { saved = false; }
+    document.querySelectorAll('#unsaved').forEach((p) => { p.hidden = saved; });
+  },
+};
+
+dash.calc('upcoming', {
+  title: 'Upcoming dated deadlines',
+  description: 'Opportunities with a known or estimated deadline from today on, soonest first, with days left and saved status.',
+  inputs: ['opportunities', 'grant_status'],
+  fn: (opportunities, grant_status) => {
+    const n = new Date();
+    const today = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+    const st = new Map((grant_status || []).map((r) => [String(r.id), r.status]));
+    return (opportunities || [])
+      .filter((r) => r.deadline_date)
+      .map((r) => {
+        const t = Date.parse(r.deadline_date + 'T00:00:00Z');
+        return { id: r.id, opportunity: r.opportunity, category_short: r.category_short, deadline_date: r.deadline_date, date_status: r.date_status, fit_level: r.fit_level, effort: r.effort, amount: r.amount, days_left: Math.round((t - today) / 864e5), status: st.get(r.id) || 'Not started' };
+      })
+      .filter((r) => r.days_left >= 0)
+      .sort((a, b) => a.days_left - b.days_left);
+  },
+});
+
+dash.calc('summary', {
+  title: 'Headline counts and estimated value',
+  description: 'Counts of opportunities, strong or good fits, deadlines within 90 days and saved statuses, plus the estimated total value of grants in progress and awarded.',
+  inputs: ['opportunities', 'grant_status', 'upcoming'],
+  fn: (opportunities, grant_status, upcoming) => {
+    const st = grant_status || [];
+    const val = new Map((opportunities || []).map((r) => [r.id, Number(r.total_usd) || 0]));
+    const sum = (list) => list.reduce((a, r) => a + (val.get(String(r.id)) || 0), 0);
+    const active = st.filter((r) => ['Planned', 'Drafting', 'Submitted'].includes(r.status));
+    const won = st.filter((r) => r.status === 'Awarded');
+    const wonUsd = won.reduce((a, r) => { const n = Number(String(r.awarded_usd || '').replace(/[^0-9.]/g, '')); return a + (n > 0 ? n : (val.get(String(r.id)) || 0)); }, 0);
+    return [{
+      opportunities: (opportunities || []).length,
+      strong_or_good: (opportunities || []).filter((r) => r.fit_level === 'Strong' || r.fit_level === 'Good').length,
+      due_90_days: (upcoming || []).filter((r) => r.days_left <= 90).length,
+      in_progress: active.length,
+      in_progress_usd: sum(active),
+      awarded: won.length,
+      awarded_usd: wonUsd,
+    }];
+  },
+});
+
+document.querySelectorAll('.gt .sw[data-fit]').forEach((s) => { s.style.background = GT.fitColor(s.getAttribute('data-fit')); });
+
+const bind = (sel, key, ev) => document.querySelectorAll(sel).forEach((el) => {
+  el.value = (dash.params() || {})[key] || el.value;
+  el.addEventListener(ev, () => dash.setParams({ [key]: el.value || null }));
+});
+bind('#f-fit', 'fit', 'change');
+bind('#f-effort', 'effort', 'change');
+bind('#f-status', 'status', 'change');
+bind('#f-sort', 'sort', 'change');
+bind('#f-q', 'q', 'input');
+document.querySelectorAll('#f-sort').forEach((el) => el.addEventListener('change', () => dash.setParams({ dir: el.value === 'score' ? 'desc' : null })));
+document.querySelectorAll('#f-group').forEach((el) => el.addEventListener('change', () => dash.setParams({ nogroup: el.checked ? null : '1' })));
+
+document.querySelectorAll('#opp-table th[data-sort]').forEach((th) => {
+  th.tabIndex = 0;
+  const go = () => {
+    const f = GT.filters(); const k = th.getAttribute('data-sort');
+    const dir = f.sort === k ? (f.dir === 'asc' ? 'desc' : 'asc') : (k === 'confidence' || k === 'value' || k === 'score' ? 'desc' : 'asc');
+    dash.setParams({ sort: k, dir });
+  };
+  th.addEventListener('click', go);
+  th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+});
+dash.onData(() => {
+  const f = GT.filters();
+  const eff = f.sort === 'date' ? ['deadline', 'asc'] : f.sort === 'conf' ? ['confidence', 'desc'] : [f.sort, f.dir];
+  document.querySelectorAll('#opp-table th[data-sort]').forEach((th) => {
+    th.setAttribute('aria-sort', th.getAttribute('data-sort') === eff[0] ? (eff[1] === 'desc' ? 'descending' : 'ascending') : 'none');
+  });
+  document.querySelectorAll('#f-group').forEach((el) => { el.checked = f.group; });
+  document.querySelectorAll('#f-sort').forEach((el) => { el.value = ['cat', 'date', 'conf', 'score'].includes(f.sort) ? f.sort : 'col'; });
+});
+
+// Outlook import file: CSV in Outlook's calendar import format.
+const csvCell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+document.querySelectorAll('#dl-outlook').forEach((btn) => btn.addEventListener('click', async () => {
+  const msg = document.querySelectorAll('#dl-msg');
+  const u = dash.data('upcoming'); const o = dash.data('opportunities');
+  if (u.status !== 'ok' || o.status !== 'ok') return;
+  const byId = new Map(o.data.map((r) => [r.id, r]));
+  const sm = GT.statusMap();
+  const us = d3.utcFormat('%m/%d/%Y');
+  const lines = [['Subject', 'Start Date', 'End Date', 'All day event', 'Reminder on/off', 'Reminder Date', 'Reminder Time', 'Description', 'Categories'].map(csvCell).join(',')];
+  u.data.forEach((r) => {
+    const g = byId.get(r.id) || {};
+    const d = GT.parse(r.deadline_date);
+    const remind = d3.utcDay.offset(d, -14);
+    const st = sm.get(r.id) || {};
+    const desc = [
+      'Deadline: ' + (g.next_deadline || ''),
+      r.date_status === 'confirmed' ? 'Date confirmed on the funder site.' : 'ESTIMATED date from last year; check the funder site.',
+      'Amount: ' + (g.amount || ''),
+      'How to apply: ' + (g.how_to_apply || ''),
+      'Eligibility: ' + (g.eligibility || ''),
+      'Status: ' + (st.status || 'Not started') + (st.owner ? ', owner ' + st.owner : '') + (st.next_step ? ', next step: ' + st.next_step : ''),
+      GT.safeUrl(g.link) ? 'Link: ' + g.link : '',
+    ].filter(Boolean).join('\n');
+    lines.push([
+      'Grant deadline: ' + r.opportunity + (r.date_status === 'confirmed' ? '' : ' (estimated)'),
+      us(d), us(d), 'True', 'True', us(remind > new Date(GT.todayUTC()) ? remind : d), '9:00 AM', desc, 'Grants',
+    ].map(csvCell).join(','));
+  });
+  let ok = true;
+  try {
+    const downloads = await claude.use('downloads');
+    if (!downloads) throw new Error('unavailable');
+    await downloads.save({ filename: 'case-lab-grant-deadlines-outlook.csv', data: '﻿' + lines.join('\r\n') });
+  } catch (e) { ok = e && e.code === 'declined'; }
+  msg.forEach((m) => { m.hidden = ok; });
+}));
+</script>
+
+<script>
+const kpi = (name, field, fmt) => dash.draw(name, (el) => {
+  const s = dash.data('summary');
+  if (s.status !== 'loading') el.classList.remove('dash-skeleton');
+  el.textContent = s.status === 'ok' && s.data && s.data[0] ? fmt(s.data[0][field]) : '—';
+});
+const n0 = d3.format(',');
+kpi('k-total', 'opportunities', n0);
+kpi('k-fit', 'strong_or_good', n0);
+kpi('k-90', 'due_90_days', n0);
+kpi('k-prog', 'in_progress', n0);
+kpi('k-pipe', 'in_progress_usd', GT.money);
+kpi('k-won', 'awarded', n0);
+kpi('k-wonusd', 'awarded_usd', GT.money);
+
+const nextField = (name, f) => dash.draw(name, (el) => {
+  const u = dash.data('upcoming');
+  if (u.status !== 'loading') el.classList.remove('dash-skeleton');
+  const r = u.status === 'ok' && u.data && u.data[0];
+  el.textContent = r ? f(r) : '—';
+});
+nextField('next-name', (r) => r.opportunity);
+nextField('next-date', (r) => GT.fmt(GT.parse(r.deadline_date)));
+nextField('next-days', (r) => r.days_left === 0 ? 'today' : r.days_left === 1 ? 'tomorrow' : `in ${r.days_left} days`);
+
+dash.draw('count', (el) => {
+  const o = dash.data('opportunities');
+  if (o.status !== 'ok') { el.textContent = ''; return; }
+  const sm = GT.statusMap(); const f = GT.filters();
+  const live = o.data.filter((r) => !GT.expired(r));
+  const n = live.filter((r) => GT.passes(r, sm.get(r.id), f)).length;
+  el.textContent = n === live.length ? `${n} shown` : `${n} of ${live.length} shown`;
+});
+
+dash.draw('catsel', (sel) => {
+  const o = dash.data('opportunities');
+  const cats = o.status === 'ok' ? [...new Set(o.data.map((r) => r.category))] : [];
+  sel.replaceChildren(new Option('All categories', ''), ...cats.map((c) => new Option(c, c)));
+  sel.value = GT.filters().cat;
+  sel.onchange = () => dash.setParams({ cat: sel.value || null });
+});
+
+dash.draw('upcoming', (ul) => {
+  const u = dash.data('upcoming');
+  if (u.status !== 'ok') {
+    const li = document.createElement('li');
+    li.textContent = u.status === 'error' ? 'Deadlines could not load.' : '—';
+    ul.replaceChildren(li); return;
+  }
+  ul.replaceChildren(...u.data.slice(0, 8).map((r) => {
+    const li = document.createElement('li');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.opportunity;
+    const dl = document.createElement('span'); dl.className = 'dl' + (r.days_left <= 30 ? ' soon' : r.days_left <= 90 ? ' mid' : '');
+    const days = document.createElement('span');
+    days.setAttribute('data-source', 'upcoming'); days.setAttribute('data-where', 'id=' + encodeURIComponent(r.id)); days.setAttribute('data-field', 'days_left');
+    days.textContent = String(r.days_left);
+    dl.append(GT.fmtShort(GT.parse(r.deadline_date)) + ' · ', days, r.days_left === 1 ? ' day' : ' days');
+    const sub = document.createElement('span'); sub.className = 'sub';
+    sub.textContent = `${r.category_short} · ${r.fit_level} fit · ${r.date_status === 'confirmed' ? 'confirmed date' : 'estimated date'} · ${r.status}`;
+    li.append(nm, dl, sub);
+    return li;
+  }));
+});
+
+dash.draw('print90', (tb) => {
+  const u = dash.data('upcoming');
+  if (u.status !== 'ok') { tb.replaceChildren(); return; }
+  const sm = GT.statusMap();
+  const rows = u.data.filter((r) => r.days_left <= 90);
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.id));
+    const st = sm.get(r.id) || {};
+    [r.opportunity, GT.fmt(GT.parse(r.deadline_date)) + (r.date_status === 'confirmed' ? '' : ' (est.)'), String(r.days_left), r.amount, r.status, st.owner || '', st.next_step || ''].forEach((v, i) => {
+      const td = document.createElement('td'); td.textContent = v; if (i === 2) td.className = 'num'; tr.append(td);
+    });
+    return tr;
+  }));
+});
+
+dash.draw('timeline', (box) => {
+  const u = dash.data('upcoming');
+  box.replaceChildren();
+  if (u.status !== 'ok') { box.textContent = u.status === 'error' ? 'The timeline could not load.' : '—'; return; }
+  const sm = GT.statusMap(); const f = GT.filters();
+  const opps = dash.data('opportunities');
+  const byId = new Map((opps.data || []).map((r) => [r.id, r]));
+  const today = GT.todayUTC();
+  const end = d3.utcMonth.offset(new Date(today), 13);
+  const rows = u.data.filter((r) => byId.has(r.id) && GT.passes(byId.get(r.id), sm.get(r.id), f) && Date.parse(r.deadline_date + 'T00:00:00Z') <= +end);
+  const lanes = [...new Set(rows.map((r) => r.category_short))];
+  const order = ['NIH & NSF', 'Defense & other federal', 'Foundations', 'Disease charities', 'Corporate', 'MIT internal', 'Prizes', 'Trainee fellowships'];
+  lanes.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'No dated deadlines match these filters.'; box.append(p); return; }
+  const W = Math.max(280, box.clientWidth), m = { l: 8, r: 18, t: 8, b: 26 }, laneH = 40;
+  const H = m.t + lanes.length * laneH + m.b;
+  const x = d3.scaleUtc([new Date(today), end], [m.l, W - m.r]);
+  const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', `Timeline of ${rows.length} grant deadlines over the next 13 months, grouped by category`);
+  const ticks = W < 480 ? d3.utcMonth.every(3) : W < 760 ? d3.utcMonth.every(2) : d3.utcMonth.every(1);
+  const ax = svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(ticks).tickFormat(d3.utcFormat('%b %y')).tickSize(-(H - m.b - m.t)));
+  ax.selectAll('.tick line').attr('stroke-dasharray', '2,3');
+  ax.selectAll('text').each(function () { const t = this; const b = t.getComputedTextLength ? t.getComputedTextLength() : 0; const tx = +t.parentNode.getAttribute('transform').match(/translate\(([-\d.]+)/)[1]; if (tx + b / 2 > W) t.setAttribute('text-anchor', 'end'); if (tx - b / 2 < 0) t.setAttribute('text-anchor', 'start'); });
+  lanes.forEach((ln, i) => {
+    const y0 = m.t + i * laneH;
+    svg.append('text').attr('x', m.l).attr('y', y0 + 11).text(ln);
+    if (i > 0) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y0).attr('y2', y0).style('stroke', 'var(--cds-chart-grid)');
+  });
+  const laneY = (r) => m.t + lanes.indexOf(r.category_short) * laneH + 27;
+  const seen = new Map();
+  rows.forEach((r) => { const k = r.category_short + '|' + Math.round(x(GT.parse(r.deadline_date)) / 9); const n = seen.get(k) || 0; seen.set(k, n + 1); r._dy = n % 2 ? -7 : (n ? 7 : 0); });
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; box.append(tip);
+  svg.append('line').attr('x1', x(new Date(today))).attr('x2', x(new Date(today))).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)');
+  svg.append('g').selectAll('circle').data(rows).join('circle')
+    .attr('cx', (r) => x(GT.parse(r.deadline_date))).attr('cy', (r) => laneY(r) + r._dy).attr('r', 6)
+    .style('fill', (r) => r.date_status === 'confirmed' ? GT.fitColor(r.fit_level) : 'var(--color-bg)')
+    .style('stroke', (r) => GT.fitColor(r.fit_level)).style('stroke-width', 2).style('cursor', 'pointer')
+    .on('pointerenter pointermove', (ev, r) => {
+      const st = sm.get(r.id);
+      const b = document.createElement('b'); b.textContent = r.opportunity;
+      const s = document.createElement('span');
+      s.textContent = `${GT.fmt(GT.parse(r.deadline_date))} (${r.date_status === 'confirmed' ? 'confirmed' : 'estimated'}), in ${r.days_left} days · ${r.amount} · ${r.fit_level} fit · ${(st && st.status) || 'Not started'}`;
+      tip.replaceChildren(b, s); tip.hidden = false;
+      const [px, py] = d3.pointer(ev, box);
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(px + 12, box.clientWidth - tw)) + 'px';
+      tip.style.top = (py + 14) + 'px';
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+});
+
+dash.draw('opps', (tb) => {
+  const o = dash.data('opportunities');
+  const ae = document.activeElement;
+  if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return; // keep text being typed
+  const NC = 13;
+  if (o.status !== 'ok') {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = NC;
+    td.textContent = o.status === 'error' ? 'The opportunity list could not load.' : '—';
+    tr.append(td); tb.replaceChildren(tr); return;
+  }
+  const sm = GT.statusMap(); const dm = GT.daysMap(); const f = GT.filters();
+  let rows = o.data.filter((r) => !GT.expired(r) && GT.passes(r, sm.get(r.id), f));
+  const out = [];
+  const td = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text || ''; return c; };
+  const input = (r, field, ph, cls) => {
+    const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'field' + (cls ? ' ' + cls : ''); inp.placeholder = ph;
+    inp.setAttribute('aria-label', ph + ' for ' + r.opportunity);
+    inp.value = (sm.get(r.id) || {})[field] || '';
+    inp.onchange = () => GT.saveField(r.id, field, inp.value);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+    return inp;
+  };
+  const block = (title, text) => {
+    const d = document.createElement('div');
+    const h = document.createElement('h4'); h.textContent = title;
+    const p = document.createElement('p'); p.textContent = text || '—';
+    d.append(h, p); return d;
+  };
+  const detailRow = (r) => {
+    const tr = document.createElement('tr'); tr.className = 'detail';
+    const c = document.createElement('td'); c.colSpan = NC;
+    const g = document.createElement('div'); g.className = 'dgrid';
+    g.append(block('What the application involves', r.how_to_apply), block('Eligibility and good to know', r.eligibility));
+    g.append(block('Length and estimated total', `${r.length || '—'} · ${r.total_usd ? GT.money(Number(r.total_usd)) + ' (estimate)' : 'no amount stated'}`));
+    const src = document.createElement('div');
+    const h = document.createElement('h4'); h.textContent = 'Source and check';
+    const p = document.createElement('p');
+    const url = GT.safeUrl(r.link);
+    if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Funder page'; p.append(a, ' · '); }
+    p.append(`${r.verification || 'Not checked'} · ${r.confidence ? r.confidence + '% confidence' : ''}`);
+    src.append(h, p);
+    const note = document.createElement('div');
+    const nh = document.createElement('h4'); nh.textContent = 'Notes';
+    note.append(nh, input(r, 'note', 'Add a note', 'wide'));
+    const aw = document.createElement('div');
+    const ah = document.createElement('h4'); ah.textContent = 'Amount awarded (if funded)';
+    aw.append(ah, input(r, 'awarded_usd', 'e.g. 450000'));
+    g.append(src, note, aw);
+    c.append(g); tr.append(c); return tr;
+  };
+  const dataRow = (r) => {
+    const isOpen = GT.open.has(r.id);
+    const tr = document.createElement('tr'); tr.className = 'row' + (isOpen ? ' open' : ''); tr.setAttribute('data-key', encodeURIComponent(r.id));
+    tr.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    tr.onclick = (e) => {
+      if (e.target.closest('a, input, select, button')) return;
+      if (GT.open.has(r.id)) GT.open.delete(r.id); else GT.open.add(r.id);
+      dash.draw('opps');
+    };
+    const nm = td('', 'nm');
+    const caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = isOpen ? '▾' : '▸';
+    nm.append(caret);
+    const url = GT.safeUrl(r.link);
+    if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.opportunity; nm.append(a); }
+    else nm.append(r.opportunity);
+    if (r.new_in_sweep) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'new'; nm.append(t); }
+    const dleft = dm.get(r.id);
+    const dcell = td(dleft == null ? '' : String(dleft), 'num' + (dleft == null ? '' : dleft <= 30 ? ' soon' : dleft <= 90 ? ' mid' : ''));
+    const fit = td('', 'wide');
+    const chip = document.createElement('span'); chip.className = 'chip';
+    const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = GT.fitColor(r.fit_level);
+    chip.append(sw, r.fit_level);
+    fit.append(chip, document.createElement('br'), r.fit);
+    const st = sm.get(r.id) || {};
+    const sc = td('');
+    const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Status for ' + r.opportunity);
+    GT.STATUSES.forEach((s) => sel.append(new Option(s, s)));
+    sel.value = st.status || 'Not started';
+    sel.onchange = () => GT.saveField(r.id, 'status', sel.value);
+    sc.append(sel);
+    const oc = td(''); oc.append(input(r, 'owner', 'Owner'));
+    const nc = td(''); nc.append(input(r, 'next_step', 'Next step', 'wide'));
+    tr.append(td(r.category_short), nm, td(String(GT.score(r)), 'num'), dcell, td(r.next_deadline, 'wide'), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc);
+    out.push(tr);
+    if (isOpen) out.push(detailRow(r));
+  };
+  const catOrder = [...new Set(o.data.map((r) => r.category))];
+  if (f.sort !== 'cat') {
+    const key = f.sort === 'date' ? 'deadline' : f.sort === 'conf' ? 'confidence' : f.sort;
+    const desc = f.sort === 'conf' ? true : f.sort === 'date' ? false : f.dir === 'desc';
+    const EFF = ['Low', 'Medium', 'High', 'Varies'];
+    const val = (r) => {
+      if (key === 'score') return GT.score(r);
+      if (key === 'category') return catOrder.indexOf(r.category);
+      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();
+      if (key === 'deadline') return r.deadline_date || null;
+      if (key === 'value') return r.total_usd ? Number(r.total_usd) : null;
+      if (key === 'effort') return EFF.indexOf(r.effort_level);
+      if (key === 'fit') return GT.FITS.indexOf(r.fit_level);
+      if (key === 'confidence') return r.confidence === '' || r.confidence == null ? null : Number(r.confidence);
+      if (key === 'status') return GT.STATUSES.indexOf((sm.get(r.id) || {}).status || 'Not started');
+      if (key === 'owner') return ((sm.get(r.id) || {}).owner || '').toLowerCase() || null;
+      return null;
+    };
+    rows = rows.slice().sort((a, b) => {
+      const x = val(a), y = val(b);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      const c = x < y ? -1 : x > y ? 1 : 0;
+      return desc ? -c : c;
+    });
+  }
+  if (!f.group) {
+    rows.forEach(dataRow);
+  } else {
+    const groups = d3.group(rows, (r) => r.category);
+    const keys = [...groups.keys()].sort((a, b) => f.sort === 'category' && f.dir === 'desc' ? catOrder.indexOf(b) - catOrder.indexOf(a) : catOrder.indexOf(a) - catOrder.indexOf(b));
+    new Map(keys.map((k) => [k, groups.get(k)])).forEach((list, cat) => {
+      const g = document.createElement('tr'); g.className = 'grp';
+      const c = document.createElement('td'); c.colSpan = NC; c.textContent = `${cat} (${list.length})`; g.append(c); out.push(g);
+      list.forEach(dataRow);
+    });
+  }
+  if (!out.length) { const tr = document.createElement('tr'); const c = td('No opportunities match these filters.'); c.colSpan = NC; tr.append(c); out.push(tr); }
+  tb.replaceChildren(...out);
+});
+
+dash.draw('current', (tb) => {
+  const ae = document.activeElement;
+  if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return; // keep text being typed
+  const c = dash.data('current_funding');
+  if (c.status !== 'ok') {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8;
+    td.textContent = c.status === 'error' ? 'Current funding could not load.' : '—';
+    tr.append(td); tb.replaceChildren(tr); return;
+  }
+  const e = dash.data('current_edits');
+  const em = new Map();
+  if (e.status === 'ok' && Array.isArray(e.data)) e.data.forEach((r) => em.set(String(r.id), r));
+  const ids = new Set(c.data.map((r) => String(r.id)));
+  const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
+    .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
+    .filter((r) => !r.removed);
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.id));
+    GT.CUR_FIELDS.forEach((k) => {
+      const td = document.createElement('td');
+      const inp = document.createElement('input'); inp.type = 'text';
+      inp.className = 'field' + (k === 'award' || k === 'notes' || k === 'amount' ? ' wide' : '');
+      inp.value = r[k] || ''; inp.setAttribute('aria-label', k + ' for ' + (r.award || 'new row'));
+      inp.onchange = () => GT.saveCurrent(r, { [k]: inp.value });
+      inp.onkeydown = (ev) => { if (ev.key === 'Enter') inp.blur(); };
+      td.append(inp); tr.append(td);
+    });
+    const td = document.createElement('td');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '×';
+    b.setAttribute('aria-label', 'Remove ' + (r.award || 'this row'));
+    b.onclick = () => GT.saveCurrent(r, { removed: true });
+    td.append(b); tr.append(td);
+    return tr;
+  }));
+});
+document.querySelectorAll('#cur-add').forEach((btn) => btn.addEventListener('click', () => {
+  GT.saveCurrent({ id: 'n' + Date.now().toString(36) }, { status: 'Active' });
+}));
+
+const pastTable = (name, keep, empty) => dash.draw(name, (tb) => {
+  const ae = document.activeElement;
+  if (ae && tb.contains(ae) && ae.tagName === 'INPUT') return;
+  const o = dash.data('opportunities');
+  const one = (text) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 9; td.className = 'muted'; td.textContent = text; tr.append(td); return tr; };
+  if (o.status !== 'ok') { tb.replaceChildren(one(o.status === 'error' ? 'The opportunity list could not load.' : '—')); return; }
+  const sm = GT.statusMap(); const today = GT.todayUTC();
+  const rows = o.data.filter((r) => GT.expired(r) && keep((sm.get(r.id) || {}).status || 'Not started'))
+    .sort((a, b) => (GT.APPLIED.indexOf((sm.get(a.id) || {}).status) - GT.APPLIED.indexOf((sm.get(b.id) || {}).status)) || b.deadline_date.localeCompare(a.deadline_date));
+  if (!rows.length) { tb.replaceChildren(one(empty)); return; }
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.id));
+    const cell = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; if (v != null) td.append(v); tr.append(td); return td; };
+    cell(r.category_short);
+    const nm = cell(null, 'nm'); const url = GT.safeUrl(r.link);
+    if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.opportunity; nm.append(a); } else nm.append(r.opportunity);
+    cell(GT.fmt(GT.parse(r.deadline_date)) + (r.date_status === 'confirmed' ? '' : ' (est.)'));
+    cell(String(Math.round((today - Date.parse(r.deadline_date + 'T00:00:00Z')) / 864e5)), 'num');
+    cell(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num');
+    const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Status for ' + r.opportunity);
+    GT.STATUSES.forEach((s) => sel.append(new Option(s, s)));
+    sel.value = (sm.get(r.id) || {}).status || 'Not started';
+    sel.onchange = () => GT.saveField(r.id, 'status', sel.value);
+    cell(sel);
+    cell(GT.field(r, 'owner', 'Owner'));
+    cell(GT.field(r, 'next_step', 'Next step', 'wide'));
+    cell(GT.field(r, 'awarded_usd', '$ awarded'), 'num');
+    return tr;
+  }));
+});
+pastTable('inprog', (s) => GT.APPLIED.includes(s), 'Nothing here yet. A grant marked Submitted, Awarded or Rejected moves here once its deadline passes.');
+pastTable('expired', (s) => !GT.APPLIED.includes(s), 'No deadlines have passed yet. The first to move here will be the two due Dec 9 (Blavatnik and the AHA Innovative Project Award).');
+</script>
+
+<p class="site-foot">Private page for the Case Lab. Grant list updated weekly; statuses and notes save for everyone who signs in.</p>
+</body>
+</html>
