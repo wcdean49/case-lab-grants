@@ -11,7 +11,7 @@
   --font-anthropic-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-anthropic-serif: Georgia, "Times New Roman", serif;
   --color-bg: #fbfaf7; --color-panel: #f2efe8; --color-fg: #1f1e1b; --color-fg-muted: #6b675f;
-  --color-border-line: #dcd7cc; --color-bad: #b3261e; --color-warn: #9a6200; --color-ok: #2f6f4f;
+  --color-border-line: #dcd7cc; --color-stripe: #f1ede4; --color-bad: #b3261e; --color-warn: #9a6200; --color-ok: #2f6f4f;
   --cds-text-secondary: #6b675f; --cds-border: #dcd7cc; --cds-surface-popover: #ffffff;
   --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
   --cds-chart-grid: #e7e2d8; --cds-chart-axis: #b9b3a6; --cds-chart-muted: #b9b3a6; --cds-chart-reference: #b3261e;
@@ -23,13 +23,13 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: #1b1a18; --color-panel: #262421; --color-fg: #ece8e1; --color-fg-muted: #a39e94;
-    --color-border-line: #3a3733; --color-bad: #f08a80; --color-warn: #e3b45c; --color-ok: #7fc49d;
+    --color-border-line: #3a3733; --color-stripe: #23211e; --color-bad: #f08a80; --color-warn: #e3b45c; --color-ok: #7fc49d;
     --cds-text-secondary: #a39e94; --cds-border: #3a3733; --cds-surface-popover: #2c2a26;
     --cds-chart-grid: #34312d; --cds-chart-axis: #5a564f; --cds-chart-muted: #6b675f;
   }
 }
 html { background: var(--color-bg); color: var(--color-fg); }
-body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; max-width: 1500px; margin-inline: auto; }
+body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; }
 .dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); }
 .dash-skeleton { color: transparent !important; background: var(--color-panel); border-radius: 4px; }
 .site-foot { margin-top: 40px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
@@ -144,7 +144,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
   };
   const downloads = {
     async save({ filename, data }) {
-      const blob = new Blob([data], { type: 'text/csv;charset=utf-8' });
+      const blob = new Blob([data], { type: /\.ics$/.test(filename) ? 'text/calendar;charset=utf-8' : 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = filename;
       document.body.append(a); a.click(); a.remove();
@@ -223,6 +223,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
 .gt th.sortable[aria-sort="descending"]::after { content: " \2193"; opacity: 1; }
 .gt th.sortable[aria-sort]:not([aria-sort="none"]) { color: var(--color-fg); }
 .gt tr.row { cursor: pointer; }
+.gt tr.row.alt td, .gt #cur-table tbody tr:nth-child(even) td, .gt #inprog-table tbody tr:nth-child(even) td, .gt #expired-table tbody tr:nth-child(even) td, .gt #print90 tbody tr:nth-child(even) td { background: var(--color-stripe); }
 .gt tr.row:hover td { background: var(--color-panel); }
 .gt tr.row.open td { background: var(--color-panel); border-bottom-color: transparent; }
 .gt .caret { display: inline-block; width: 1em; color: var(--color-fg-muted); }
@@ -254,8 +255,8 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
     <h1>Case Lab fellowships tracker</h1>
     <p class="lede">Fellowships and awards that Case Lab postdocs, grad students, technicians and undergrads could apply for. Each row says who it is for and whether non-US citizens can apply; most need a letter from Lindsay, so tell her early. Next deadline: <b data-draw="next-name" data-source="upcoming" data-row="0" data-field="opportunity" class="dash-skeleton">—</b> on <b data-draw="next-date" data-source="upcoming" data-row="0" data-field="deadline_date" class="dash-skeleton">—</b>, <span data-draw="next-days" class="dash-skeleton">—</span>.</p>
     <div class="actions no-print">
-      <button type="button" class="btn" id="dl-outlook">Download deadlines for Outlook (CSV)</button>
-      <a class="btn" href="/fellowship-deadlines.ics" download>Calendar file (.ics)</a>
+      <button type="button" class="btn" id="dl-ics">Add deadlines to Outlook (.ics calendar)</button>
+      <button type="button" class="btn" id="dl-outlook">Download deadlines as CSV</button>
       <span class="muted">For a printable 90-day summary, use your browser's Print command (Ctrl+P, or Cmd+P on a Mac).</span>
       <span class="muted" id="dl-msg" hidden>The download didn't go through. Try again.</span>
     </div>
@@ -350,7 +351,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
         <option value="conf">Highest confidence first</option>
         <option value="col" hidden>Sorted by a column</option>
       </select>
-      <label class="muted grp-toggle"><input type="checkbox" id="f-group" checked> Keep category groups</label>
+      <label class="muted grp-toggle"><input type="checkbox" id="f-group"> Keep category groups</label>
       <input type="search" id="f-q" placeholder="Search" aria-label="Search opportunities">
       <span class="muted" data-draw="count"></span>
     </div>
@@ -453,7 +454,7 @@ body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--
       <li>Effort: Low is a letter of intent or short form. Medium is a proposal of a few pages with letters. High is a full NIH-style application.</li>
       <li>Confidence: my estimate, as a percentage, that the row is current and correct. 85% or more means checked on the funder's own page. Lower means a date is estimated or a detail (often the stipend) wasn't on the official page.</li>
       <li>Score (0 to 100): estimated total amount (35 points, on a log scale from $10K to $2M), fit (35), confidence (20) and effort (10: Low 10, Medium 5, High 0). Click the header to rank by it.</li>
-      <li>Dates: estimated dates come from last year's cycle and change when the funder posts the new call. The Outlook file and the .ics calendar file include reminders 2 weeks and 3 days before each deadline.</li>
+      <li>Dates: estimated dates come from last year's cycle and change when the funder posts the new call. The calendar (.ics) download includes confirmed and estimated deadlines with reminders 2 weeks and 3 days before. Download it again after updates; Outlook replaces the old entries instead of duplicating them.</li>
     </ul>
   </details>
 </div>
@@ -491,7 +492,7 @@ window.GT = {
   },
   filters() {
     const p = dash.params() || {};
-    return { cit: p.cit || '', cat: p.cat || '', fit: p.fit || '', effort: p.effort || '', status: p.status || '', group: !p.nogroup, sort: p.sort || 'cat', dir: p.dir || 'asc', q: (p.q || '').toLowerCase() };
+    return { cit: p.cit || '', cat: p.cat || '', fit: p.fit || '', effort: p.effort || '', status: p.status || '', group: !p.sort || p.sort === 'cat' || p.group === '1', sort: p.sort || 'cat', dir: p.dir || 'asc', q: (p.q || '').toLowerCase() };
   },
   passes(r, st, f) {
     if (f.cat && r.category !== f.cat) return false;
@@ -609,7 +610,7 @@ bind('#f-status', 'status', 'change');
 bind('#f-sort', 'sort', 'change');
 bind('#f-q', 'q', 'input');
 document.querySelectorAll('#f-sort').forEach((el) => el.addEventListener('change', () => dash.setParams({ dir: el.value === 'score' ? 'desc' : null })));
-document.querySelectorAll('#f-group').forEach((el) => el.addEventListener('change', () => dash.setParams({ nogroup: el.checked ? null : '1' })));
+document.querySelectorAll('#f-group').forEach((el) => el.addEventListener('change', () => dash.setParams({ group: el.checked ? '1' : null })));
 
 document.querySelectorAll('#opp-table th[data-sort]').forEach((th) => {
   th.tabIndex = 0;
@@ -627,9 +628,52 @@ dash.onData(() => {
   document.querySelectorAll('#opp-table th[data-sort]').forEach((th) => {
     th.setAttribute('aria-sort', th.getAttribute('data-sort') === eff[0] ? (eff[1] === 'desc' ? 'descending' : 'ascending') : 'none');
   });
-  document.querySelectorAll('#f-group').forEach((el) => { el.checked = f.group; });
+  document.querySelectorAll('#f-group').forEach((el) => { el.checked = f.group; el.disabled = f.sort === 'cat'; });
   document.querySelectorAll('#f-sort').forEach((el) => { el.value = ['cat', 'date', 'conf', 'score'].includes(f.sort) ? f.sort : 'col'; });
 });
+
+// Calendar file (.ics): opens in Outlook, Apple Calendar and Google Calendar,
+// built from the current list each time, with reminders 14 and 3 days before.
+const icsText = (v) => String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const icsFold = (line) => { const out = []; let s = line; while (s.length > 60) { out.push(s.slice(0, 60)); s = ' ' + s.slice(60); } out.push(s); return out.join('\r\n'); };
+document.querySelectorAll('#dl-ics').forEach((btn) => btn.addEventListener('click', async () => {
+  const msg = document.querySelectorAll('#dl-msg');
+  const u = dash.data('upcoming'); const o = dash.data('opportunities');
+  if (u.status !== 'ok' || o.status !== 'ok') return;
+  const byId = new Map(o.data.map((r) => [r.id, r]));
+  const sm = GT.statusMap();
+  const ymd = d3.utcFormat('%Y%m%d');
+  const stamp = d3.utcFormat('%Y%m%dT%H%M%SZ')(new Date());
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Case Lab//Fellowships tracker//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Case Lab fellowship deadlines'];
+  u.data.forEach((r) => {
+    const g = byId.get(r.id) || {}; const st = sm.get(r.id) || {};
+    const d = GT.parse(r.deadline_date);
+    const est = r.date_status !== 'confirmed';
+    const desc = [
+      'Deadline: ' + (g.next_deadline || ''),
+      est ? 'ESTIMATED date from last year; check the funder site.' : 'Date confirmed on the funder site.',
+      "Who it's for: " + (g.who || '') + ' · Citizenship: ' + (g.citizenship || ''), 'Amount: ' + (g.amount || ''), 'Fit: ' + (g.fit || ''), 'How to apply: ' + (g.how_to_apply || ''),
+      'Status: ' + (st.status || 'Not started') + (st.owner ? ', owner ' + st.owner : '') + (st.next_step ? ', next step: ' + st.next_step : ''),
+      GT.safeUrl(g.link) ? 'Link: ' + g.link : '', 'Tracker: https://fellowships.williamdeanbtc.com',
+    ].filter(Boolean).join('\n');
+    const ev = ['BEGIN:VEVENT', 'UID:' + r.id + '@fellowships.williamdeanbtc.com', 'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + ymd(d), 'DTEND;VALUE=DATE:' + ymd(d3.utcDay.offset(d, 1)),
+      'SUMMARY:' + icsText('Fellowship deadline: ' + r.opportunity + (est ? ' (estimated)' : '')),
+      'DESCRIPTION:' + icsText(desc), 'CATEGORIES:Fellowships', 'TRANSP:TRANSPARENT'];
+    if (GT.safeUrl(g.link)) ev.push('URL:' + g.link);
+    [14, 3].forEach((n) => { if (r.days_left > n) ev.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(r.opportunity + ' due in ' + n + ' days'), 'TRIGGER:-P' + n + 'D', 'END:VALARM'); });
+    ev.push('END:VEVENT');
+    L.push(...ev);
+  });
+  L.push('END:VCALENDAR');
+  let ok = true;
+  try {
+    const downloads = await claude.use('downloads');
+    if (!downloads) throw new Error('unavailable');
+    await downloads.save({ filename: 'case-lab-fellowship-deadlines.ics', data: L.map(icsFold).join('\r\n') + '\r\n' });
+  } catch (e) { ok = e && e.code === 'declined'; }
+  msg.forEach((m) => { m.hidden = ok; });
+}));
 
 // Outlook import file: CSV in Outlook's calendar import format.
 const csvCell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
@@ -851,9 +895,10 @@ dash.draw('opps', (tb) => {
     g.append(src, note, aw);
     c.append(g); tr.append(c); return tr;
   };
+  let stripe = 0;
   const dataRow = (r) => {
     const isOpen = GT.open.has(r.id);
-    const tr = document.createElement('tr'); tr.className = 'row' + (isOpen ? ' open' : ''); tr.setAttribute('data-key', encodeURIComponent(r.id));
+    const tr = document.createElement('tr'); tr.className = 'row' + (isOpen ? ' open' : '') + (stripe++ % 2 ? ' alt' : ''); tr.setAttribute('data-key', encodeURIComponent(r.id));
     tr.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     tr.onclick = (e) => {
       if (e.target.closest('a, input, select, button')) return;
@@ -921,7 +966,7 @@ dash.draw('opps', (tb) => {
     const groups = d3.group(rows, (r) => r.category);
     const keys = [...groups.keys()].sort((a, b) => f.sort === 'category' && f.dir === 'desc' ? catOrder.indexOf(b) - catOrder.indexOf(a) : catOrder.indexOf(a) - catOrder.indexOf(b));
     new Map(keys.map((k) => [k, groups.get(k)])).forEach((list, cat) => {
-      const g = document.createElement('tr'); g.className = 'grp';
+      const g = document.createElement('tr'); g.className = 'grp'; stripe = 0;
       const c = document.createElement('td'); c.colSpan = NC; c.textContent = `${cat} (${list.length})`; g.append(c); out.push(g);
       list.forEach(dataRow);
     });

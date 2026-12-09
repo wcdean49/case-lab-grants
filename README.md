@@ -15,7 +15,6 @@ Each site has its own Cloudflare Access list, its own pages and its own saved ed
 | `public/fellowships/index.html` | The fellowships page (built by `scripts/build.py`; don't edit by hand) |
 | `public/fellowships/data/opportunities.csv` | The fellowship list |
 | `public/fellowships/data/current_funding.csv` | Fellowships lab members hold now (starting rows) |
-| `public/fellowships/fellowship-deadlines.ics` | Calendar file of upcoming fellowship deadlines (built from the CSV) |
 | `public/data/opportunities.csv` | The grant list. The weekly update replaces this file |
 | `public/data/current_funding.csv` | Her current and past awards (starting rows) |
 | `src/worker.js` | Picks the site by hostname and saves shared edits (status, owner, next step, notes, amount awarded, current-funding cells) in Cloudflare KV |
@@ -48,7 +47,7 @@ Every push to `main` redeploys the site.
 2. Merge this change into `main`. The next deploy adds the custom domain `fellowships.williamdeanbtc.com` from `wrangler.jsonc`. If the deploy log says it couldn't add the domain, add it in the Worker under **Settings → Domains & Routes → Add → Custom domain**.
 
 ## Updating the fellowship list
-Edit `public/fellowships/data/opportunities.csv` (same columns), run `python3 scripts/build.py` to rebuild the calendar file, and push.
+Edit `public/fellowships/data/opportunities.csv` (same columns) and push. `python3 scripts/make_ics.py <csv> <out.ics>` writes a standalone calendar file if you want one outside the site.
 
 ## Updating the grant list
 Replace `public/data/opportunities.csv` (same columns) and push. To change the page itself, edit the files in `scripts/`, run `python3 scripts/build.py`, and push.

@@ -1,7 +1,6 @@
 """Builds both pages:
   public/index.html              grants tracker (grants.williamdeanbtc.com)
   public/fellowships/index.html  fellowships tracker (fellowships.williamdeanbtc.com)
-and the fellowships calendar file public/fellowships/fellowship-deadlines.ics.
 Run: python3 scripts/build.py"""
 import subprocess, sys
 from pathlib import Path
@@ -51,6 +50,3 @@ page('tracker-body.html', 'Case Lab grant tracker',
 page('fellowships-body.html', 'Case Lab fellowships tracker',
      'Private page for the Case Lab. Fellowship list updated as funders post new calls; statuses and notes save for everyone who signs in.',
      'public/fellowships/index.html')
-subprocess.run([sys.executable, str(root / 'scripts/make_ics.py'),
-                str(root / 'public/fellowships/data/opportunities.csv'),
-                str(root / 'public/fellowships/fellowship-deadlines.ics')], check=True)

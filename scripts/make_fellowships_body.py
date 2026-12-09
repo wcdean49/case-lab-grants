@@ -73,13 +73,18 @@ s, n = re.subn(r"const order = \[[^\]]*\];", "const order = ['Postdoc', 'Transit
 assert n == 1
 rep("aria-label', `Timeline of ${rows.length} grant deadlines", "aria-label', `Timeline of ${rows.length} fellowship deadlines")
 # Outlook export
-rep("'Grant deadline: ' + r.opportunity", "'Fellowship deadline: ' + r.opportunity")
+rep("'Grant deadline: ' + r.opportunity", "'Fellowship deadline: ' + r.opportunity", count=2)  # Outlook CSV and .ics
 rep("'9:00 AM', desc, 'Grants',", "'9:00 AM', desc, 'Fellowships',")
 rep("case-lab-grant-deadlines-outlook.csv", "case-lab-fellowship-deadlines-outlook.csv")
 rep("      'Amount: ' + (g.amount || ''),\n", "      'Who: ' + (g.who || '') + ' · Citizenship: ' + (g.citizenship || ''),\n      'Amount: ' + (g.amount || ''),\n")
-rep('''<button type="button" class="btn" id="dl-outlook">Download deadlines for Outlook (CSV)</button>''',
-    '''<button type="button" class="btn" id="dl-outlook">Download deadlines for Outlook (CSV)</button>
-      <a class="btn" href="/fellowship-deadlines.ics" download>Calendar file (.ics)</a>''')
+# Calendar (.ics) download
+rep("'PRODID:-//Case Lab//Grant tracker//EN'", "'PRODID:-//Case Lab//Fellowships tracker//EN'")
+rep("'X-WR-CALNAME:Case Lab grant deadlines'", "'X-WR-CALNAME:Case Lab fellowship deadlines'")
+rep("'CATEGORIES:Grants'", "'CATEGORIES:Fellowships'")
+rep("'UID:' + r.id + '@grants.williamdeanbtc.com'", "'UID:' + r.id + '@fellowships.williamdeanbtc.com'")
+rep("'Tracker: https://grants.williamdeanbtc.com'", "'Tracker: https://fellowships.williamdeanbtc.com'")
+rep("'Amount: ' + (g.amount || ''), 'Fit: '", "\"Who it's for: \" + (g.who || '') + ' · Citizenship: ' + (g.citizenship || ''), 'Amount: ' + (g.amount || ''), 'Fit: '")
+rep("filename: 'case-lab-grant-deadlines.ics'", "filename: 'case-lab-fellowship-deadlines.ics'")
 # How-to-read notes
 s, n = re.subn(r'(<summary>)[^<]*(</summary>\s*<ul>).*?(</ul>)', lambda m: m.group(1) + 'How to read who, citizenship, fit, effort, confidence, score and dates' + m.group(2) + '''
       <li>Who it's for: the career stage the funder asks for. Many postdoc fellowships only take people in their first year or two after the PhD, so apply early.</li>
@@ -88,7 +93,7 @@ s, n = re.subn(r'(<summary>)[^<]*(</summary>\s*<ul>).*?(</ul>)', lambda m: m.gro
       <li>Effort: Low is a letter of intent or short form. Medium is a proposal of a few pages with letters. High is a full NIH-style application.</li>
       <li>Confidence: my estimate, as a percentage, that the row is current and correct. 85% or more means checked on the funder's own page. Lower means a date is estimated or a detail (often the stipend) wasn't on the official page.</li>
       <li>Score (0 to 100): estimated total amount (35 points, on a log scale from $10K to $2M), fit (35), confidence (20) and effort (10: Low 10, Medium 5, High 0). Click the header to rank by it.</li>
-      <li>Dates: estimated dates come from last year's cycle and change when the funder posts the new call. The Outlook file and the .ics calendar file include reminders 2 weeks and 3 days before each deadline.</li>
+      <li>Dates: estimated dates come from last year's cycle and change when the funder posts the new call. The calendar (.ics) download includes confirmed and estimated deadlines with reminders 2 weeks and 3 days before. Download it again after updates; Outlook replaces the old entries instead of duplicating them.</li>
     ''' + m.group(3), s, count=1, flags=re.S)
 assert n == 1
 out = root / 'scripts/fellowships-body.html'
