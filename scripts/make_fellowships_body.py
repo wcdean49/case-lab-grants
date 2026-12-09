@@ -40,6 +40,7 @@ def rep(a, b, count=1):
     assert n == count, (n, a)
     s = s.replace(a, b)
 
+rep('>Amount (est. total)</th>', '>Amount</th>', count=3)
 rep('<h1>Case Lab grant tracker</h1>', '<h1>Case Lab fellowships tracker</h1>')
 rep('Grants Lindsay Case could apply for, beyond what she already holds. Next deadline:',
     'Fellowships and awards that Case Lab postdocs, grad students, technicians and undergrads could apply for. Each row says who it is for and whether non-US citizens can apply; most need a letter from Lindsay, so tell her early. Next deadline:')
