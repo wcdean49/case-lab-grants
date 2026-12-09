@@ -49,6 +49,7 @@
 .gt th.sortable[aria-sort="descending"]::after { content: " \2193"; opacity: 1; }
 .gt th.sortable[aria-sort]:not([aria-sort="none"]) { color: var(--color-fg); }
 .gt tr.row { cursor: pointer; }
+.gt tr.row.alt td, .gt #cur-table tbody tr:nth-child(even) td, .gt #inprog-table tbody tr:nth-child(even) td, .gt #expired-table tbody tr:nth-child(even) td, .gt #print90 tbody tr:nth-child(even) td { background: var(--color-stripe); }
 .gt tr.row:hover td { background: var(--color-panel); }
 .gt tr.row.open td { background: var(--color-panel); border-bottom-color: transparent; }
 .gt .caret { display: inline-block; width: 1em; color: var(--color-fg-muted); }
@@ -663,9 +664,10 @@ dash.draw('opps', (tb) => {
     g.append(src, note, aw);
     c.append(g); tr.append(c); return tr;
   };
+  let stripe = 0;
   const dataRow = (r) => {
     const isOpen = GT.open.has(r.id);
-    const tr = document.createElement('tr'); tr.className = 'row' + (isOpen ? ' open' : ''); tr.setAttribute('data-key', encodeURIComponent(r.id));
+    const tr = document.createElement('tr'); tr.className = 'row' + (isOpen ? ' open' : '') + (stripe++ % 2 ? ' alt' : ''); tr.setAttribute('data-key', encodeURIComponent(r.id));
     tr.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     tr.onclick = (e) => {
       if (e.target.closest('a, input, select, button')) return;
@@ -732,7 +734,7 @@ dash.draw('opps', (tb) => {
     const groups = d3.group(rows, (r) => r.category);
     const keys = [...groups.keys()].sort((a, b) => f.sort === 'category' && f.dir === 'desc' ? catOrder.indexOf(b) - catOrder.indexOf(a) : catOrder.indexOf(a) - catOrder.indexOf(b));
     new Map(keys.map((k) => [k, groups.get(k)])).forEach((list, cat) => {
-      const g = document.createElement('tr'); g.className = 'grp';
+      const g = document.createElement('tr'); g.className = 'grp'; stripe = 0;
       const c = document.createElement('td'); c.colSpan = NC; c.textContent = `${cat} (${list.length})`; g.append(c); out.push(g);
       list.forEach(dataRow);
     });
