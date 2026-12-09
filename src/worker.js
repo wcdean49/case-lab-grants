@@ -316,7 +316,7 @@ async function rosterProfile(env) {
   return all.map((x, i) => Object.fromEntries([['person', 'P' + (i + 1)], ...PROFILE_FIELDS.map((k) => [k, x[k] || ''])]));
 }
 
-async function labNames(env) {
+async function labNames(env, full) {
   const r = await env.ASSETS.fetch(new Request(SITE + '/fellowships/data/roster.csv'));
   const seed = r.ok ? parseCsv(await r.text()) : [];
   const edits = new Map((await listAll(env.STORE, 'fr:')).map((e) => [String(e.id), e]));
@@ -324,7 +324,22 @@ async function labNames(env) {
   return seed.map((x) => ({ ...x, ...(edits.get(String(x.id)) || {}) }))
     .concat([...edits.values()].filter((e) => !ids.has(String(e.id))))
     .filter((x) => !x.removed && String(x.name || '').trim())
-    .map((x) => ({ name: String(x.name).trim(), role: x.role || '' }));
+    .map((x) => (full ? { ...x, name: String(x.name).trim() } : { name: String(x.name).trim(), role: x.role || '' }));
+}
+
+// Fellowships summary for the grants site only (search and the tenure packet):
+// the fellowship list, awarded fellowships and who in the lab holds one.
+// The fellowships site never gets grants data back.
+async function fellowSummary(env) {
+  const r = await env.ASSETS.fetch(new Request(SITE + '/fellowships/data/opportunities.csv'));
+  const csv = r.ok ? parseCsv(await r.text()) : [];
+  const byId = new Map(csv.map((x) => [String(x.id), x]));
+  const rows = csv.map((x) => ({ id: x.id, opportunity: x.opportunity, funder: x.funder, category_short: x.category_short, who: x.who, next_deadline: x.next_deadline, deadline_date: x.deadline_date, amount: x.amount }));
+  const st = await listAll(env.STORE, 'fg:');
+  const apps = st.filter((x) => !x.removed && ['Submitted', 'Awarded', 'Rejected', 'Rejected, will try again'].includes(x.status) && (byId.has(String(x.id)) || /^x/.test(String(x.id))))
+    .map((x) => { const o = byId.get(String(x.id)) || {}; return { id: x.id, name: o.opportunity || x.name || 'Untitled', owner: x.owner || '', status: x.status, submitted_on: x.submitted_on || o.deadline_date || '', decided_on: x.decided_on || '', awarded_usd: x.awarded_usd || '', total_usd: o.total_usd || '' }; });
+  const held = (await labNames(env, true)).filter((x) => String(x.holds || '').trim()).map((x) => ({ name: x.name, role: x.role, holds: x.holds, ends: x.ends || '', f_usd: x.f_usd || '', f_from: x.f_from || '' }));
+  return { rows, apps, held };
 }
 
 export default {
@@ -371,7 +386,8 @@ export default {
       // The grants site gets lab member names (only names and roles) from the
       // fellowships roster, for the Team checkboxes.
       const lab = fellowships ? [] : await labNames(env);
-      return json({ grants, current, roster, log, lab });
+      const fellow = fellowships ? null : await fellowSummary(env);
+      return json({ grants, current, roster, log, lab, fellow });
     }
 
     // Send (or re-send) this week's email now; only signed-in users reach this.

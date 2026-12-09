@@ -247,6 +247,22 @@ body .gt #congrats { display: grid; gap: 8px; }
 body .gt .congrats-bar { display: flex; gap: 12px; align-items: center; padding: 12px 18px; border-radius: 12px; font-size: 1.05rem; color: #3d2c00; background: linear-gradient(90deg, #fff3c4, #ffe08a); border: 1px solid #e8c34a; }
 body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
 @media print { body .gt #congrats { display: none; } }
+/* B8 search across everything */
+body .gt .gsearch { position: relative; margin-top: 14px; max-width: 640px; }
+body .gt .gsearch input { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.95); color: #1d1d1b; }
+body .gt #gs-res { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: 60vh; overflow: auto; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 6px; }
+body .gt .gs-item { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+body .gt .gs-item .muted { grid-column: 2; font-size: .88em; }
+body .gt .gs-item:hover, body .gt .gs-item.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+body .gt .gs-tag { grid-row: span 2; align-self: start; font-size: .75em; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); white-space: nowrap; }
+body .gt .gs-none { padding: 8px 10px; }
+body .gt .gs-flash, body .gt .gs-flash td { outline: 3px solid #e8c34a; outline-offset: -3px; background: #fff3c4 !important; color: #1d1d1b; transition: background .4s; }
+/* B7 sub line, B4 total row */
+body .gt .kpi .sub { font-size: .85em; margin-top: 2px; }
+body .gt #scoreboard tr.total td { font-weight: 600; border-top: 2px solid var(--color-border-line); }
+body .gt #score-fel h3 { margin: 18px 0 2px; font-size: 1rem; }
+body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
+@media (min-width: 1100px) { body .gt #summary.kpis { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); } }
 
 </style>
 <script src="/vendor/d3.min.js"></script>
@@ -265,6 +281,7 @@ body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
     log_edits: { status: 'loading', data: null },
     honors: { status: 'ok', data: [] },
     lab: { status: 'ok', data: [] },
+    fellow: { status: 'ok', data: null },
     weekly: { status: 'loading', data: null },
   };
   const calcs = new Map();
@@ -326,6 +343,7 @@ body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
       sources.roster_edits = { status: 'ok', data: s.roster || [] };
       sources.log_edits = { status: 'ok', data: s.log || [] };
       sources.lab = { status: 'ok', data: s.lab || [] };
+      sources.fellow = { status: 'ok', data: s.fellow || null };
     } catch (e) {
       console.error('state', e);
       if (sources.grant_status.status !== 'ok') sources.grant_status = { status: 'ok', data: [] };
@@ -511,6 +529,10 @@ body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
       <span class="muted">For a printable 90-day summary, use your browser's Print command (Ctrl+P, or Cmd+P on a Mac).</span>
       <span class="muted" id="dl-msg" hidden>The download didn't go through. Try again.</span>
     </div>
+    <div class="gsearch no-print" role="search">
+      <input type="search" id="gs-q" placeholder="Search all fellowships and people: name, funder, who it's for, notes" aria-label="Search all fellowships and people" autocomplete="off">
+      <div id="gs-res" hidden></div>
+    </div>
   </header>
   <nav class="tabs no-print" id="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" data-tab="">Tracker</button>
@@ -530,6 +552,9 @@ body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
     <div class="two">
       <div class="card chart"><h2>Applications by year</h2><div class="muted">Submitted and awarded each year, with the success rate of those decided.</div><div data-draw="pg-count-chart"></div></div>
       <div class="card"><h2>Pipeline</h2><div class="muted">Everything given a status so far, by how far it got. Missed means the deadline passed while it was still Considering, Planned or Drafting.</div><div data-draw="pg-funnel"></div></div>
+    </div>
+    <div class="card" id="scoreboard"><h2>Win rate by year</h2><div class="muted">Applications submitted each year (by submission date) and how many were funded. Win rate counts only those with an answer.</div>
+      <div class="scroll"><table><thead><tr><th>Year</th><th class="num">Submitted</th><th class="num">Funded</th><th class="num">Waiting</th><th class="num">Win rate</th><th class="num">Requested</th><th class="num">Won</th></tr></thead><tbody data-draw="pg-byyear"></tbody></table></div>
     </div>
     <div class="card chart"><h2>Dollars requested and awarded by year</h2><div class="muted">Total requested across submitted applications, and total awarded.</div><div data-draw="pg-usd-chart"></div></div>
     <div class="two">
@@ -584,6 +609,7 @@ body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
     <div class="card kpi" id="kpi-pipe"><div class="lab">Estimated value in progress</div><div class="val dash-skeleton" data-draw="k-pipe" data-source="summary" data-row="0" data-field="in_progress_usd">—</div></div>
     <div class="card kpi" id="kpi-won"><div class="lab">Awarded</div><div class="val dash-skeleton" data-draw="k-won" data-source="summary" data-row="0" data-field="awarded">—</div></div>
     <div class="card kpi" id="kpi-wonusd"><div class="lab">Value awarded</div><div class="val dash-skeleton" data-draw="k-wonusd" data-source="summary" data-row="0" data-field="awarded_usd">—</div></div>
+    <div class="card kpi" id="kpi-year"><div class="lab" data-draw="k-year-lab">Won this year</div><div class="val" data-draw="k-year">—</div><div class="sub muted" data-draw="k-year-sub"></div></div>
   </section>
 
   <section id="print90" class="print-only">
@@ -2709,6 +2735,182 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   });
   run(); let q = 0;
   new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); }).observe(document.querySelector('.gt'), { childList: true, subtree: true });
+})();
+</script>
+<script>
+// B7 "Won this year", B4 win rate by year, B8 search across both trackers,
+// B6 tenure packet summary (grants site).
+(function () {
+  const isF = document.body.classList.contains('site-fellowships');
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const full = (v) => '$' + d3.format(',.0f')(v || 0);
+  const year = () => String(new Date(GT.todayUTC()).getUTCFullYear());
+  const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+
+  // B7: dollars won this calendar year (by answer date).
+  dash.draw('k-year-lab', (el) => { el.textContent = 'Won in ' + year(); });
+  dash.draw('k-year', (el) => {
+    const list = GT.applications(); if (!list) return;
+    const won = list.filter((a) => a.won && (a.decided || '').startsWith(year()));
+    el.textContent = GT.money(d3.sum(won, (a) => a.awarded));
+  });
+  dash.draw('k-year-sub', (el) => {
+    const list = GT.applications(); if (!list) return;
+    const n = list.filter((a) => a.won && (a.decided || '').startsWith(year())).length;
+    el.textContent = n ? `${n} award${n === 1 ? '' : 's'} so far` : 'None yet this year';
+  });
+
+  // B4: scoreboard by year.
+  const fellowApps = () => {
+    const f = dash.data('fellow'); if (f.status !== 'ok' || !f.data) return null;
+    return (f.data.apps || []).map((x) => {
+      const won = x.status === 'Awarded'; const req = GT.usd(x.total_usd);
+      return { name: x.name, owner: x.owner, won, decidedFlag: x.status !== 'Submitted', decided: isDate(x.decided_on) ? x.decided_on : '',
+        requested: req, awarded: won ? (GT.usd(x.awarded_usd) || req) : 0, year: (x.submitted_on || '').slice(0, 4) || 'Unknown' };
+    });
+  };
+  GT.byYear = (list) => d3.groups(list, (a) => a.year).sort((a, b) => b[0].localeCompare(a[0])).map(([y, l]) => {
+    const dec = l.filter((a) => a.decidedFlag).length; const won = l.filter((a) => a.won).length;
+    return { year: y, n: l.length, won, waiting: l.length - dec, dec, rate: dec ? Math.round(100 * won / dec) + '%' : '—', req: d3.sum(l, (a) => a.requested), aw: d3.sum(l, (a) => a.awarded) };
+  });
+  const scoreRows = (tb, list) => {
+    if (!list) return;
+    const rows = GT.byYear(list);
+    const tr = (cells, cls) => { const r = document.createElement('tr'); if (cls) r.className = cls; cells.forEach(([v, c]) => { const td = document.createElement('td'); if (c) td.className = c; td.textContent = v; r.append(td); }); return r; };
+    if (!rows.length) { const r = tr([['Nothing submitted yet.', 'muted']]); r.firstChild.colSpan = 7; tb.replaceChildren(r); return; }
+    const line = (t, lab) => [[lab || t.year], [t.n, 'num'], [t.won, 'num'], [t.waiting, 'num'], [t.rate, 'num rate' + (t.dec ? (t.won / t.dec >= 0.25 ? ' good' : t.won === 0 ? ' bad' : '') : '')], [t.req ? GT.money(t.req) : '—', 'num'], [t.aw ? GT.money(t.aw) : '$0', 'num']];
+    const all = list.length; const dec = list.filter((a) => a.decidedFlag).length; const won = list.filter((a) => a.won).length;
+    const tot = { n: all, won, dec, waiting: all - dec, rate: dec ? Math.round(100 * won / dec) + '%' : '—', req: d3.sum(list, (a) => a.requested), aw: d3.sum(list, (a) => a.awarded) };
+    tb.replaceChildren(...rows.map((t) => tr(line(t))), tr(line(tot, 'All years'), 'total'));
+  };
+  dash.draw('pg-byyear', (tb) => scoreRows(tb, GT.applications()));
+  dash.draw('pg-byyear-fel', (tb) => { const l = fellowApps(); const box = document.getElementById('score-fel'); if (box) box.hidden = !l; scoreRows(tb, l); });
+
+  // B8: one search box over everything on this site (and, on the grants site,
+  // the fellowships list too).
+  const FSITE = 'https://fellowships.williamdeanbtc.com/';
+  const index = () => {
+    const o = dash.data('opportunities'); if (o.status !== 'ok') return [];
+    const sm = GT.statusMap ? GT.statusMap() : new Map();
+    const out = o.data.map((r) => {
+      const st = sm.get(String(r.id)) || {};
+      return { site: isF ? 'Fellowship' : 'Grant', kind: 'opp', id: String(r.id), name: r.opportunity, sub: [r.category_short, r.next_deadline, st.status, st.owner].filter(Boolean).join(' · '),
+        text: [r.opportunity, r.funder, r.category, r.who, r.citizenship, r.amount, r.eligibility, r.fit, st.status, st.owner, st.next_step, st.note, st.partners].join(' ') };
+    });
+    (GT.applications() || []).filter((a) => a.manual).forEach((a) => out.push({ site: 'Past application', kind: 'manual', id: a.id, name: a.name, sub: [a.cat, a.status, a.owner].filter(Boolean).join(' · '), text: [a.name, a.cat, a.owner, a.status].join(' ') }));
+    if (!isF) {
+      const c = dash.data('current_funding'); const e = dash.data('current_edits');
+      if (c.status === 'ok' && e.status === 'ok') {
+        const em = new Map((e.data || []).map((r) => [String(r.id), r])); const ids = new Set(c.data.map((r) => String(r.id)));
+        c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}) })).concat([...em.values()].filter((r) => !ids.has(String(r.id)))).filter((r) => !r.removed && r.award)
+          .forEach((r) => out.push({ site: 'Current funding', kind: 'current', id: String(r.id), name: r.award, sub: [r.category, r.status].filter(Boolean).join(' · '), text: [r.award, r.category, r.notes, r.amount].join(' ') }));
+      }
+      const f = dash.data('fellow');
+      if (f.status === 'ok' && f.data) (f.data.rows || []).forEach((r) => out.push({ site: 'Fellowship', kind: 'fellow', id: String(r.id), name: r.opportunity, sub: [r.category_short, r.next_deadline, 'fellowships site'].filter(Boolean).join(' · '), text: [r.opportunity, r.funder, r.category_short, r.who, r.amount].join(' ') }));
+    } else if (GT.rosterRows) {
+      (GT.rosterRows() || []).forEach((p) => out.push({ site: 'Person', kind: 'person', id: p.id, name: p.name, sub: [p.role, p.holds].filter(Boolean).join(' · '), text: [p.name, p.role, p.holds, p.topic].join(' ') }));
+    }
+    return out;
+  };
+  const flash = (el) => { el.classList.add('gs-flash'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => el.classList.remove('gs-flash'), 2500); };
+  const tab = (t) => { const b = document.querySelector(`#tabs button[data-tab="${t}"]`); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); };
+  GT.findRow = (id) => {
+    tab('');
+    const key = encodeURIComponent(id);
+    const look = () => document.querySelector(`#opp-table tr.row[data-key="${key}"]`) || [...document.querySelectorAll(`.gt tr[data-key="${key}"]`)].find((el) => el.offsetParent !== null);
+    GT.open.add(id); dash.draw('opps');
+    let row = look();
+    if (!row) {
+      document.querySelectorAll('.gt #opportunities .filters select').forEach((s) => { if (s.selectedIndex !== 0 && s.id !== 'f-sort') { s.selectedIndex = 0; s.dispatchEvent(new Event('change', { bubbles: true })); } });
+      const q = document.getElementById('f-q'); if (q && q.value) { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); }
+      dash.draw('opps'); row = look();
+    }
+    if (row) flash(row);
+    return !!row;
+  };
+  const go = (it) => {
+    if (it.kind === 'opp') GT.findRow(it.id);
+    else if (it.kind === 'fellow') window.open(FSITE + '?find=' + encodeURIComponent(it.id), '_blank', 'noopener');
+    else if (it.kind === 'manual') { tab('progress'); const el = document.getElementById('pg-manual-card') || document.querySelector('[data-draw="pg-manual"]'); if (el) flash(el.closest('.card') || el); }
+    else if (it.kind === 'current') { tab(''); const el = document.querySelector(`#current tr[data-key="${encodeURIComponent(it.id)}"]`) || document.getElementById('current'); if (el) flash(el); }
+    else if (it.kind === 'person') { tab('people'); const el = document.getElementById('people'); if (el) flash(el); }
+  };
+  const q = document.getElementById('gs-q'); const res = document.getElementById('gs-res');
+  if (q && res) {
+    if (isF) q.placeholder = 'Search all fellowships and people: name, funder, who it\'s for, notes';
+    let items = []; let sel = -1;
+    const show = () => {
+      const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!terms.length) { res.hidden = true; return; }
+      const all = index();
+      items = all.filter((it) => { const t = (it.text || '').toLowerCase(); return terms.every((w) => t.includes(w)); })
+        .sort((a, b) => (terms.every((w) => (b.name || '').toLowerCase().includes(w)) - terms.every((w) => (a.name || '').toLowerCase().includes(w))))
+        .slice(0, 12);
+      sel = -1;
+      res.replaceChildren(...(items.length ? items.map((it, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'gs-item';
+        const tg = document.createElement('span'); tg.className = 'gs-tag'; tg.textContent = it.site;
+        const nm = document.createElement('b'); nm.textContent = it.name;
+        const sb = document.createElement('span'); sb.className = 'muted'; sb.textContent = it.sub;
+        b.append(tg, nm, sb); b.addEventListener('click', () => { res.hidden = true; go(it); });
+        return b;
+      }) : [Object.assign(document.createElement('div'), { className: 'muted gs-none', textContent: 'Nothing matches. Try fewer words.' })]));
+      res.hidden = false;
+    };
+    q.addEventListener('input', show);
+    q.addEventListener('focus', () => { if (q.value) show(); });
+    q.addEventListener('keydown', (e) => {
+      const bs = [...res.querySelectorAll('.gs-item')];
+      if (e.key === 'Escape') { res.hidden = true; return; }
+      if (!bs.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('on', i === sel)); bs[sel].scrollIntoView({ block: 'nearest' }); }
+      if (e.key === 'Enter') { e.preventDefault(); (bs[sel < 0 ? 0 : sel]).click(); }
+    });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.gsearch')) res.hidden = true; });
+  }
+  // ?find=<id> (links from the other site's search) opens that row once.
+  const want = new URLSearchParams(location.search).get('find');
+  if (want) { let done = false; dash.onData(() => { if (done || dash.data('opportunities').status !== 'ok') return; done = true; setTimeout(() => GT.findRow(want), 300); }); }
+
+  // B6: tenure packet summary, opened in a new window ready to save as PDF.
+  const tb = document.getElementById('tenure-pdf');
+  if (tb) tb.addEventListener('click', () => {
+    const list = GT.applications() || [];
+    const c = dash.data('current_funding'); const e = dash.data('current_edits');
+    const em = new Map(((e.data) || []).map((r) => [String(r.id), r])); const cd = c.status === 'ok' ? c.data : [];
+    const ids = new Set(cd.map((r) => String(r.id)));
+    const cur = cd.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}) })).concat([...em.values()].filter((r) => !ids.has(String(r.id)))).filter((r) => !r.removed && r.award && !/applying|pending|submitted/i.test(r.status || ''));
+    const ym = (v) => { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? d3.utcFormat('%b %Y')(new Date(Date.UTC(+m[1], +m[2] - 1, 1))) : ''; };
+    const day = (v) => (isDate(v) ? GT.fmt(new Date(v + 'T00:00:00Z')) : '');
+    const curTot = d3.sum(cur, (r) => GT.usd(r.total_usd));
+    const won = list.filter((a) => a.won).sort((a, b) => (b.decided || '').localeCompare(a.decided || ''));
+    const dec = list.filter((a) => a.decidedFlag).length;
+    const honors = (GT.logRows ? GT.logRows() : []).filter((x) => x.type === 'honor' && ['Won', 'Nominated'].includes(x.status));
+    const fa = (fellowApps() || []); const fwon = fa.filter((a) => a.won);
+    const f = dash.data('fellow'); const held = (f.status === 'ok' && f.data ? f.data.held : []) || [];
+    const table = (head, rows) => rows.length ? `<table><thead><tr>${head.map((h) => `<th${/^\$|Total|Amount|Submitted|Funded|Waiting|rate/.test(h) ? ' class="num"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td${/^\$|Total|Amount|Submitted|Funded|Waiting|rate/.test(head[i]) ? ' class="num"' : ''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="none">None recorded yet.</p>';
+    const yrs = GT.byYear(list);
+    const today = GT.fmt(new Date(GT.todayUTC()));
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lindsay Case: research funding summary</title><style>
+body{font:11pt/1.45 Georgia,serif;color:#111;margin:0.7in;max-width:7.5in}h1{font-size:18pt;margin:0}h2{font-size:12.5pt;margin:20px 0 6px;border-bottom:1px solid #999;padding-bottom:2px}
+.sub{color:#444;margin:2px 0 14px}.kp{display:flex;gap:18px;margin:10px 0 4px}.kp div{border:1px solid #bbb;border-radius:6px;padding:6px 10px}.kp b{display:block;font-size:14pt}
+table{border-collapse:collapse;width:100%;font:9.5pt/1.35 Helvetica,Arial,sans-serif}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #ddd;vertical-align:top}th{background:#f2f2f2}.num{text-align:right;white-space:nowrap}
+.none{color:#666;font-style:italic}.foot{margin-top:22px;color:#555;font-size:8.5pt}@media print{body{margin:0}}</style></head><body>
+<h1>Lindsay Case, PhD: research funding summary</h1><div class="sub">Department of Biology, Massachusetts Institute of Technology · Prepared ${esc(today)}</div>
+<div class="kp"><div>Research funding listed<b>${esc(full(curTot))}</b></div><div>Awards listed<b>${cur.length}</b></div><div>Applications submitted<b>${list.length}</b></div><div>Win rate (decided)<b>${dec ? Math.round(100 * list.filter((a) => a.won).length / dec) + '%' : '—'}</b></div><div>Trainee fellowships<b>${held.length + fwon.length}</b></div></div>
+<h2>Research funding</h2>${table(['Award', 'Funder type', 'Period', 'Status', 'Total'], cur.map((r) => [r.award, r.category || '', [ym(r.start), ym(r.end)].filter(Boolean).join(' – ') || r.dates || '', r.status || '', GT.usd(r.total_usd) ? full(GT.usd(r.total_usd)) : (r.amount || 'Not stated')]))}
+<h2>New awards won</h2>${table(['Award', 'Funder type', 'Answer', 'Amount'], won.map((a) => [a.name, a.cat, day(a.decided), a.awarded ? full(a.awarded) + (a.awEst ? ' (est.)' : '') : '']))}
+<h2>Applications by year</h2>${table(['Year', 'Submitted', 'Funded', 'Waiting', 'Win rate', '$ requested', '$ won'], yrs.map((t) => [t.year, t.n, t.won, t.waiting, t.rate, t.req ? full(t.req) : '—', full(t.aw)]))}
+<h2>Honors and nominations</h2>${table(['Honor', 'Status', 'Nominator', 'Notes'], honors.map((x) => [x.name, x.status, x.nominator || '', x.notes || '']))}
+<h2>Trainee fellowships</h2>${table(['Trainee', 'Role', 'Fellowship', 'Through', 'Amount'], held.map((p) => [p.name, p.role, p.holds, ym(p.ends) || '', GT.usd(p.f_usd) ? full(GT.usd(p.f_usd)) + '/yr' : '']).concat(fwon.map((a) => [a.owner || 'Lab member', '', a.name + ' (awarded ' + day(a.decided) + ')', '', a.awarded ? full(a.awarded) : ''])))}
+<p class="foot">From the Case Lab grant and fellowship trackers. Amounts marked (est.) and totals without an award notice are estimates from public sources; check them against award letters before submitting.</p>
+</body></html>`;
+    const w = window.open('', '_blank');
+    if (!w) { alertBox('Your browser blocked the new window. Allow pop-ups for this site and try again.'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    setTimeout(() => { try { w.focus(); w.print(); } catch (err) { /* the summary stays open to print by hand */ } }, 400);
+  });
+  function alertBox(t) { const m = document.getElementById('dl-msg'); if (m) { m.textContent = t; m.hidden = false; } }
 })();
 </script>
 
