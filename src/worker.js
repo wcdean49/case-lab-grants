@@ -125,6 +125,37 @@ async function sendWeekly(env, force) {
   return { sent, errors, week };
 }
 
+// ---- Roster profile for the weekly fellowship search -----------------------
+// GET /api/roster-profile on the fellowships site: the lab roster (seed CSV plus
+// saved edits) without names or notes, so the Monday search can tailor itself.
+// Reached through Cloudflare Access like everything else (a service token for
+// the scheduled run).
+function parseCsv(text) {
+  const rows = []; let row = []; let f = ''; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const [head, ...body] = rows.filter((r) => r.some((v) => v !== ''));
+  return body.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] || ''])));
+}
+const PROFILE_FIELDS = ['role', 'phd', 'start', 'us', 'holds', 'ends', 'goal', 'topic', 'phd_from', 'visa'];
+async function rosterProfile(env) {
+  const r = await env.ASSETS.fetch(new Request(SITE + '/fellowships/data/roster.csv'));
+  const seed = r.ok ? parseCsv(await r.text()) : [];
+  const edits = new Map((await listAll(env.STORE, 'fr:')).map((e) => [String(e.id), e]));
+  const ids = new Set(seed.map((x) => String(x.id)));
+  const all = seed.map((x) => ({ ...x, ...(edits.get(String(x.id)) || {}) }))
+    .concat([...edits.values()].filter((e) => !ids.has(String(e.id))))
+    .filter((x) => !x.removed && String(x.name || '').trim());
+  return all.map((x, i) => Object.fromEntries([['person', 'P' + (i + 1)], ...PROFILE_FIELDS.map((k) => [k, x[k] || ''])]));
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(sendWeekly(env, false).then((r) => console.log('weekly email', JSON.stringify(r))));
@@ -143,6 +174,10 @@ export default {
       return env.ASSETS.fetch(request);
     }
     const pre = fellowships ? 'f' : '';
+
+    if (fellowships && url.pathname === '/api/roster-profile' && request.method === 'GET') {
+      return json({ generated_at: new Date().toISOString(), people: await rosterProfile(env) });
+    }
 
     if (url.pathname === '/api/state' && request.method === 'GET') {
       const [grants, current, roster] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:'), listAll(env.STORE, pre + 'r:')]);
