@@ -311,3 +311,41 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
   });
 })();
 </script>
+
+<script>
+// ---- New-hire plan: first two fellowships for new or unfunded people -------
+(function () {
+  const DAY = 864e5; const day = d3.utcFormat('%b %-d, %Y'); const mon = d3.utcFormat('%b %Y');
+  GT.newHirePlan = () => {
+    const ppl = GT.rosterRows(); const o = dash.data('opportunities');
+    if (!ppl || o.status !== 'ok' || dash.data('grant_status').status !== 'ok') return null;
+    const sm = GT.statusMap(); const today = GT.todayUTC();
+    const applied = new Set([...sm.values()].filter((st) => st.owner && st.status && !['Not started', 'Considering'].includes(st.status)).map((st) => st.owner));
+    return ppl.map((p) => {
+      const name = p.name.trim(); const start = GT.ym(p.start); const isNew = start != null && today - start <= 183 * DAY && start <= today;
+      const unfunded = p.role === 'Postdoc' && !(p.holds || '').trim() && !applied.has(name);
+      if (!isNew && !unfunded) return null;
+      const phd = GT.ym(p.phd);
+      const picks = o.data.filter((r) => r.deadline_date && !GT.expired(r) && !['Declined', 'Not pursuing'].includes((sm.get(String(r.id)) || {}).status))
+        .map((r) => ({ r, m: GT.match(r, p) })).filter((x) => x.m && !x.m.busy)
+        .map((x) => ({ ...x, close: phd != null && x.r.max_phd_years ? phd + Number(x.r.max_phd_years) * 365.25 * DAY : Infinity, due: Date.parse(x.r.deadline_date + 'T00:00:00Z') }))
+        .sort((a, b) => (a.close - b.close) || (a.due - b.due) || (GT.score(b.r) - GT.score(a.r))).slice(0, 2);
+      return { p, name, why: isNew ? `Joined ${mon(new Date(start))}` : 'Postdoc with no fellowship and no application yet', picks };
+    }).filter(Boolean);
+  };
+  dash.draw('newhire', (box) => {
+    const list = GT.newHirePlan(); if (!list) return;
+    if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Nobody new in the last 6 months, and every postdoc has a fellowship or an application.'; box.replaceChildren(p); return; }
+    const ul = document.createElement('ul'); ul.className = 'up newhire';
+    list.forEach((x) => {
+      const li = document.createElement('li'); const a = document.createElement('span'); a.className = 'nm'; a.textContent = x.name;
+      const b = document.createElement('span'); b.className = 'dl muted'; b.textContent = x.why;
+      const c = document.createElement('span'); c.className = 'sub';
+      if (!x.picks.length) c.textContent = 'No match yet. Fill in role, PhD date and the US citizen answer on the roster.';
+      else x.picks.forEach((k, i) => { if (i) c.append(' · then '); const bb = document.createElement('b'); bb.textContent = k.r.opportunity; c.append(i ? '' : 'First: ', bb, ` (due ${day(new Date(k.due))}${k.close < Infinity ? ', window closes ~' + mon(new Date(k.close)) : ''}${k.m.unsure ? ', check eligibility' : ''}${Number(k.r.per_lab) > 0 ? ', only ' + k.r.per_lab + ' per lab' : ''})`); });
+      li.append(a, b, c); ul.append(li);
+    });
+    box.replaceChildren(ul);
+  });
+})();
+</script>

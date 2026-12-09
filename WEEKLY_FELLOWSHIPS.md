@@ -48,6 +48,8 @@ from its roster, so cover every career stage.
    the site estimates 10 weeks before `deadline_date`). Each week, check MIT's Funding Opportunities
    portal, the research development office's limited-submission calendar and MIT's fellowships offices
    for posted internal dates and fill them in on existing `limited` rows too.
+   `per_lab` = the number of applicants or awards the funder allows per lab per round (e.g. `1` for
+   the National Cancer Center), blank if no such rule.
    Never change an existing row's `id`.
 5. **Update or remove** rows whose funder page says closed for good, changed or ineligible; list them
    in `changed` / `removed` with a one-line reason.

@@ -137,6 +137,13 @@ rep("""How much of her current funding is left, and where it runs down to year b
 rep('Money left, all awards together and each award', 'Money left, all fellowships together and each person')
 rep('Stacked: the top edge is the total left; each band is one award. Separately: one line per award, plus the total.', 'Stacked: the top edge is the total left; each band is one person. Separately: one line per person, plus the total.')
 rep('data-burn-view="lines" aria-pressed="false">Each award separately', 'data-burn-view="lines" aria-pressed="false">Each person separately')
+# Grants-only parts: Contacts and honors tab, funder mix
+rep('\n    <button type="button" role="tab" data-tab="outreach">Contacts and honors</button>', '')
+s, n = re.subn(r'\n  <section id="outreach">.*?\n  </section>', '', s, count=1, flags=re.S); assert n == 1
+s, n = re.subn(r'    <div class="card" id="mix">.*?</div></div>\n', '', s, count=1, flags=re.S); assert n == 1
+# Checklist items for a fellowship application
+rep("CHECK_ITEMS: ['Program officer contacted', 'Specific aims or summary drafted', 'Full draft', 'Biosketch updated', 'Budget and justification', 'Letters of support', 'Sent to MIT RAS (5 business days before)'],",
+    "CHECK_ITEMS: ['Research proposal drafted', 'Reference letters requested', 'Reference letters received', 'Sponsor statement from Lindsay', 'Training plan', 'CV or biosketch', 'Transcripts or diploma', 'eRA Commons ID (NIH only)'],")
 # Needs attention box and NIH counter
 rep("const SITE_KIND = 'grants';", "const SITE_KIND = 'fellowships';")
 s, n = re.subn(r'    <div class="card kpi" id="kpi-nih">.*?</div></div>\n', '', s, count=1); assert n == 1
