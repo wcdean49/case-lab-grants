@@ -8,11 +8,13 @@
 const MAX = 20000;
 // requested_usd, submitted_on and decided_on feed the Progress tab; name,
 // category_short and removed are for applications added there by hand.
-const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'updated_at'];
+const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'checklist', 'updated_at'];
 const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes', 'removed', 'updated_at'];
 // Lab roster (fellowships site): who is in the lab, for matching fellowships.
 const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'f_usd', 'f_from', 'goal', 'topic', 'phd_from', 'visa', 'notes', 'removed', 'updated_at'];
-const KIND = { grants: ['g:', GRANT_FIELDS], current: ['c:', CUR_FIELDS], roster: ['r:', ROSTER_FIELDS] };
+// Program officer contacts and honors/nominations (grants site): one record each.
+const LOG_FIELDS = ['type', 'date', 'who', 'funder', 'topic', 'said', 'next_on', 'name', 'deadline', 'link', 'nominator', 'ask_by', 'status', 'notes', 'removed', 'updated_at'];
+const KIND = { grants: ['g:', GRANT_FIELDS], current: ['c:', CUR_FIELDS], roster: ['r:', ROSTER_FIELDS], log: ['l:', LOG_FIELDS] };
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -96,6 +98,17 @@ async function actionItems(env, fel) {
       if (x.removed || x.resub_plan === 'Drop' || !/^\d{4}-\d{2}-\d{2}$/.test(x.resub_on || '')) continue;
       const t = Date.parse(x.resub_on + 'T00:00:00Z');
       if (t >= today && t - today <= 60 * DAY) items.push([t, { opportunity: 'Resubmit: ' + ((byId.get(id) || {}).opportunity || x.name || 'application') + (fel && x.owner ? ' (' + x.owner + ')' : ''), detail: 'by ' + fmtDay(t) }]);
+    }
+    if (!fel) {
+      for (const x of await listAll(env.STORE, 'l:')) {
+        if (x.removed) continue;
+        const d = x.type === 'po' ? x.next_on : x.type === 'honor' && !['Nominated', 'Won', 'Not this year'].includes(x.status) ? x.ask_by : '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) continue;
+        const t = Date.parse(d + 'T00:00:00Z');
+        if (t >= today - 7 * DAY && t - today <= 21 * DAY) items.push([t, x.type === 'po'
+          ? { opportunity: 'Follow up with ' + (x.who || 'the program officer') + (x.funder ? ' (' + x.funder + ')' : ''), detail: 'by ' + fmtDay(t) + (x.topic ? ' · ' + x.topic : '') }
+          : { opportunity: 'Ask for a nomination: ' + (x.name || 'honor'), link: x.link, detail: 'by ' + fmtDay(t) + (x.nominator ? ' · ask ' + x.nominator : '') }]);
+      }
     }
     if (fel) {
       const letters = [];
@@ -277,8 +290,8 @@ export default {
     }
 
     if (url.pathname === '/api/state' && request.method === 'GET') {
-      const [grants, current, roster] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:'), listAll(env.STORE, pre + 'r:')]);
-      return json({ grants, current, roster });
+      const [grants, current, roster, log] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:'), listAll(env.STORE, pre + 'r:'), listAll(env.STORE, pre + 'l:')]);
+      return json({ grants, current, roster, log });
     }
 
     // Send (or re-send) this week's email now; only signed-in users reach this.
@@ -287,7 +300,7 @@ export default {
       return json(url.searchParams.get('test') === '1' ? await sendTest(env, fellowships ? 'fellowships' : 'grants') : await sendWeekly(env, true));
     }
 
-    const m = url.pathname.match(/^\/api\/(grants|current|roster)\/([A-Za-z0-9_-]{1,64})$/);
+    const m = url.pathname.match(/^\/api\/(grants|current|roster|log)\/([A-Za-z0-9_-]{1,64})$/);
     if (m && request.method === 'PUT') {
       const text = await request.text();
       if (text.length > MAX) return json({ error: 'too large' }, 413);

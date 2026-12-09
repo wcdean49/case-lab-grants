@@ -9,6 +9,8 @@
     current_edits: { status: 'loading', data: null },
     roster: { status: 'loading', data: null },
     roster_edits: { status: 'loading', data: null },
+    log_edits: { status: 'loading', data: null },
+    honors: { status: 'ok', data: [] },
     weekly: { status: 'loading', data: null },
   };
   const calcs = new Map();
@@ -68,11 +70,13 @@
       sources.grant_status = { status: 'ok', data: s.grants || [] };
       sources.current_edits = { status: 'ok', data: s.current || [] };
       sources.roster_edits = { status: 'ok', data: s.roster || [] };
+      sources.log_edits = { status: 'ok', data: s.log || [] };
     } catch (e) {
       console.error('state', e);
       if (sources.grant_status.status !== 'ok') sources.grant_status = { status: 'ok', data: [] };
       if (sources.current_edits.status !== 'ok') sources.current_edits = { status: 'ok', data: [] };
       if (sources.roster_edits.status !== 'ok') sources.roster_edits = { status: 'ok', data: [] };
+      if (sources.log_edits.status !== 'ok') sources.log_edits = { status: 'ok', data: [] };
     }
   }
   async function loadCsv(name, url) {
@@ -92,7 +96,7 @@
     doc(path) {
       return {
         async set(row) {
-          const m = path.match(/^data\/tracker\/(grants|current|roster)\/([^/]+)$/);
+          const m = path.match(/^data\/tracker\/(grants|current|roster|log)\/([^/]+)$/);
           if (!m) throw new Error('bad path');
           const [, kind, id] = m;
           const r = await fetch(`/api/${kind}/${encodeURIComponent(id)}`, {
@@ -100,7 +104,7 @@
             headers: { 'content-type': 'application/json' }, body: JSON.stringify(row),
           });
           if (!r.ok) throw new Error('save failed ' + r.status);
-          const key = { grants: 'grant_status', current: 'current_edits', roster: 'roster_edits' }[kind];
+          const key = { grants: 'grant_status', current: 'current_edits', roster: 'roster_edits', log: 'log_edits' }[kind];
           sources[key] = { status: 'ok', data: upsert(sources[key].data, id, row) };
           render();
         },
@@ -123,6 +127,7 @@
       loadCsv('opportunities', '/data/opportunities.csv'),
       loadCsv('current_funding', '/data/current_funding.csv'),
       document.getElementById('roster') ? loadCsv('roster', '/data/roster.csv') : Promise.resolve(),
+      document.getElementById('honors') ? loadCsv('honors', '/data/honors.csv') : Promise.resolve(),
       loadState(),
       fetch('/data/weekly.json', { cache: 'no-cache' }).then((r) => r.json())
         .then((d) => { sources.weekly = { status: 'ok', data: d }; })
