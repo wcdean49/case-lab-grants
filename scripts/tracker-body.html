@@ -100,6 +100,7 @@
       <p class="muted">Results from every application marked Submitted, Awarded or Rejected, here and in the table of past applications below. Success rate counts only applications with an answer. Amounts use what you typed (requested and awarded); where a requested amount is blank, the funder's estimated total stands in and is marked "est.". Dates are filled in automatically when the status changes, and you can correct them in the "In progress: applied" table on the Tracker tab.</p>
     </div>
     <div class="kpis" data-draw="pg-kpis"></div>
+    <div class="card" id="whatif"><h2>What if</h2><div class="muted">Move the sliders to see what more applications, a higher success rate or larger awards would bring in. They start at the current pace from the records below. Nothing here is saved.</div><div data-draw="pg-whatif"></div></div>
     <div class="two">
       <div class="card chart"><h2>Applications by year</h2><div class="muted">Submitted and awarded each year, with the success rate of those decided.</div><div data-draw="pg-count-chart"></div></div>
       <div class="card"><h2>Pipeline</h2><div class="muted">Everything given a status so far, by how far it got. Missed means the deadline passed while it was still Considering, Planned or Drafting.</div><div data-draw="pg-funnel"></div></div>
@@ -1159,6 +1160,96 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   });
   groupTable('pg-bycat', 'cat', 6);
   groupTable('pg-byowner', 'owner', 5);
+
+  // What-if projection: sliders for success rate, applications per year and
+  // average award. Starts at the current pace; slider positions stay in this
+  // browser tab only and change nothing that is saved.
+  GT.whatif = GT.whatif || null;
+  const pace = () => {
+    const list = GT.applications(); if (!list) return null;
+    const t = stats(list);
+    const years = new Set(list.map((a) => a.year)).size || 1;
+    const won = list.filter((a) => a.won);
+    return {
+      rate: t.dec ? Math.round((100 * t.won) / t.dec) : null,
+      perYear: list.length ? Math.round((10 * list.length) / years) / 10 : null,
+      award: won.length ? Math.round(t.aw / won.length / 5e3) * 5e3 : (t.n ? Math.round(t.req / t.n / 5e3) * 5e3 : null),
+    };
+  };
+  dash.draw('pg-whatif', (box) => {
+    const p = pace(); if (!p) return;
+    const base = { rate: p.rate ?? 20, perYear: p.perYear ?? 4, award: p.award ?? 300000, years: 3 };
+    if (!GT.whatif) GT.whatif = { ...base };
+    const w = GT.whatif;
+    const fmtUsd = (v) => GT.money(v);
+    const SL = [
+      ['rate', 'Success rate', 0, 100, 1, (v) => v + '%'],
+      ['perYear', 'Applications per year', 0, 30, 0.5, (v) => String(v)],
+      ['award', 'Average award', 10000, 3000000, 10000, fmtUsd],
+      ['years', 'Years ahead', 1, 10, 1, (v) => String(v)],
+    ];
+    if (!box.querySelector('.wi-grid')) {
+      box.innerHTML = '';
+      const grid = document.createElement('div'); grid.className = 'wi-grid';
+      SL.forEach(([k, lab, min, max, step]) => {
+        const l = document.createElement('label'); l.className = 'wi-sl';
+        const top = document.createElement('span'); top.className = 'wi-top';
+        const name = document.createElement('span'); name.textContent = lab;
+        const val = document.createElement('b'); val.setAttribute('data-v', k);
+        top.append(name, val);
+        const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.setAttribute('data-k', k); r.setAttribute('aria-label', lab);
+        r.addEventListener('input', () => { w[k] = Number(r.value); dash.draw('pg-whatif'); });
+        const now = document.createElement('span'); now.className = 'muted'; now.setAttribute('data-now', k);
+        l.append(top, r, now); grid.append(l);
+      });
+      const out = document.createElement('div'); out.className = 'wi-out';
+      const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'btn'; reset.textContent = 'Reset to current pace';
+      reset.addEventListener('click', () => { GT.whatif = null; dash.draw('pg-whatif'); });
+      const chart = document.createElement('div'); chart.className = 'wi-chart chart';
+      box.append(grid, out, chart, reset);
+    }
+    SL.forEach(([k, , , , , f]) => {
+      const r = box.querySelector(`input[data-k="${k}"]`); if (document.activeElement !== r) r.value = w[k];
+      box.querySelector(`[data-v="${k}"]`).textContent = f(w[k]);
+      const cur = k === 'rate' ? p.rate : k === 'perYear' ? p.perYear : k === 'award' ? p.award : null;
+      box.querySelector(`[data-now="${k}"]`).textContent = k === 'years' ? '' : cur == null ? 'Current: not enough data yet (default shown)' : 'Current: ' + f(cur);
+    });
+    const proj = (v) => { const awards = v.perYear * v.rate / 100; return { awards, usd: awards * v.award }; };
+    const now = proj({ ...base }); const sc = proj(w);
+    const out = box.querySelector('.wi-out');
+    const diff = sc.usd - now.usd;
+    out.replaceChildren();
+    [['Awards per year', sc.awards.toFixed(1), `Current pace ${now.awards.toFixed(1)}`],
+     ['Funding per year', fmtUsd(sc.usd), `Current pace ${fmtUsd(now.usd)}`],
+     [`Total over ${w.years} year${w.years === 1 ? '' : 's'}`, fmtUsd(sc.usd * w.years), `Current pace ${fmtUsd(now.usd * w.years)}`],
+     ['Difference', (diff >= 0 ? '+' : '−') + fmtUsd(Math.abs(diff * w.years)), `over ${w.years} year${w.years === 1 ? '' : 's'}`]].forEach(([lab, val, sub]) => {
+      const c = document.createElement('div'); c.className = 'card kpi';
+      const l = document.createElement('div'); l.className = 'lab'; l.textContent = lab;
+      const v = document.createElement('div'); v.className = 'val'; v.textContent = val;
+      if (lab === 'Difference') v.style.color = diff >= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
+      const s2 = document.createElement('div'); s2.className = 'sub'; s2.textContent = sub;
+      c.append(l, v, s2); out.append(c);
+    });
+    // Cumulative funding, current pace vs this scenario.
+    const box2 = box.querySelector('.wi-chart');
+    const yr0 = new Date().getUTCFullYear();
+    const data = d3.range(1, w.years + 1).map((i) => ({ y: String(yr0 + i), a: now.usd * i, b: sc.usd * i }));
+    const W = Math.max(320, box2.clientWidth || 640), H = 200, m = { t: 12, r: 10, b: 26, l: 56 };
+    const x0 = d3.scaleBand().domain(data.map((d) => d.y)).range([m.l, W - m.r]).padding(0.3);
+    const x1 = d3.scaleBand().domain(['a', 'b']).range([0, x0.bandwidth()]).padding(0.08);
+    const y = d3.scaleLinear().domain([0, d3.max(data, (d) => Math.max(d.a, d.b)) || 1]).nice().range([H - m.b, m.t]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Cumulative funding, current pace and scenario');
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x0).tickSizeOuter(0));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat((v) => (v ? GT.money(v) : '$0')).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove());
+    const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (d) => `translate(${x0(d.y)},0)`);
+    [['a', 'var(--cds-chart-muted)', 'Current pace'], ['b', 'var(--accent)', 'This scenario']].forEach(([k, c, lab]) => {
+      g.append('rect').attr('x', x1(k)).attr('width', x1.bandwidth()).attr('y', (d) => y(d[k])).attr('height', (d) => y(0) - y(d[k])).attr('rx', 3).style('fill', c)
+        .append('title').text((d) => `By end of ${d.y} · ${lab}: ${GT.money(d[k])}`);
+    });
+    const legend = document.createElement('div'); legend.className = 'legend';
+    [['var(--cds-chart-muted)', 'Current pace (cumulative)'], ['var(--accent)', 'This scenario (cumulative)']].forEach(([c, t]) => { const sp = document.createElement('span'); const i = document.createElement('i'); i.className = 'sw'; i.style.background = c; sp.append(i, t); legend.append(sp); });
+    box2.replaceChildren(svg.node(), legend);
+  });
 
   dash.draw('pg-list', (tb) => {
     const list = GT.applications(); if (!list) return;

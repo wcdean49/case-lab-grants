@@ -79,3 +79,13 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt #progress .rate.good { color: var(--color-ok); } .gt #progress .rate.bad { color: var(--color-bad); }
 .gt #progress .two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 @media (max-width: 900px) { .gt #progress .two { grid-template-columns: 1fr; } }
+.gt #whatif .wi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--cds-gap-md) var(--cds-gap-lg); margin: var(--cds-gap-md) 0; }
+.gt #whatif .wi-sl { display: flex; flex-direction: column; gap: 4px; }
+.gt #whatif .wi-top { display: flex; justify-content: space-between; gap: 8px; font-size: var(--cds-font-size-caption); }
+.gt #whatif .wi-top b { font-size: var(--cds-font-size-body); color: var(--accent); }
+.gt #whatif input[type=range] { width: 100%; accent-color: var(--accent); }
+.gt #whatif .wi-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--cds-gap-md); margin: var(--cds-gap-md) 0; }
+.gt #whatif .wi-out .kpi { background: var(--color-bg); }
+.gt #whatif .wi-chart svg { display: block; width: 100%; }
+.gt #whatif .wi-chart text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #whatif .wi-chart .tick line { stroke: var(--cds-chart-grid); }
