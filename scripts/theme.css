@@ -232,3 +232,9 @@ body .gt td.with-logo { display: flex; align-items: center; gap: 0; }
 /* KPI cards keep their colored top edge and a light tint of the same color */
 body .gt .kpi.card { border-top: 4px solid var(--k, var(--accent)); background: color-mix(in srgb, var(--k, var(--accent)) 7%, var(--color-panel)); }
 @media (prefers-color-scheme: dark) { body .gt .kpi.card { background: color-mix(in srgb, var(--k, var(--accent)) 12%, var(--color-panel)); } }
+/* Congratulations bar above the header for recent awards */
+body .gt #congrats:empty { display: none; }
+body .gt #congrats { display: grid; gap: 8px; }
+body .gt .congrats-bar { display: flex; gap: 12px; align-items: center; padding: 12px 18px; border-radius: 12px; font-size: 1.05rem; color: #3d2c00; background: linear-gradient(90deg, #fff3c4, #ffe08a); border: 1px solid #e8c34a; }
+body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
+@media print { body .gt #congrats { display: none; } }
