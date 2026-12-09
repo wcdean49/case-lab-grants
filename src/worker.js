@@ -125,6 +125,35 @@ async function sendWeekly(env, force) {
   return { sent, errors, week };
 }
 
+// Test email: built from the current grant list (next 5 deadlines), so the
+// email setup can be checked before the first weekly update exists.
+async function sendTest(env) {
+  const to = String(env.ALERT_TO || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!to.length) return { sent: 0, reason: 'ALERT_TO is not set' };
+  const r = await env.ASSETS.fetch(new Request(SITE + '/data/opportunities.csv'));
+  if (!r.ok) return { sent: 0, reason: 'could not read the grant list' };
+  const today = new Date().toISOString().slice(0, 10);
+  const next = parseCsv(await r.text()).filter((x) => x.deadline_date && x.deadline_date >= today)
+    .sort((a, b) => a.deadline_date.localeCompare(b.deadline_date)).slice(0, 5);
+  const fmt = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const usd = (v) => { const n = Number(v); return n ? (n >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '$' + Math.round(n / 1e3) + 'K') : 'amount not stated'; };
+  const g = {
+    week: today,
+    summary: 'This is a TEST email to check the weekly alert works. Real weekly emails list new grants found that week; this one shows the next 5 deadlines instead.',
+    new: next.map((x) => ({ opportunity: x.opportunity, link: x.link, detail: `Due ${fmt(x.deadline_date)}${x.date_status === 'confirmed' ? '' : ' (estimated)'} · ${usd(x.total_usd)} · ${x.fit_level} fit` })),
+  };
+  const msg = buildEmail(g, null);
+  msg.subject = '[Test] Case Lab grants: next 5 deadlines';
+  msg.html = msg.html.replace('New grants found', 'Next 5 deadlines'); msg.text = msg.text.replace('New grants found', 'Next 5 deadlines');
+  const from = env.ALERT_FROM || 'grants@williamdeanbtc.com';
+  let sent = 0; const errors = [];
+  for (const addr of to) {
+    try { await env.EMAIL.send({ to: addr, from, subject: msg.subject, html: msg.html, text: msg.text }); sent++; }
+    catch (e) { errors.push(`${addr}: ${e && e.message ? e.message : e}`); }
+  }
+  return { sent, errors, test: true, to };
+}
+
 // ---- Roster profile for the weekly fellowship search -----------------------
 // GET /api/roster-profile on the fellowships site: the lab roster (seed CSV plus
 // saved edits) without names or notes, so the Monday search can tailor itself.
@@ -186,7 +215,7 @@ export default {
 
     // Send (or re-send) this week's email now; only signed-in users reach this.
     if (!fellowships && url.pathname === '/api/send-weekly' && request.method === 'POST') {
-      return json(await sendWeekly(env, true));
+      return json(url.searchParams.get('test') === '1' ? await sendTest(env) : await sendWeekly(env, true));
     }
 
     const m = url.pathname.match(/^\/api\/(grants|current|roster)\/([A-Za-z0-9_-]{1,64})$/);
