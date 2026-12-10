@@ -77,6 +77,31 @@ Object.assign(GT, {
     if (everyone && people.length > 1) return 'Everyone in the lab' + (out.some((t) => t.includes('(?)')) ? ' (?)' : '');
     return out.join(', ');
   },
+  // Who it's for, with the limits (one per lab, MIT nominates, years since PhD,
+  // grad years) as tags underneath; this replaces the separate Restrictions column.
+  whoCell(r) {
+    const c = document.createElement('td'); c.className = 'wide';
+    const t = document.createElement('div'); t.textContent = r.who || ''; c.append(t);
+    const tags = GT.restrictions(r);
+    if (tags.length) {
+      const d = document.createElement('div'); d.className = 'restr';
+      tags.forEach(([x, tip]) => { const sp = document.createElement('span'); sp.className = 'tag retry'; sp.textContent = x; sp.title = tip; d.append(sp); });
+      c.append(d);
+    }
+    return c;
+  },
+  // Could apply cell: the short summary, with every name on hover when the
+  // summary groups people ("All 5 postdocs", "Everyone in the lab").
+  couldCell(r) {
+    const c = document.createElement('td'); c.className = 'wide';
+    const text = GT.couldApply(r); c.textContent = text;
+    const people = GT.rosterRows() || [];
+    const names = people.map((p) => [p, GT.match(r, p)]).filter(([, m]) => m).map(([p, m]) => p.name.trim() + (m.unsure ? ' (?)' : ''));
+    if (names.length && /^(All \d|Both |Everyone)/.test(text) || /, (All \d|Both )/.test(text)) {
+      c.classList.add('has-tip'); c.title = 'Could apply: ' + names.join(', ');
+    }
+    return c;
+  },
   // Applicant menu: names from the roster (an older typed name stays listed).
   ownerField(label, value, save) {
     const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Applicant for ' + label);

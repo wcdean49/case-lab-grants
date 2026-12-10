@@ -47,6 +47,18 @@ const FELLOWSHIPS_HOST = 'fellowships.williamdeanbtc.com';
 
 // Fellowships pages live under /fellowships/ in the assets; shared files
 // (/vendor/) are served as they are.
+// Cloudflare Access service tokens sign in without a person: their token has a
+// common_name (the client ID) and no email.
+function isServiceToken(request) {
+  const jwt = request.headers.get('cf-access-jwt-assertion') || '';
+  const part = jwt.split('.')[1];
+  if (!part) return false;
+  try {
+    const p = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((part.length + 3) % 4)));
+    return !p.email && !!p.common_name;
+  } catch (e) { return false; }
+}
+
 function fellowshipsAsset(request, url) {
   let path = url.pathname;
   if (!path.startsWith('/vendor/')) {
@@ -354,6 +366,11 @@ export default {
       // Cloudflare Access adds this header; without it Access isn't set up yet.
       return new Response('This site needs Cloudflare Access turned on first.', { status: 403 });
     }
+    // The weekly search signs in with an Access service token. It only needs the
+    // roster profile, so a service token can't open the pages, save edits or send email.
+    if (isServiceToken(request) && !(fellowships && url.pathname === '/api/roster-profile' && request.method === 'GET')) {
+      return new Response('Service tokens can only read /api/roster-profile.', { status: 403 });
+    }
     if (!url.pathname.startsWith('/api/')) {
       if (fellowships) return env.ASSETS.fetch(fellowshipsAsset(request, url));
       if (url.pathname === '/fellowships' || url.pathname.startsWith('/fellowships/')) return new Response('Not found', { status: 404 });
@@ -373,8 +390,17 @@ export default {
       const cache = caches.default; const key = new Request('https://logo-cache.invalid/' + dom);
       let res = await cache.match(key);
       if (!res) {
-        const up = await fetch('https://www.google.com/s2/favicons?sz=64&domain=' + dom, { cf: { cacheTtl: 2592000, cacheEverything: true } });
-        if (!up.ok) return new Response('no icon', { status: 404, headers: { 'cache-control': 'public, max-age=86400' } });
+        // Google's icon service first; some sites (nih.gov) aren't in it, so then
+        // try the site's own favicon.
+        let up = null;
+        for (const src of ['https://www.google.com/s2/favicons?sz=64&domain=' + dom, 'https://www.' + dom + '/favicon.ico', 'https://' + dom + '/favicon.ico']) {
+          try {
+            const r = await fetch(src, { cf: { cacheTtl: 2592000, cacheEverything: true }, headers: { 'user-agent': 'Mozilla/5.0 (compatible; CaseLabTracker/1.0)' } });
+            const type = r.headers.get('content-type') || '';
+            if (r.ok && /^image\//.test(type)) { up = r; break; }
+          } catch (e) { /* try the next source */ }
+        }
+        if (!up) return new Response('no icon', { status: 404, headers: { 'cache-control': 'public, max-age=86400' } });
         res = new Response(up.body, { headers: { 'content-type': up.headers.get('content-type') || 'image/png', 'cache-control': 'private, max-age=2592000' } });
         await cache.put(key, res.clone());
       }
