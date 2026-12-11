@@ -13,6 +13,10 @@ FIXES = [
     ("Only editors of this dashboard can change this table.", "Check your connection and try again."),
 ]
 
+# Reporting rules, shared with the Worker (src/report-rules.js).
+RULES = (root / 'src/report-rules.js').read_text().replace('export { RPT_RULES, rptRule, rptDates };', '')
+assert 'export ' not in RULES, 'report-rules.js: only the last line may export'
+
 def page(body_file, title, foot, out, strict=True, site='grants'):
     body = (root / 'scripts' / body_file).read_text()
     for a, b in FIXES:
@@ -32,6 +36,9 @@ def page(body_file, title, foot, out, strict=True, site='grants'):
 <script src="/vendor/d3.min.js"></script>
 <script>
 {(root / 'scripts/shim.js').read_text()}
+</script>
+<script>
+{RULES}
 </script>
 </head>
 <body class="site-{site}">

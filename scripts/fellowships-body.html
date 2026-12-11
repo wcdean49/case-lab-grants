@@ -175,6 +175,7 @@
   </section>
 
 
+
   <section id="materials">
     <div class="card"><h2>Materials library</h2><div class="muted">Links to the pieces that get reused across applications: biosketches, facilities and equipment text, past specific aims, sponsor statements, letters and budgets. Keep the files where they live now (Dropbox, Google Drive, MIT OneDrive) and paste the share link here. Anyone who can open this site sees these links, so only add files that are fine for the whole lab to open. Every cell saves when you leave it.</div>
       <div class="actions"><button type="button" class="btn" id="mat-add">Add a file link</button><span class="warn log-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
@@ -530,7 +531,7 @@ window.GT = {
   CHECK_ITEMS: ['Research proposal drafted', 'Reference letters requested', 'Reference letters received', 'Sponsor statement from Lindsay', 'Training plan', 'CV or biosketch', 'Transcripts or diploma', 'eRA Commons ID (NIH only)'],
   checklistDone(st) { return String((st || {}).checklist || '').split('|').filter((x) => GT.CHECK_ITEMS.includes(x)); },
   CUR_PH: { total_usd: 'e.g. 1500000', start: 'e.g. 2022-09', end: 'e.g. 2027-08' },
-  CUR_FIELDS: ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes'],
+  CUR_FIELDS: ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes', 'report_rule'],
   async saveCurrent(r, patch) {
     const row = {};
     GT.CUR_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
@@ -1806,8 +1807,13 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     // Reporting and renewal dates on current awards (grants).
     const obl = SITE_KIND !== 'fellowships' && GT.obligations ? GT.obligations() : null;
     if (obl) obl.filter((x) => !x.done).forEach((x) => {
-      const t = Date.parse(x.date + 'T00:00:00Z'); const d = Math.round((t - today) / DAY); if (d < -30 || d > 30) return;
-      items.push([t, d <= 7 ? 'bad' : 'warn', `${x.what}: ${x.award}, ${d < 0 ? 'was due' : 'due'} ${day(new Date(t))}`, 'Estimated from the funder\'s usual rules; check the award notice. Tick Done on the Burn-down tab.']);
+      const t = Date.parse(x.date + 'T00:00:00Z'); const d = Math.round((t - today) / DAY); if (d < -365 || d > 60) return;
+      items.push([t, d <= 14 ? 'bad' : 'warn', `${x.what}: ${x.award}, ${d < 0 ? 'was due' : 'due'} ${day(new Date(t))}`, (x.sure ? 'Confirmed date.' : 'Estimated from the funder\'s rules; type the real date on the Reports tab.') + ' Tick Done on the Reports tab once it\'s sent.']);
+    });
+    // NIH-funded papers not in PubMed Central (grants).
+    const pm = SITE_KIND !== 'fellowships' && GT.pmcRows ? GT.pmcRows() : null;
+    if (pm) pm.filter((p) => p.counts && p.state === 'bad').forEach((p) => {
+      items.push([today, 'bad', `Not in PubMed Central: ${p.title.length > 90 ? p.title.slice(0, 87) + '…' : p.title}`, 'NIH-funded papers must be in PMC to count in a progress report. Deposit the accepted manuscript at nihms.nih.gov. See the Reports tab.']);
     });
     // Submitted applications whose usual answer date has passed.
     if (GT.answerBy) o.data.forEach((r) => {
@@ -1961,34 +1967,50 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     const g = groupOf(r ? r.opportunity : st.name, r ? r.category : st.category_short); const d = new Date(sub + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + WAIT[g]);
     return { date: d.toISOString().slice(0, 10), typed: false, months: WAIT[g], group: g };
   };
-  // Reporting and renewal dates on current awards (estimates from usual funder rules).
+  // Reporting dates on current awards (Reports tab). Rules live in src/report-rules.js
+  // (rptDates), shared with the Worker's Monday email. A typed date in the oblig
+  // record (field date) replaces the estimate.
   const ymd = (t) => new Date(t).toISOString().slice(0, 10);
-  const addM = (t, m) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return d.getTime(); };
-  GT.obligations = () => {
-    const c = dash.data('current_funding'); const e = dash.data('current_edits'); const lg = dash.data('log_edits');
-    if (c.status !== 'ok' || e.status !== 'ok' || lg.status !== 'ok') return null;
+  const ymOf = (v) => { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; };
+  GT.curRows = () => {
+    const c = dash.data('current_funding'); const e = dash.data('current_edits');
+    if (c.status !== 'ok' || e.status !== 'ok') return null;
     const em = new Map((e.data || []).map((r) => [String(r.id), r])); const ids = new Set(c.data.map((r) => String(r.id)));
-    const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) })).concat([...em.values()].filter((r) => !ids.has(String(r.id))).map((r) => ({ ...r, id: String(r.id) }))).filter((r) => !r.removed && (r.award || '').trim());
-    const ym = (v) => { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; };
-    const done = new Map((lg.data || []).filter((x) => x.type === 'oblig').map((x) => [String(x.id), x]));
+    return c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) })).concat([...em.values()].filter((r) => !ids.has(String(r.id))).map((r) => ({ ...r, id: String(r.id) }))).filter((r) => !r.removed && (r.award || '').trim());
+  };
+  GT.groupOf = groupOf;
+  GT.obligations = () => {
+    const rows = GT.curRows(); const lg = dash.data('log_edits');
+    if (!rows || lg.status !== 'ok') return null;
+    const recs = new Map((lg.data || []).filter((x) => x.type === 'oblig').map((x) => [String(x.id), x]));
     const today = GT.todayUTC(); const out = [];
-    const add = (id, t, award, what, basis) => { const rec = done.get(id) || {}; if (rec.removed) return; out.push({ id, date: ymd(t), t, award, what, basis, done: rec.status === 'Done', auto: true }); };
     rows.forEach((r) => {
-      const st = ym(r.start); const en0 = ym(r.end); if (st == null || en0 == null) return;
-      const end = addM(en0, 1) - 864e5; // last day of the end month
-      if (end < today - 150 * 864e5) return;
-      const g = groupOf(r.award, r.category); const fed = ['NIH', 'NSF', 'Defense', 'Other federal'].includes(g); const nm = r.award.trim(); const key = (k, t) => `ob_${r.id}_${k}_${ymd(t).slice(0, 7).replace('-', '')}`;
-      for (let y = 1; ; y++) {
-        const ann = addM(st, 12 * y); if (ann >= end - 60 * 864e5) break;
-        const due = g === 'NIH' ? ann - 45 * 864e5 : g === 'NSF' ? ann - 90 * 864e5 : ann;
-        add(key('annual', due), due, nm, `Annual progress report (year ${y})`, g === 'NIH' ? 'NIH progress report (RPPR): about 45 days before each budget year starts' : g === 'NSF' ? 'NSF annual report: 90 days before each budget year ends' : 'Most funders ask for a yearly report around the anniversary');
-      }
-      if (fed) add(key('nce', end - 90 * 864e5), end - 90 * 864e5, nm, 'Decide on a no-cost extension', 'Federal awards allow a one-time extension of up to 12 months; decide well before the end date');
-      if (g !== 'MIT') add(key('next', addM(end, -12)), addM(end, -12), nm, 'Submit the follow-on or renewal application', 'Review takes 6 to 10 months; applying a year before the end avoids a gap in funding');
-      add(key('final', end + (fed ? 120 : 90) * 864e5), end + (fed ? 120 : 90) * 864e5, nm, 'Final report', fed ? 'Federal final reports are due 120 days after the end date' : 'Most foundations want a final report within about 90 days');
+      const en = ymOf(r.end); if (en == null) return;
+      const end = Date.UTC(new Date(en).getUTCFullYear(), new Date(en).getUTCMonth() + 1, 1) - 864e5;
+      if (end < today - 150 * 864e5) return; // ended long ago
+      const nm = r.award.trim();
+      rptDates(r, groupOf(r.award, r.category)).forEach((x) => {
+        const id = `ob_${r.id}_${x.kind}_${ymd(x.t).slice(0, 7).replace('-', '')}`; const rec = recs.get(id);
+        if (rec && rec.removed) return;
+        const typed = !!rec && isDate(rec.date); const date = typed ? rec.date : ymd(x.t);
+        out.push({ id, date, t: Date.parse(date + 'T00:00:00Z'), est: ymd(x.t), award: nm, awardId: r.id, what: x.what, basis: x.basis, done: !!rec && rec.status === 'Done', auto: true, sure: typed, rec: rec ? { ...rec, id } : null });
+      });
     });
-    [...done.values()].filter((x) => !x.removed && /^om/.test(String(x.id)) && isDate(x.deadline)).forEach((x) => out.push({ id: String(x.id), date: x.deadline, t: Date.parse(x.deadline + 'T00:00:00Z'), award: x.topic || '', what: x.name || 'Reporting date', basis: x.notes || 'Added by hand', done: x.status === 'Done', auto: false, rec: x }));
+    [...recs.values()].filter((x) => !x.removed && /^om/.test(String(x.id)) && isDate(x.deadline)).forEach((x) => out.push({ id: String(x.id), date: x.deadline, t: Date.parse(x.deadline + 'T00:00:00Z'), award: x.topic || '', what: x.name || 'Reporting date', basis: x.notes || 'Added by hand', done: x.status === 'Done', auto: false, sure: true, rec: x }));
     return out.sort((a, b) => a.t - b.t);
+  };
+  // Papers for the public access check: /api/nih plus the choices saved on the
+  // site (log records pm<pmid>, status 'NIH-funded' or 'Not NIH-funded').
+  GT.pmcRows = () => {
+    const n = dash.data('nih'); const lg = dash.data('log_edits');
+    if (n.status !== 'ok' || !n.data || lg.status !== 'ok') return null;
+    const recs = new Map((lg.data || []).filter((x) => x.type === 'pmc').map((x) => [String(x.id), x]));
+    return (n.data.papers || []).filter((p) => !p.preprint).map((p) => {
+      const rec = recs.get('pm' + p.pmid) || null; const auto = !!(p.linked || p.nih);
+      const counts = rec && rec.status === 'NIH-funded' ? true : rec && rec.status === 'Not NIH-funded' ? false : auto;
+      const state = p.pmcid ? 'ok' : p.nihms ? 'wait' : 'bad';
+      return { ...p, rec, auto, counts, state };
+    });
   };
   GT.mixTotals = () => {
     const c = dash.data('current_funding'); const e = dash.data('current_edits'); const list = GT.applications ? GT.applications() : null;
@@ -2029,22 +2051,116 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   });
   let obligAll = false;
   document.querySelectorAll('#oblig-all').forEach((cb) => cb.addEventListener('change', () => { obligAll = cb.checked; dash.draw('oblig'); }));
+  const pill = (cls, text, title) => { const sp = document.createElement('span'); sp.className = 'rp-pill ' + cls; sp.textContent = text; if (title) sp.title = title; return sp; };
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  // Save a report date's record: the estimate's details go with the first save.
+  const saveOb = (x, patch) => save(x.rec || { id: x.id }, x.auto && !x.rec ? { type: 'oblig', topic: x.award, name: x.what, deadline: x.est, ...patch } : patch);
   dash.draw('oblig', (tb) => {
     if (keep(tb)) return; const list = GT.obligations(); if (!list) return;
-    const today = new Date().toISOString().slice(0, 10); const soon = new Date(Date.now() + 548 * 864e5).toISOString().slice(0, 10);
-    const show = list.filter((x) => obligAll || (!x.done && x.date >= new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10) && x.date <= soon));
-    if (!show.length) { empty(tb, 5, list.length ? 'Nothing due in the next 18 months.' : 'Fill in Total $, Start and End in the funding table to see dates.'); return; }
+    const today = todayStr(); const soon = new Date(Date.now() + 548 * 864e5).toISOString().slice(0, 10); const back = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+    const show = list.filter((x) => obligAll || (!x.done && x.date >= back && x.date <= soon));
+    // Anything not ticked in the past year stays on the list until it's ticked.
+    if (!show.length) { empty(tb, 6, list.length ? 'Nothing due in the next 18 months.' : 'Fill in Start and End for each award in the table above to see dates.'); return; }
     tb.replaceChildren(...show.map((x) => {
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = x.done; cb.setAttribute('aria-label', 'Done: ' + x.what);
-      cb.onchange = () => save(x.rec || { id: x.id }, x.auto ? { type: 'oblig', status: cb.checked ? 'Done' : '', topic: x.award, name: x.what, deadline: x.date } : { status: cb.checked ? 'Done' : '' });
-      const due = document.createElement('span'); due.textContent = fmt(new Date(x.date + 'T00:00:00Z')); if (!x.done && x.date < today) due.className = 'warn';
-      if (!x.auto) { const tr = row([inp(x.rec, 'deadline', 'yyyy-mm-dd'), inp(x.rec, 'topic', 'Award'), inp(x.rec, 'name', 'What is due', true), inp(x.rec, 'notes', 'Why this date', true), cb]); return tr; }
+      cb.onchange = () => saveOb(x, { status: cb.checked ? 'Done' : '' });
+      const late = !x.done && x.date < today;
+      const sure = x.done ? pill('ok', 'Done') : late ? pill('bad', 'Overdue', x.sure ? 'Past the confirmed date' : 'Past the estimated date. If it was already sent, tick Done.') : x.sure ? pill('ok', 'Confirmed') : pill('wait', 'Estimate', 'From the funder rule. Type the real date in the Due box.');
+      if (!x.auto) return row([inp(x.rec, 'deadline', 'yyyy-mm-dd'), sure, inp(x.rec, 'topic', 'Award'), inp(x.rec, 'name', 'What is due', true), inp(x.rec, 'notes', 'Why this date', true), cb]);
+      const due = document.createElement('input'); due.type = 'text'; due.className = 'field dt'; due.value = x.date; due.setAttribute('aria-label', 'Due date (yyyy-mm-dd) for ' + x.what);
+      due.title = x.sure ? `Typed on the site. The rule gives ${x.est}; clear the box to go back to it.` : 'Estimated from the funder rule. Type the real date (yyyy-mm-dd) to confirm it.';
+      due.onchange = () => { const v = due.value.trim(); if (v && !isDate(v)) { due.value = x.date; return; } saveOb(x, { date: v === x.est && !x.sure ? '' : v }); };
+      due.onkeydown = (e) => { if (e.key === 'Enter') due.blur(); };
       const b = document.createElement('span'); b.className = 'muted'; b.textContent = x.basis;
-      return row([due, x.award, x.what, b, cb]);
+      return row([due, sure, x.award, x.what, b, cb]);
     }));
   });
-  document.querySelectorAll('#oblig-add').forEach((b) => b.addEventListener('click', () => save({ id: 'om' + Date.now().toString(36) }, { type: 'oblig', name: 'Progress report', deadline: new Date().toISOString().slice(0, 10) })));
-  const redraw = () => ['po', 'honors', 'mix', 'oblig', 'materials', 'swap', 'alumni', 'alumni-sum'].forEach((n) => dash.draw(n));
+  document.querySelectorAll('#oblig-add').forEach((b) => b.addEventListener('click', () => save({ id: 'om' + Date.now().toString(36) }, { type: 'oblig', name: 'Progress report', deadline: todayStr() })));
+
+  // Awards and their reporting rules (Reports tab).
+  const repAwards = () => (GT.curRows() || []).filter((r) => !/chair|honor/i.test(r.category || '') && !/applying/i.test(r.status || ''));
+  const nihFor = (r) => {
+    const n = dash.data('nih'); if (n.status !== 'ok' || !n.data) return null;
+    const t = String(r.award || '').replace(/\s/g, '').toUpperCase();
+    return (n.data.projects || []).find((p) => p.core && t.includes(String(p.core).toUpperCase())) || null;
+  };
+  dash.draw('rep-awards', (tb) => {
+    if (keep(tb)) return; const rows = GT.curRows(); const obl = GT.obligations(); if (!rows || !obl) return;
+    const list = repAwards(); if (!list.length) { empty(tb, 6, 'No awards in the funding table yet.'); return; }
+    const today = todayStr();
+    tb.replaceChildren(...list.map((r) => {
+      const g = groupOf(r.award, r.category); const ph = GT.CUR_PH || {};
+      const cell = (k) => { const i = document.createElement('input'); i.type = 'text'; i.className = 'field dt'; i.placeholder = ph[k] || 'yyyy-mm'; i.value = r[k] || ''; i.setAttribute('aria-label', k + ' for ' + r.award);
+        i.onchange = () => { const v = i.value.trim(); if (v && !/^\d{4}-\d{1,2}$/.test(v)) { i.value = r[k] || ''; return; } GT.saveCurrent(r, { [k]: v }); }; i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); }; return i; };
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Report schedule for ' + r.award);
+      const auto = rptRule(r.award, g, '');
+      Object.entries(RPT_RULES).forEach(([k, lbl]) => { const o = document.createElement('option'); o.value = k; o.textContent = k === 'auto' ? `${lbl}: ${RPT_RULES[auto]}` : lbl; sel.append(o); });
+      sel.value = RPT_RULES[r.report_rule] ? r.report_rule : 'auto';
+      sel.onchange = () => GT.saveCurrent(r, { report_rule: sel.value === 'auto' ? '' : sel.value });
+      const nih = document.createElement('div'); nih.className = 'muted'; const p = nihFor(r);
+      if (p) {
+        nih.textContent = `Project ${p.start || '?'} to ${p.end || '?'}` + (p.budget_end ? `; budget year ends ${p.budget_end}` : '') + (p.fy ? ` (FY${p.fy})` : '');
+        const s0 = (p.start || '').slice(0, 7); const e0 = (p.end || '').slice(0, 7);
+        if ((s0 && s0 !== String(r.start || '').replace(/-(\d)$/, '-0$1')) || (e0 && e0 !== String(r.end || '').replace(/-(\d)$/, '-0$1'))) {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Use NIH dates'; b.title = `Set Start to ${s0} and End to ${e0}`;
+          b.onclick = () => GT.saveCurrent(r, { start: s0 || r.start, end: e0 || r.end });
+          nih.append(document.createElement('br'), b);
+        }
+      } else nih.textContent = g === 'NIH' ? (dash.data('nih').status === 'ok' ? 'Not found in NIH records' : 'Checking…') : '';
+      const next = obl.find((x) => x.awardId === r.id && !x.done && x.date >= new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10));
+      const nx = document.createElement('span');
+      if (rptRule(r.award, g, r.report_rule) === 'none') { nx.className = 'muted'; nx.textContent = 'No reports tracked'; }
+      else if (!ymOf(r.start) || !ymOf(r.end)) { nx.className = 'warn'; nx.textContent = 'Add Start and End to see dates'; }
+      else if (next) { nx.textContent = `${fmt(new Date(next.date + 'T00:00:00Z'))}: ${next.what}${next.sure ? '' : ' (estimate)'}`; if (next.date < today) nx.className = 'warn'; }
+      else { nx.className = 'muted'; nx.textContent = 'Nothing left to report'; }
+      const nm = document.createElement('div'); nm.textContent = r.award; const sub = document.createElement('div'); sub.className = 'muted'; sub.textContent = [g, r.status].filter(Boolean).join(' · '); nm.append(sub);
+      return row([nm, cell('start'), cell('end'), sel, nih, nx]);
+    }));
+  });
+  dash.draw('rep-kpis', (box) => {
+    const obl = GT.obligations(); if (!obl) return; const pm = GT.pmcRows();
+    const today = todayStr(); const in60 = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10); const back = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+    const open = obl.filter((x) => !x.done); const late = open.filter((x) => x.date < today && x.date >= back); const soon = open.filter((x) => x.date >= today && x.date <= in60);
+    const nxt = open.find((x) => x.date >= today);
+    const counted = pm ? pm.filter((p) => p.counts) : null; const missing = counted ? counted.filter((p) => p.state !== 'ok') : null;
+    const card = (lab, val, sub, cls) => { const d = document.createElement('div'); d.className = 'card kpi'; const l = document.createElement('div'); l.className = 'lab'; l.textContent = lab; const v = document.createElement('div'); v.className = 'val' + (cls ? ' ' + cls : ''); v.textContent = val; const s2 = document.createElement('div'); s2.className = 'sub'; s2.textContent = sub; d.append(l, v, s2); return d; };
+    box.replaceChildren(
+      card('Due in the next 60 days', String(soon.length), nxt ? `Next: ${nxt.what.replace(/ \(.*\)$/, '')}, ${fmt(new Date(nxt.date + 'T00:00:00Z'))}` : 'Nothing scheduled'),
+      card('Past due, not ticked', String(late.length), late.length ? 'Tick Done if already sent' : 'All caught up', late.length ? 'warn' : ''),
+      card('NIH papers in PMC', counted ? `${counted.length - missing.length} of ${counted.length}` : '…', counted ? (dash.data('nih').data.checked_at ? 'Checked ' + fmt(new Date(dash.data('nih').data.checked_at)) : '') : 'Checking PubMed'),
+      card('Not in PMC yet', missing ? String(missing.length) : '…', missing && missing.length ? `${missing.filter((p) => p.state === 'wait').length} deposited, waiting; each needs a PMCID for the next RPPR` : 'Nothing missing', missing && missing.length ? 'warn' : ''));
+  });
+
+  // NIH public access: papers in PubMed Central.
+  let pmcAll = false;
+  document.querySelectorAll('#pmc-all').forEach((cb) => cb.addEventListener('change', () => { pmcAll = cb.checked; dash.draw('pmc'); }));
+  document.querySelectorAll('#pmc-refresh').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; b.textContent = 'Checking…'; await dash.loadNih(true); b.disabled = false; b.textContent = 'Check again now'; }));
+  const savePm = (p, patch) => save(p.rec || { id: 'pm' + p.pmid }, p.rec ? patch : { type: 'pmc', name: p.title.slice(0, 300), link: 'https://pubmed.ncbi.nlm.nih.gov/' + p.pmid + '/', ...patch });
+  dash.draw('pmc', (tb) => {
+    if (keep(tb)) return; const n = dash.data('nih');
+    if (n.status === 'error' || (n.data && n.data.error && !(n.data.papers || []).length)) { empty(tb, 6, 'Couldn\'t reach PubMed or NIH RePORTER just now' + (n.data && n.data.error ? ` (${n.data.error})` : '') + '. Try "Check again now" later.'); return; }
+    const all = GT.pmcRows(); if (!all) { empty(tb, 6, 'Checking PubMed and NIH RePORTER…'); return; }
+    const rank = { bad: 0, wait: 1, ok: 2 };
+    const list = all.filter((p) => pmcAll || p.counts).sort((a, b) => (b.counts - a.counts) || (rank[a.state] - rank[b.state]) || String(b.date).localeCompare(String(a.date)));
+    if (!list.length) { empty(tb, 6, all.length ? 'No papers with an NIH grant listed. Tick the box above to see the rest.' : 'No papers found yet.'); return; }
+    tb.replaceChildren(...list.map((p) => {
+      const t = document.createElement('div'); const a = document.createElement('a'); a.href = 'https://pubmed.ncbi.nlm.nih.gov/' + p.pmid + '/'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p.title || 'PMID ' + p.pmid; t.append(a);
+      const j = document.createElement('div'); j.className = 'muted'; j.textContent = [p.journal, 'PMID ' + p.pmid].filter(Boolean).join(' · '); t.append(j);
+      const gr = document.createElement('span'); gr.className = 'muted'; gr.textContent = (p.grants || []).join(', ') || (p.linked ? 'Linked by NIH' : 'None listed');
+      let st;
+      if (p.state === 'ok') { st = document.createElement('a'); st.href = `https://pmc.ncbi.nlm.nih.gov/articles/${p.pmcid}/`; st.target = '_blank'; st.rel = 'noopener'; st.append(pill('ok', 'In PMC · ' + p.pmcid)); }
+      else if (p.state === 'wait') st = pill('wait', 'Deposited (' + p.nihms + '), not in PMC yet', 'The manuscript is in the NIH Manuscript Submission system (NIHMS). PMC usually posts it within a few weeks; if it has been longer, check NIHMS for a step waiting on the author, such as approving the web version.');
+      else st = pill(p.counts ? 'bad' : '', p.counts ? 'Not in PMC' : 'Not in PMC (not needed)', p.counts ? 'Deposit the accepted manuscript at nihms.nih.gov, or ask the journal to deposit the final version. Until it has a PMCID it can\'t be reported as compliant in the RPPR.' : '');
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Counts for public access: ' + p.title);
+      [['', `Automatic: ${p.auto ? 'NIH-funded' : 'not NIH-funded'}`], ['NIH-funded', 'NIH-funded'], ['Not NIH-funded', 'Not NIH-funded']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.append(o); });
+      sel.value = (p.rec && p.rec.status) || ''; sel.onchange = () => savePm(p, { status: sel.value });
+      const note = document.createElement('input'); note.type = 'text'; note.className = 'field wide'; note.placeholder = 'e.g. NIHMS approval sent to Lindsay'; note.value = (p.rec && p.rec.notes) || ''; note.setAttribute('aria-label', 'Notes for ' + p.title);
+      note.onchange = () => savePm(p, { notes: note.value }); note.onkeydown = (e) => { if (e.key === 'Enter') note.blur(); };
+      const tr = row([t, p.date ? fmt(new Date(p.date + 'T00:00:00Z')) : '', gr, st, sel, note]); tr.firstChild.className = 'ttl'; if (!p.counts) tr.className = 'off';
+      return tr;
+    }));
+  });
+  const redraw = () => ['po', 'honors', 'mix', 'oblig', 'rep-awards', 'rep-kpis', 'pmc', 'materials', 'swap', 'alumni', 'alumni-sum'].forEach((n) => dash.draw(n));
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setTimeout(redraw, 0)));
 })();
 </script>
@@ -2056,7 +2172,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
 (function () {
   const gt = document.querySelector('.gt'); if (!gt) return;
   const SITE = document.body.classList.contains('site-fellowships') ? 'fellowships' : 'grants';
-  const TABS = ['progress', 'burn', 'outreach', 'materials', 'people'];
+  const TABS = ['progress', 'burn', 'reports', 'outreach', 'materials', 'people'];
   // On the People tab, the roster sits with the rest so it can move too.
   const people = document.getElementById('people'); const roster = document.getElementById('roster');
   if (people && roster) people.append(roster);
@@ -2134,7 +2250,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     const o = dash.data('opportunities'); const byId = new Map(((o.data) || []).map((r) => [String(r.id), r]));
     const cur = dash.data('current_funding'); const curById = new Map(((cur.data) || []).map((r) => [String(r.id), r]));
     const ros = dash.data('roster'); const rosById = new Map(((ros.data) || []).map((r) => [String(r.id), r]));
-    const LOG = { po: 'Program officer note', honor: 'Honor', material: 'Materials link', swap: 'Draft review', alum: 'Alumni entry', oblig: 'Reporting date' };
+    const LOG = { po: 'Program officer note', honor: 'Honor', material: 'Materials link', swap: 'Draft review', alum: 'Alumni entry', oblig: 'Reporting date', pmc: 'Public access' };
     const out = [];
     (src.grants.data || []).forEach((x) => { const r = byId.get(String(x.id)); out.push({ kind: 'grants', x, label: r ? r.opportunity : (x.name || 'Past application'), detail: x.status ? 'status ' + x.status : '' }); });
     (src.current.data || []).forEach((x) => { const r = curById.get(String(x.id)) || {}; out.push({ kind: 'current', x, label: 'Funding: ' + (x.award || r.award || 'award'), detail: '' }); });
@@ -2254,11 +2370,12 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     spark: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
     check: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   };
   const MAP = [
-    [/Needs attention/, 'bell'], [/Deadlines|deadline/, 'cal'], [/All opportunities/, 'list'], [/In progress/, 'send'], [/Expired/, 'archive'],
-    [/funding|Money left|Left at the start|Burn/i, 'wallet'], [/Funder mix/, 'pie'], [/Reporting and renewal/, 'flag'],
+    [/Report deadlines|Reporting rules|Reports and/, 'flag'], [/PubMed Central/, 'book'], [/Needs attention/, 'bell'], [/Deadlines|deadline/, 'cal'], [/All opportunities/, 'list'], [/In progress/, 'send'], [/Expired/, 'archive'],
+    [/funding|Money left|Left at the start|Burn/i, 'wallet'], [/Funder mix/, 'pie'],
     [/Applications by year|Dollars|By funder|By person|Pipeline|Long-term|Effort/, 'bars'], [/What if/, 'spark'], [/Resubmission|Past and other|All applications/, 'pen'],
     [/Program officer/, 'phone'], [/Honors/, 'award'], [/Materials/, 'file'], [/Recent changes/, 'clock'], [/Recently removed/, 'undo'],
     [/People|roster|New-hire|Alumni|Draft swap|Letters|by person/i, 'users'], [/windows|Not in the chart/, 'check'],

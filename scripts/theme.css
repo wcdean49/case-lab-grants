@@ -135,6 +135,21 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt .todo li.lvl-info { border-left-color: var(--accent); }
 .gt #letters tr.crowded td { color: var(--color-bad); }
 .gt #resub td.wide input { min-width: 16rem; }
+/* Reports tab (grants): report deadlines and PubMed Central check */
+.gt[data-tab="reports"] > :not(header):not(nav):not(#reports) { display: none !important; }
+.gt:not([data-tab="reports"]) > #reports { display: none; }
+.gt #reports { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #reports .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #reports input.field.wide { min-width: 14rem; }
+.gt #reports input.field.dt { width: 7.5em; }
+.gt #reports select { font: inherit; font-size: var(--cds-font-size-caption); max-width: 20rem; }
+.gt .rp-pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; }
+.gt .rp-pill.ok { background: rgba(47,111,79,.12); border-color: #2f6f4f; }
+.gt .rp-pill.wait { background: rgba(201,150,43,.14); border-color: #c9962b; }
+.gt .rp-pill.bad { background: rgba(178,60,60,.12); border-color: var(--color-bad); color: var(--color-bad); }
+.gt #pmc td.ttl { min-width: 18em; max-width: 34em; }
+.gt #pmc td.ttl a { color: inherit; }
+.gt #pmc tr.off td { opacity: .6; }
 /* Contacts and honors tab (grants), funder mix, checklist */
 .gt[data-tab="outreach"] > :not(header):not(nav):not(#outreach) { display: none !important; }
 .gt:not([data-tab="outreach"]) > #outreach { display: none; }

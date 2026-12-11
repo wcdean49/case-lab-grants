@@ -14,6 +14,7 @@
     lab: { status: 'ok', data: [] },
     fellow: { status: 'ok', data: null },
     weekly: { status: 'loading', data: null },
+    nih: { status: 'loading', data: null },
   };
   const calcs = new Map();
   const draws = new Map();
@@ -59,6 +60,15 @@
       render();
     },
     onData(fn) { dataHooks.push(fn); fn(); },
+    // NIH records and the PubMed Central check (grants site, Reports tab).
+    async loadNih(refresh) {
+      try {
+        const r = await fetch('/api/nih' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin', cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        sources.nih = { status: 'ok', data: await r.json() };
+      } catch (e) { console.error('nih', e); if (sources.nih.status !== 'ok') sources.nih = { status: 'error', data: null }; }
+      render();
+    },
   };
   window.dash = dash;
 
@@ -139,6 +149,7 @@
     ]);
     document.querySelectorAll('.dash-skeleton').forEach((el) => el.classList.remove('dash-skeleton'));
     render();
+    if (document.getElementById('pmc')) dash.loadNih(false); else sources.nih = { status: 'ok', data: null };
     // Pick up other people's edits every minute.
     setInterval(async () => { if (document.hidden) return; await loadState(); render(); }, 60000);
     let w = window.innerWidth;

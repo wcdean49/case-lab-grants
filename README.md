@@ -17,6 +17,7 @@ Each site has its own Cloudflare Access list, its own pages and its own saved ed
 | `public/fellowships/data/current_funding.csv` | Fellowships lab members hold now (starting rows) |
 | `public/data/opportunities.csv` | The grant list. The weekly update replaces this file |
 | `public/data/current_funding.csv` | Her current and past awards (starting rows) |
+| `src/report-rules.js` | Reporting rules for current awards (NIH, NSF, AFOSR, ARPA-H, foundations). The Worker uses it for the Monday email and `scripts/build.py` copies it into the grants page for the Reports tab |
 | `src/worker.js` | Picks the site by hostname and saves shared edits (status, owner, next step, notes, amount awarded, current-funding cells) in Cloudflare KV |
 | `scripts/tracker-body.html`, `scripts/shim.js`, `scripts/theme.css` | Sources for the pages. `scripts/make_fellowships_body.py` makes the fellowships page from the grants page, so both keep the same design and features |
 
@@ -61,6 +62,11 @@ Edit `public/fellowships/data/opportunities.csv` (same columns) and push. `pytho
 
 ## Updating the grant list
 Replace `public/data/opportunities.csv` (same columns) and push. To change the page itself, edit the files in `scripts/`, run `python3 scripts/build.py`, and push.
+
+## Reports tab (grants site)
+- **Awards and their reporting rules**: Start, End and a report schedule for each award (picked from the funder unless changed).
+- **Report deadlines**: dates from `src/report-rules.js`, marked Estimate until someone types the real date, which then shows as Confirmed. Ticking Done saves for everyone. Items due in the next 60 days, or past due and not ticked, go in Needs attention and the Monday email.
+- **NIH public access**: `GET /api/nih` asks NIH RePORTER (her NIH projects and the papers NIH links to them) and PubMed (her MIT papers since 2021) once a day and caches the answer in KV (`cache:nih`). Papers that are NIH-funded and have no PMCID are flagged on the page and in the Monday email. The PubMed search and PI name are `PUBMED_TERM` and `NIH_PI` in `src/worker.js`.
 
 ## Weekly update and email
 
