@@ -5,11 +5,13 @@
 //   fellowships.williamdeanbtc.com  -> public/fellowships/, KV keys fg:<id>, fc:<id>
 // Cloudflare Access sits in front of each hostname, so only people on that
 // hostname's Access list reach it. Each site sees only its own pages and data.
+import { rptDates } from './report-rules.js';
+
 const MAX = 20000;
 // requested_usd, submitted_on and decided_on feed the Progress tab; name,
 // category_short and removed are for applications added there by hand.
 const GRANT_FIELDS = ['status', 'owner', 'next_step', 'note', 'awarded_usd', 'requested_usd', 'submitted_on', 'decided_on', 'name', 'category_short', 'removed', 'resub_score', 'resub_critiques', 'resub_plan', 'resub_on', 'checklist', 'hours', 'partners', 'answer_by', 'updated_at'];
-const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes', 'removed', 'updated_at'];
+const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes', 'report_rule', 'removed', 'updated_at'];
 // Lab roster (fellowships site): who is in the lab, for matching fellowships.
 const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'f_usd', 'f_from', 'goal', 'topic', 'phd_from', 'visa', 'notes', 'removed', 'updated_at'];
 // Program officer contacts and honors/nominations (grants site): one record each.
@@ -100,31 +102,125 @@ function funderGroup1(t) {
   return 'Foundation';
 }
 function funderGroup(name, cat) { const g = funderGroup1(name); return g !== 'Foundation' ? g : funderGroup1(cat); }
-// Same rules as GT.obligations on the page: yearly reports, extension decision,
-// follow-on application and final report for each current award with dates.
+// Reporting dates on current awards, from src/report-rules.js (the page's
+// Reports tab uses the same file). A date typed on the site replaces the estimate.
 async function obligations(env) {
   const r = await env.ASSETS.fetch(new Request(SITE + '/data/current_funding.csv'));
   const seed = r.ok ? parseCsv(await r.text()) : [];
   const edits = new Map((await listAll(env.STORE, 'c:')).map((e) => [String(e.id), e]));
   const ids = new Set(seed.map((x) => String(x.id)));
   const rows = seed.map((x) => ({ ...x, ...(edits.get(String(x.id)) || {}), id: String(x.id) })).concat([...edits.values()].filter((e) => !ids.has(String(e.id)))).filter((x) => !x.removed && String(x.award || '').trim());
-  const done = new Map((await listAll(env.STORE, 'l:')).filter((x) => x.type === 'oblig').map((x) => [String(x.id), x]));
-  const ym = (v) => { const m = /^(\d{4})-(\d{1,2})$/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; };
-  const addM = (t, m) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return d.getTime(); };
+  const recs = new Map((await listAll(env.STORE, 'l:')).filter((x) => x.type === 'oblig').map((x) => [String(x.id), x]));
   const ymd = (t) => new Date(t).toISOString().slice(0, 10);
+  const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
   const out = [];
-  const add = (id, t, award, what) => { const x = done.get(id) || {}; if (x.removed || x.status === 'Done') return; out.push({ t, award, what }); };
   for (const x of rows) {
-    const st = ym(x.start); const en0 = ym(x.end); if (st == null || en0 == null) continue;
-    const end = addM(en0, 1) - DAY; const g = funderGroup(x.award, x.category); const fed = ['NIH', 'NSF', 'Defense', 'Other federal'].includes(g); const nm = x.award.trim();
-    const key = (k, t) => `ob_${x.id}_${k}_${ymd(t).slice(0, 7).replace('-', '')}`;
-    for (let y = 1; ; y++) { const ann = addM(st, 12 * y); if (ann >= end - 60 * DAY) break; const due = g === 'NIH' ? ann - 45 * DAY : g === 'NSF' ? ann - 90 * DAY : ann; add(key('annual', due), due, nm, `Annual progress report (year ${y})`); }
-    if (fed) add(key('nce', end - 90 * DAY), end - 90 * DAY, nm, 'Decide on a no-cost extension');
-    if (g !== 'MIT') add(key('next', addM(end, -12)), addM(end, -12), nm, 'Submit the follow-on or renewal application');
-    add(key('final', end + (fed ? 120 : 90) * DAY), end + (fed ? 120 : 90) * DAY, nm, 'Final report');
+    const nm = x.award.trim();
+    for (const d of rptDates(x, funderGroup(x.award, x.category))) {
+      const rec = recs.get(`ob_${x.id}_${d.kind}_${ymd(d.t).slice(0, 7).replace('-', '')}`) || {};
+      if (rec.removed || rec.status === 'Done') continue;
+      const typed = isDay(rec.date);
+      out.push({ t: typed ? Date.parse(rec.date + 'T00:00:00Z') : d.t, award: nm, what: d.what, sure: typed });
+    }
   }
-  for (const x of done.values()) if (!x.removed && x.status !== 'Done' && /^om/.test(String(x.id)) && /^\d{4}-\d{2}-\d{2}$/.test(x.deadline || '')) out.push({ t: Date.parse(x.deadline + 'T00:00:00Z'), award: x.topic || '', what: x.name || 'Reporting date' });
+  for (const x of recs.values()) if (!x.removed && x.status !== 'Done' && /^om/.test(String(x.id)) && isDay(x.deadline)) out.push({ t: Date.parse(x.deadline + 'T00:00:00Z'), award: x.topic || '', what: x.name || 'Reporting date', sure: true });
   return out;
+}
+
+// ---- NIH records and the PubMed Central check ------------------------------
+// GET /api/nih (grants site): her NIH projects from NIH RePORTER, the papers NIH
+// links to them, and her MIT papers from PubMed, each with its PMC status.
+// Cached in KV for a day; ?refresh=1 checks again.
+const NIH_PI = { first_name: 'Lindsay', last_name: 'Case' };
+const PUBMED_TERM = 'Case LB[au] AND (Massachusetts Institute of Technology[ad] OR MIT[ad]) AND 2021:3000[dp]';
+const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const unxml = (v) => String(v || '').replace(/<[^>]+>/g, '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m)).replace(/\s+/g, ' ').trim();
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function parsePubmed(xml) {
+  return String(xml).split(/<PubmedArticle>/).slice(1).map((a0) => {
+    const a = a0.split('</PubmedArticle>')[0];
+    const one = (re, src = a) => { const m = re.exec(src); return m ? m[1] : ''; };
+    const pmid = one(/<PMID[^>]*>(\d+)<\/PMID>/);
+    const title = unxml(one(/<ArticleTitle[^>]*>([\s\S]*?)<\/ArticleTitle>/) || one(/<VernacularTitle[^>]*>([\s\S]*?)<\/VernacularTitle>/));
+    const journal = unxml(one(/<ISOAbbreviation>([\s\S]*?)<\/ISOAbbreviation>/) || one(/<Journal>[\s\S]*?<Title>([\s\S]*?)<\/Title>/));
+    let date = '';
+    const ad = /<ArticleDate[^>]*>\s*<Year>(\d{4})<\/Year>\s*<Month>(\d{1,2})<\/Month>\s*<Day>(\d{1,2})<\/Day>/.exec(a);
+    if (ad) date = `${ad[1]}-${ad[2].padStart(2, '0')}-${ad[3].padStart(2, '0')}`;
+    else {
+      const pd = one(/<PubDate>([\s\S]*?)<\/PubDate>/); const y = one(/<Year>(\d{4})<\/Year>/, pd) || one(/(\d{4})/, one(/<MedlineDate>(.*?)<\/MedlineDate>/, pd));
+      const mo = one(/<Month>(\w+)<\/Month>/, pd) || one(/\d{4}\s+([A-Za-z]{3})/, one(/<MedlineDate>(.*?)<\/MedlineDate>/, pd)); const dd = one(/<Day>(\d+)<\/Day>/, pd);
+      const mn = /^\d+$/.test(mo) ? +mo : MON[mo.slice(0, 3).toLowerCase()] || 1;
+      if (y) date = `${y}-${String(mn).padStart(2, '0')}-${String(+dd || 1).padStart(2, '0')}`;
+    }
+    // The article's own IDs come first in PubmedData, before any reference list.
+    const ids = one(/(<ArticleIdList>[\s\S]*?<\/ArticleIdList>)/, (a.split('<PubmedData>')[1] || '').split('<ReferenceList')[0]);
+    const pmcid = one(/<ArticleId IdType="pmc">\s*(PMC\d+)\s*<\/ArticleId>/, ids);
+    const nihms = one(/<ArticleId IdType="mid">\s*(NIHMS\d+)\s*<\/ArticleId>/, ids);
+    const grants = [...a.matchAll(/<Grant>([\s\S]*?)<\/Grant>/g)].map((g) => ({ id: unxml(one(/<GrantID>([\s\S]*?)<\/GrantID>/, g[1])), agency: unxml(one(/<Agency>([\s\S]*?)<\/Agency>/, g[1])) }));
+    const nihG = grants.filter((g) => /\bNIH\b|\bHHS\b|National Institutes of Health/i.test(g.agency));
+    const preprint = /<PublicationType[^>]*>Preprint<\/PublicationType>/.test(a);
+    return { pmid, title, journal, date, pmcid, nihms, nih: nihG.length > 0, grants: [...new Set(nihG.map((g) => g.id || g.agency))].slice(0, 6), preprint };
+  }).filter((p) => p.pmid);
+}
+const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '');
+async function nihData(env, refresh) {
+  const KEY = 'cache:nih';
+  if (!refresh) {
+    const c = await env.STORE.get(KEY, 'json');
+    if (c && Date.now() - Date.parse(c.checked_at) < DAY) return c;
+  }
+  const out = { checked_at: new Date().toISOString(), projects: [], papers: [], errors: [] };
+  const UA = { 'user-agent': 'CaseLabTracker/1.0 (private lab tracker)', accept: 'application/json' };
+  let linked = [];
+  try {
+    const r = await fetch('https://api.reporter.nih.gov/v2/projects/search', { method: 'POST', headers: { ...UA, 'content-type': 'application/json' }, body: JSON.stringify({ criteria: { pi_names: [NIH_PI] }, include_fields: ['ProjectNum', 'CoreProjectNum', 'FiscalYear', 'ProjectStartDate', 'ProjectEndDate', 'BudgetStart', 'BudgetEnd', 'AwardAmount', 'ActivityCode', 'Organization', 'ProjectTitle'], offset: 0, limit: 100 }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const latest = new Map();
+    for (const p of (await r.json()).results || []) {
+      const core = p.core_project_num || String(p.project_num || '').replace(/^\d/, '').replace(/-.*$/, '');
+      const prev = latest.get(core);
+      if (!prev || (p.fiscal_year || 0) > (prev.fiscal_year || 0)) latest.set(core, p);
+    }
+    out.projects = [...latest.entries()].map(([core, p]) => ({ core, num: p.project_num || '', fy: p.fiscal_year || '', start: isoDay(p.project_start_date), end: isoDay(p.project_end_date), budget_start: isoDay(p.budget_start), budget_end: isoDay(p.budget_end), amount: p.award_amount || '', activity: p.activity_code || '', org: (p.organization && p.organization.org_name) || '', title: p.project_title || '' }));
+    if (out.projects.length) {
+      const r2 = await fetch('https://api.reporter.nih.gov/v2/publications/search', { method: 'POST', headers: { ...UA, 'content-type': 'application/json' }, body: JSON.stringify({ criteria: { core_project_nums: out.projects.map((p) => p.core) }, offset: 0, limit: 500 }) });
+      if (!r2.ok) throw new Error('HTTP ' + r2.status + ' (publications)');
+      linked = [...new Set(((await r2.json()).results || []).map((x) => String(x.pmid)).filter((x) => /^\d+$/.test(x)))];
+    }
+  } catch (e) { out.errors.push('NIH RePORTER: ' + (e && e.message ? e.message : e)); }
+  try {
+    const q = new URLSearchParams({ db: 'pubmed', retmode: 'json', retmax: '200', sort: 'pub_date', tool: 'case-lab-tracker', term: PUBMED_TERM });
+    const r = await fetch(EUTILS + 'esearch.fcgi?' + q, { headers: UA });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const found = ((await r.json()).esearchresult || {}).idlist || [];
+    const all = [...new Set(found.concat(linked))].slice(0, 250);
+    if (all.length) {
+      const f = await fetch(EUTILS + 'efetch.fcgi', { method: 'POST', headers: { ...UA, accept: 'text/xml', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ db: 'pubmed', retmode: 'xml', tool: 'case-lab-tracker', id: all.join(',') }) });
+      if (!f.ok) throw new Error('HTTP ' + f.status + ' (efetch)');
+      const L = new Set(linked);
+      out.papers = parsePubmed(await f.text()).map((p) => ({ ...p, linked: L.has(p.pmid) }));
+    }
+  } catch (e) { out.errors.push('PubMed: ' + (e && e.message ? e.message : e)); }
+  out.error = out.errors.join('; ');
+  // Keep the last good list if this check failed.
+  if (out.errors.length && !out.papers.length) {
+    const c = await env.STORE.get(KEY, 'json');
+    if (c && (c.papers || []).length) return { ...c, error: out.error + ' (showing the check from ' + c.checked_at.slice(0, 10) + ')' };
+  }
+  await env.STORE.put(KEY, JSON.stringify(out));
+  return out;
+}
+
+// NIH-funded papers (or ones marked so on the site) that aren't in PMC.
+async function pmcMissing(env) {
+  const d = await nihData(env, false);
+  const marks = new Map((await listAll(env.STORE, 'l:')).filter((x) => x.type === 'pmc' && !x.removed).map((x) => [String(x.id), x.status]));
+  return (d.papers || []).filter((p) => {
+    if (p.preprint || p.pmcid) return false;
+    const m = marks.get('pm' + p.pmid);
+    return m === 'NIH-funded' || (m !== 'Not NIH-funded' && (p.nih || p.linked));
+  });
 }
 
 async function actionItems(env, fel) {
@@ -160,8 +256,13 @@ async function actionItems(env, fel) {
     if (!fel) {
       // Reporting and renewal dates on current awards (estimates), not ticked Done.
       for (const ob of await obligations(env)) {
-        if (ob.t >= today - 30 * DAY && ob.t - today <= 30 * DAY) items.push([ob.t, { opportunity: ob.what + ': ' + ob.award, detail: (ob.t < today ? 'was due ' : 'due ') + fmtDay(ob.t) + ' (estimate; check the award notice)' }]);
+        if (ob.t >= today - 365 * DAY && ob.t - today <= 60 * DAY) items.push([ob.t, { opportunity: ob.what + ': ' + ob.award, link: SITE + '/?tab=reports', detail: (ob.t < today ? 'was due ' : 'due ') + fmtDay(ob.t) + (ob.sure ? '' : ' (estimate; type the real date on the Reports tab)') }]);
       }
+      try {
+        const miss = await pmcMissing(env);
+        if (miss.length > 3) items.push([today, { opportunity: `${miss.length} NIH-funded papers are not in PubMed Central`, link: SITE + '/?tab=reports', detail: 'see the list on the Reports tab; each needs the accepted manuscript deposited at nihms.nih.gov before it can go in a progress report' }]);
+        else for (const p of miss) items.push([today, { opportunity: 'Not in PubMed Central: ' + p.title, link: 'https://pubmed.ncbi.nlm.nih.gov/' + p.pmid + '/', detail: p.nihms ? 'deposited as ' + p.nihms + ' but not in PMC yet; it needs a PMCID before the next progress report' : 'NIH-funded; deposit the accepted manuscript at nihms.nih.gov so it can go in the next progress report' }]);
+      } catch (e) { /* the check is best effort */ }
       for (const x of await listAll(env.STORE, 'l:')) {
         if (x.removed) continue;
         const d = x.type === 'po' ? x.next_on : x.type === 'honor' && !['Nominated', 'Won', 'Not this year'].includes(x.status) ? x.ask_by : '';
@@ -405,6 +506,10 @@ export default {
         await cache.put(key, res.clone());
       }
       return res;
+    }
+
+    if (!fellowships && url.pathname === '/api/nih' && request.method === 'GET') {
+      return json(await nihData(env, url.searchParams.get('refresh') === '1'));
     }
 
     if (url.pathname === '/api/state' && request.method === 'GET') {
