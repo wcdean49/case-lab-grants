@@ -10,6 +10,7 @@
 import { rptDates } from './report-rules.js';
 import * as radar from './radar.js';
 import * as career from './career.js';
+import { ncbiFetch, setNcbiKey } from './ncbi.js';
 
 const MAX = 20000;
 // requested_usd, submitted_on and decided_on feed the Progress tab; name,
@@ -199,12 +200,12 @@ async function nihData(env, refresh) {
   } catch (e) { out.errors.push('NIH RePORTER: ' + (e && e.message ? e.message : e)); }
   try {
     const q = new URLSearchParams({ db: 'pubmed', retmode: 'json', retmax: '200', sort: 'pub_date', tool: 'case-lab-tracker', term: PUBMED_TERM });
-    const r = await fetch(EUTILS + 'esearch.fcgi?' + q, { headers: UA });
+    const r = await ncbiFetch(EUTILS + 'esearch.fcgi?' + q, { headers: UA });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const found = ((await r.json()).esearchresult || {}).idlist || [];
     const all = [...new Set(found.concat(linked))].slice(0, 250);
     if (all.length) {
-      const f = await fetch(EUTILS + 'efetch.fcgi', { method: 'POST', headers: { ...UA, accept: 'text/xml', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ db: 'pubmed', retmode: 'xml', tool: 'case-lab-tracker', id: all.join(',') }) });
+      const f = await ncbiFetch(EUTILS + 'efetch.fcgi', { method: 'POST', headers: { ...UA, accept: 'text/xml', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ db: 'pubmed', retmode: 'xml', tool: 'case-lab-tracker', id: all.join(',') }) });
       if (!f.ok) throw new Error('HTTP ' + f.status + ' (efetch)');
       const L = new Set(linked);
       out.papers = parsePubmed(await f.text()).map((p) => ({ ...p, linked: L.has(p.pmid) }));
@@ -596,6 +597,7 @@ async function careerFetch(request, env, url) {
 
 export default {
   async scheduled(event, env, ctx) {
+    setNcbiKey(env.NCBI_API_KEY);
     if (event.cron === RADAR_CRON) {
       ctx.waitUntil(radar.runStep(env).then((r) => console.log('radar step', JSON.stringify(r))));
       return;
@@ -604,6 +606,7 @@ export default {
   },
 
   async fetch(request, env) {
+    setNcbiKey(env.NCBI_API_KEY);
     const url = new URL(request.url);
     const fellowships = url.hostname === FELLOWSHIPS_HOST;
     if (url.hostname === RADAR_HOST) return radarFetch(request, env, url);

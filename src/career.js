@@ -17,6 +17,7 @@
 //   ct:<id>           talks log
 
 import { personQuery, getSettings as radarSettings, mondayOf, normTitle } from './radar.js';
+import { ncbiFetch } from './ncbi.js';
 
 const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
 const ICITE = 'https://icite.od.nih.gov/api/pubs';
@@ -71,7 +72,7 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const unxml = (v) => String(v || '').replace(/<[^>]+>/g, '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m)).replace(/\s+/g, ' ').trim();
 const errMsg = (e) => (e && e.message ? e.message : String(e));
 async function postForm(url, params) {
-  const r = await fetch(url, { method: 'POST', headers: { ...UA, accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
+  const r = await ncbiFetch(url, { method: 'POST', headers: { ...UA, accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
   if (!r.ok) throw new Error('HTTP ' + r.status + ' from ' + new URL(url).hostname);
   return r.json();
 }
@@ -134,6 +135,13 @@ async function icite(ids) {
         pct: x.nihRcrPercentile ?? x.nih_percentile ?? null,
         provisional: !!(x.rcrIsProvisional ?? x.provisional),
         by_year: byYear,
+        // Paper details, used only if PubMed's summaries can't be fetched.
+        meta: {
+          title: String(x.title || '').replace(/\.$/, ''), journal: x.journalNameIso || x.journal || '',
+          date: x.pubYear || x.year ? `${x.pubYear || x.year}-01-01` : '', doi: String(x.doi || '').toLowerCase(),
+          authors: Array.isArray(x.authors) ? x.authors.map((a) => { const ln = a.lastName || String(a.fullName || '').split(',')[0]; const fn = a.firstName || String(a.fullName || '').split(',')[1] || ''; return `${ln} ${fn.split(/[\s-]+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('')}`.trim(); }) : String(x.authors || '').split(/,\s*/).filter(Boolean),
+          volume: '', issue: '', pages: '', pmcid: '', types: [],
+        },
       });
     }
   }
@@ -143,7 +151,8 @@ async function icite(ids) {
 export async function refreshPubs(env, force = false) {
   const KEY = 'career:pubs';
   const prev = await env.STORE.get(KEY, 'json');
-  if (!force && prev && Date.now() - Date.parse(prev.checked_at) < DAY) return prev;
+  // A good check lasts a day; after a failed one, try again after an hour.
+  if (!force && prev && Date.now() - Date.parse(prev.checked_at) < (prev.error ? 3600e3 : DAY)) return prev;
   const rs = await radarSettings(env); const me = rs.me;
   const out = { checked_at: new Date().toISOString(), source: 'iCite', papers: [], errors: [], query: personQuery(me) + ` AND ${me.since}:3000[dp]` };
   let ids = [];
@@ -164,12 +173,17 @@ export async function refreshPubs(env, force = false) {
     }
   }
   const old = new Map(((prev && prev.papers) || []).map((p) => [p.pmid, p]));
+  // PubMed summaries failed: use iCite's details for papers not seen before.
+  let fromIcite = 0;
+  for (const id of ids) if (!meta.has(id) && !old.has(id) && cit.get(id) && cit.get(id).meta && cit.get(id).meta.title) { meta.set(id, { pmid: id, journal_full: '', ...cit.get(id).meta }); fromIcite++; }
+  if (fromIcite) out.errors.push(`details for ${fromIcite} paper${fromIcite === 1 ? '' : 's'} came from iCite instead (year only, no review or preprint label)`);
   for (const id of ids) {
     const m = meta.get(id) || old.get(id);
     if (!m) continue;
     const c = cit.get(id) || (old.get(id) ? { cites: old.get(id).cites, rcr: old.get(id).rcr, pct: old.get(id).pct, provisional: old.get(id).provisional, by_year: old.get(id).by_year } : { cites: 0, rcr: null, pct: null, provisional: false, by_year: {} });
     const { idx, pos } = authorPos(m.authors, me);
-    out.papers.push({ ...m, ...c, pos, idx, n_auth: m.authors.length, kind: m.kind || kindOf(m.types || []) });
+    const { meta: _m, ...c2 } = c;
+    out.papers.push({ ...m, ...c2, pos, idx, n_auth: m.authors.length, kind: m.kind || kindOf(m.types || []) });
   }
   // A preprint that later came out in a journal is listed once, as the journal paper.
   const pub = new Set(out.papers.filter((p) => p.kind !== 'preprint').map((p) => normTitle(p.title)));
