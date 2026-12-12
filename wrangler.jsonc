@@ -13,7 +13,11 @@
   "kv_namespaces": [{ "binding": "STORE" }],
   // Only reachable at the custom domains, which Cloudflare Access protects.
   // Weekly email: Mondays 16:30 UTC (11:30 AM Eastern in winter, 12:30 PM in summer).
-  "triggers": { "crons": ["30 16 * * 1"] },
+  // Literature radar: every 10 minutes from 09:00 to 09:50 UTC on Mondays, one build
+  // stage per run (src/radar.js). Keep RADAR_CRON in src/worker.js the same.
+  "triggers": { "crons": ["30 16 * * 1", "*/10 9 * * 1"] },
+  // Workers AI writes the radar's one-line summaries (free daily allowance is plenty).
+  "ai": { "binding": "AI" },
   // Cloudflare Email Service. Free plan sends only to verified addresses.
   "send_email": [{ "name": "EMAIL" }],
   // Who gets the weekly email (comma-separated) and who it is from.
@@ -22,6 +26,7 @@
   "preview_urls": false,
   "routes": [
     { "pattern": "grants.williamdeanbtc.com", "custom_domain": true },
-    { "pattern": "fellowships.williamdeanbtc.com", "custom_domain": true }
+    { "pattern": "fellowships.williamdeanbtc.com", "custom_domain": true },
+    { "pattern": "radar.williamdeanbtc.com", "custom_domain": true }
   ]
 }
