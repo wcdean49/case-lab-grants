@@ -1,6 +1,7 @@
 """Builds both pages:
   public/index.html              grants tracker (grants.williamdeanbtc.com)
   public/fellowships/index.html  fellowships tracker (fellowships.williamdeanbtc.com)
+  public/radar/index.html        literature radar (radar.williamdeanbtc.com)
 Run: python3 scripts/build.py"""
 import subprocess, sys
 from pathlib import Path
@@ -62,3 +63,26 @@ page('tracker-body.html', 'Case Lab grant tracker',
 page('fellowships-body.html', 'Case Lab fellowships tracker',
      'Private page for the Case Lab. Fellowship list updated as funders post new calls; statuses and notes save for everyone who signs in.',
      'public/fellowships/index.html', strict=False, site='fellowships')
+
+# Literature radar (radar.williamdeanbtc.com): its own page, no tracker code.
+radar = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Case Lab literature radar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%232d4f9e%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<style>
+{(root / 'scripts/theme.css').read_text()}
+</style>
+</head>
+<body class="site-radar">
+{(root / 'scripts/radar-body.html').read_text()}
+<p class="site-foot">Private page for the Case Lab. Sources: PubMed, bioRxiv and PubMed Central citation links, checked every Monday. Summaries are written by AI from the abstracts; open the paper before relying on one.</p>
+</body>
+</html>
+"""
+(root / 'public/radar').mkdir(parents=True, exist_ok=True)
+(root / 'public/radar/index.html').write_text(radar)
+print('wrote public/radar/index.html', len(radar))

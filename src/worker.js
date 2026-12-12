@@ -3,9 +3,11 @@
 // now" table) in Workers KV:
 //   grants.williamdeanbtc.com       -> public/index.html, KV keys g:<id>, c:<id>
 //   fellowships.williamdeanbtc.com  -> public/fellowships/, KV keys fg:<id>, fc:<id>
+//   radar.williamdeanbtc.com        -> public/radar/, literature radar (src/radar.js)
 // Cloudflare Access sits in front of each hostname, so only people on that
 // hostname's Access list reach it. Each site sees only its own pages and data.
 import { rptDates } from './report-rules.js';
+import * as radar from './radar.js';
 
 const MAX = 20000;
 // requested_usd, submitted_on and decided_on feed the Progress tab; name,
@@ -46,6 +48,9 @@ async function listAll(kv, prefix) {
 }
 
 const FELLOWSHIPS_HOST = 'fellowships.williamdeanbtc.com';
+const RADAR_HOST = 'radar.williamdeanbtc.com';
+// The radar cron in wrangler.jsonc; every other cron is the weekly email.
+const RADAR_CRON = '*/10 9 * * 1';
 
 // Fellowships pages live under /fellowships/ in the assets; shared files
 // (/vendor/) are served as they are.
@@ -61,10 +66,10 @@ function isServiceToken(request) {
   } catch (e) { return false; }
 }
 
-function fellowshipsAsset(request, url) {
+function fellowshipsAsset(request, url, dir = '/fellowships') {
   let path = url.pathname;
   if (!path.startsWith('/vendor/')) {
-    path = (path === '/' || path === '/index.html') ? '/fellowships/' : '/fellowships' + path;
+    path = (path === '/' || path === '/index.html') ? dir + '/' : dir + path;
   }
   const u = new URL(url); u.pathname = path;
   return new Request(u, request);
@@ -307,7 +312,7 @@ async function actionItems(env, fel) {
   } catch (e) { return []; }
 }
 
-function buildEmail(g, f, todo = {}) {
+function buildEmail(g, f, todo = {}, rd = null) {
   const parts = [
     { name: 'grants', w: g, site: SITE, link: 'Open the grant tracker', todo: todo.grants, lists: [['New grants found', 'new'], ['Changed', 'changed'], ['Deadlines moved to the next cycle', 'rolled_forward'], ['Removed', 'removed']] },
     { name: 'fellowships', w: f, site: FSITE, link: 'Open the fellowships tracker', todo: todo.fellowships, lists: [['New fellowships found', 'new'], ['Changed', 'changed'], ['Deadlines moved to the next cycle', 'rolled_forward'], ['Removed', 'removed']] },
@@ -354,6 +359,8 @@ function buildEmail(g, f, todo = {}) {
     html += `</ul><p style="margin-top:14px"><a href="${SITE}/claude-science/">Open the Claude Science starter sheet</a></p>`;
     text += `\nOpen the Claude Science starter sheet: ${SITE}/claude-science/\n\n`;
   }
+  // Literature radar (radar.williamdeanbtc.com), when this week's is ready.
+  if (rd) { const r = radar.radarEmail(rd); html += r.html; text += r.text; }
   html += `</div>`;
   return { subject, html, text };
 }
@@ -369,7 +376,8 @@ async function sendWeekly(env, force) {
   const from = env.ALERT_FROM || 'grants@williamdeanbtc.com';
   // Only include a tracker whose update is for this week.
   const [tg, tf] = await Promise.all([actionItems(env, false), actionItems(env, true)]);
-  const msg = buildEmail(g && g.week === week ? g : null, f && f.week === week ? f : null, { grants: tg, fellowships: tf });
+  const rd = await env.STORE.get('radar:wk:' + week, 'json');
+  const msg = buildEmail(g && g.week === week ? g : null, f && f.week === week ? f : null, { grants: tg, fellowships: tf }, rd);
   let sent = 0; const errors = [];
   for (const addr of to) {
     try { await env.EMAIL.send({ to: addr, from, subject: msg.subject, html: msg.html, text: msg.text }); sent++; }
@@ -398,7 +406,9 @@ async function sendTest(env, kind) {
     new: next.map((x) => ({ opportunity: x.opportunity, link: x.link, detail: `Due ${fmt(x.deadline_date)}${x.date_status === 'confirmed' ? '' : ' (estimated)'} · ${usd(x.total_usd)} · ${x.fit_level} fit` })),
   };
   const todo = await actionItems(env, fel);
-  const msg = fel ? buildEmail(null, g, { fellowships: todo }) : buildEmail(g, null, { grants: todo });
+  const rw = fel ? null : ((await env.STORE.get('radar:weeks', 'json')) || []).slice(-1)[0];
+  const rd = rw ? await env.STORE.get('radar:wk:' + rw.week, 'json') : null;
+  const msg = fel ? buildEmail(null, g, { fellowships: todo }) : buildEmail(g, null, { grants: todo }, rd);
   const label = fel ? 'New fellowships found' : 'New grants found';
   msg.subject = `[Test] Case Lab ${fel ? 'fellowships' : 'grants'}: next 5 deadlines`;
   msg.html = msg.html.replace(label, 'Next 5 deadlines'); msg.text = msg.text.replace(label, 'Next 5 deadlines');
@@ -468,14 +478,65 @@ async function fellowSummary(env) {
   return { rows, apps, held };
 }
 
+// ---- Literature radar site ---------------------------------------------------
+// Its own Access list; it never sees grant or fellowship data and they never see its.
+async function radarFetch(request, env, url) {
+  if (!request.headers.get('cf-access-jwt-assertion')) return new Response('This site needs Cloudflare Access turned on first.', { status: 403 });
+  if (isServiceToken(request)) return new Response('Service tokens cannot use this site.', { status: 403 });
+  if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(fellowshipsAsset(request, url, '/radar'));
+  const p = url.pathname; const M = request.method;
+  const okWeek = (w) => (/^\d{4}-\d{2}-\d{2}$/.test(w || '') ? w : null);
+  if (p === '/api/radar/state' && M === 'GET') {
+    const weeks = (await env.STORE.get('radar:weeks', 'json')) || [];
+    const week = okWeek(url.searchParams.get('week')) || (weeks.length ? weeks[weeks.length - 1].week : null);
+    const [doc, settings, rr, mine, pp] = await Promise.all([week ? env.STORE.get('radar:wk:' + week, 'json') : null, radar.getSettings(env), radar.listRR(env), env.STORE.get('radar:mine', 'json'), env.STORE.get('radar:pp', 'json')]);
+    const cur = radar.mondayOf();
+    const progress = await Promise.all(radar.STAGES.map(async (st) => [st, !!(await env.STORE.get(`radar:st:${cur}:${st}`))]));
+    return json({ week, doc, weeks, settings, defaults: radar.DEFAULT_SETTINGS, reading: rr, mine: mine || [], following: (pp || []).slice(-400), current_week: cur, progress: Object.fromEntries(progress) });
+  }
+  // One step of this week's build; the page calls it until done. ?restart=1 starts over.
+  if (p === '/api/radar/step' && M === 'POST') {
+    const week = radar.mondayOf();
+    if (url.searchParams.get('restart') === '1') await radar.restartWeek(env, week);
+    return json(await radar.runStep(env, week));
+  }
+  if (p === '/api/radar/settings' && M === 'PUT') {
+    const text = await request.text();
+    if (text.length > 40000) return json({ error: 'too large' }, 413);
+    let body; try { body = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    if (body && body.reset) { await env.STORE.delete('radar:settings'); return json({ ok: true, settings: radar.DEFAULT_SETTINGS }); }
+    const clean = radar.cleanSettings(body);
+    await env.STORE.put('radar:settings', JSON.stringify({ ...clean, updated_at: new Date().toISOString(), updated_by: request.headers.get('cf-access-authenticated-user-email') || '' }));
+    return json({ ok: true, settings: clean });
+  }
+  const m = p.match(/^\/api\/radar\/rr\/([A-Za-z0-9_-]{1,80})$/);
+  if (m && M === 'PUT') {
+    const text = await request.text();
+    if (text.length > MAX) return json({ error: 'too large' }, 413);
+    let body; try { body = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    if (!body || typeof body !== 'object') return json({ error: 'bad body' }, 400);
+    const row = pick(body, radar.RR_FIELDS);
+    const who = request.headers.get('cf-access-authenticated-user-email');
+    if (who) row.updated_by = who;
+    await env.STORE.put('rr:' + m[1], JSON.stringify(row));
+    return json({ ok: true });
+  }
+  return json({ error: 'not found' }, 404);
+}
+
 export default {
   async scheduled(event, env, ctx) {
+    if (event.cron === RADAR_CRON) {
+      ctx.waitUntil(radar.runStep(env).then((r) => console.log('radar step', JSON.stringify(r))));
+      return;
+    }
     ctx.waitUntil(sendWeekly(env, false).then((r) => console.log('weekly email', JSON.stringify(r))));
   },
 
   async fetch(request, env) {
     const url = new URL(request.url);
     const fellowships = url.hostname === FELLOWSHIPS_HOST;
+    if (url.hostname === RADAR_HOST) return radarFetch(request, env, url);
     if (fellowships && !request.headers.get('cf-access-jwt-assertion')) {
       // Cloudflare Access adds this header; without it Access isn't set up yet.
       return new Response('This site needs Cloudflare Access turned on first.', { status: 403 });
@@ -487,7 +548,7 @@ export default {
     }
     if (!url.pathname.startsWith('/api/')) {
       if (fellowships) return env.ASSETS.fetch(fellowshipsAsset(request, url));
-      if (url.pathname === '/fellowships' || url.pathname.startsWith('/fellowships/')) return new Response('Not found', { status: 404 });
+      if (/^\/(fellowships|radar)(\/|$)/.test(url.pathname)) return new Response('Not found', { status: 404 });
       return env.ASSETS.fetch(request);
     }
     const pre = fellowships ? 'f' : '';

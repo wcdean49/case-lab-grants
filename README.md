@@ -1,9 +1,11 @@
-# Case Lab grant and fellowship trackers
+# Case Lab grant and fellowship trackers and literature radar
 
-Two private sites from this one repo and one Cloudflare Worker:
+Three private sites from this one repo and one Cloudflare Worker:
 
 - **https://grants.williamdeanbtc.com**: grants Lindsay Case could apply for, with deadlines, grant scores, status, owners, notes, amounts awarded, and her current funding.
 - **https://fellowships.williamdeanbtc.com**: fellowships lab members (postdocs, grad students, technicians, undergrads) could apply for, with who each is for, citizenship rules, deadlines, scores, status, owners, notes, and the fellowships people hold now.
+
+- **https://radar.williamdeanbtc.com**: the literature radar. Every Monday morning it pulls new PubMed papers and bioRxiv preprints on Lindsay's topics and from the labs she follows, ranks a top ten with one-line summaries, picks three for journal club, lists new papers citing her work and her own new papers, and follows preprints until a journal publishes them. A shared reading list keeps journal club picks and presenters. The Monday email gets a radar section.
 
 Each site has its own Cloudflare Access list, its own pages and its own saved edits; neither can see the other's.
 
@@ -67,6 +69,14 @@ Replace `public/data/opportunities.csv` (same columns) and push. To change the p
 - **Awards and their reporting rules**: Start, End and a report schedule for each award (picked from the funder unless changed).
 - **Report deadlines**: dates from `src/report-rules.js`, marked Estimate until someone types the real date, which then shows as Confirmed. Ticking Done saves for everyone. Items due in the next 60 days, or past due and not ticked, go in Needs attention and the Monday email.
 - **NIH public access**: `GET /api/nih` asks NIH RePORTER (her NIH projects and the papers NIH links to them) and PubMed (her MIT papers since 2021) once a day and caches the answer in KV (`cache:nih`). Papers that are NIH-funded and have no PMCID are flagged on the page and in the Monday email. The PubMed search and PI name are `PUBMED_TERM` and `NIH_PI` in `src/worker.js`.
+
+## Literature radar (radar.williamdeanbtc.com)
+
+**One-time setup** (same as the fellowships site): Cloudflare Zero Trust → Access → Applications → Add an application → Self-hosted, domain `radar.williamdeanbtc.com`, a policy allowing the emails that may sign in (lab members are fine: the radar never shows grant or fellowship data), login method One-time PIN. Until Access is on, the Worker refuses every request to this hostname. The custom domain comes from `wrangler.jsonc` on the next deploy (if the deploy log says it couldn't add it: Worker → Settings → Domains & Routes → Add → Custom domain). Workers AI (binding `AI`) writes the summaries within the free daily allowance; if it's unavailable the radar uses a sentence from each abstract instead.
+
+**How it runs** (`src/radar.js`): the cron `*/10 9 * * 1` fires six times on Monday morning (09:00-09:50 UTC) and each run does the next of five stages (PubMed, bioRxiv, citations, preprint follow-up, ranking and summaries), so no single run does much work. "Refresh this week" on the page runs the same stages. Sources: NCBI E-utilities (search, fetch, "cited in" links) and the bioRxiv API; no keys. Topics, labs to watch and her name are edited on the Settings tab (KV `radar:settings`); the starting values are `DEFAULT_SETTINGS` in `src/radar.js`. Conferences come from `public/radar/data/conferences.json`, kept current by the Monday grant run (WEEKLY_UPDATE.md step 6c).
+
+**Page**: `scripts/radar-body.html`, built into `public/radar/index.html` by `scripts/build.py`.
 
 ## Weekly update and email
 

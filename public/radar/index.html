@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Case Lab literature radar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%232d4f9e%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<style>
+:root {
+  --font-anthropic-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-bg: #fbfaf7; --color-panel: #f2efe8; --color-fg: #1f1e1b; --color-fg-muted: #6b675f;
+  --color-border-line: #dcd7cc; --color-stripe: #f1ede4; --color-bad: #b3261e; --color-warn: #9a6200; --color-ok: #2f6f4f;
+  --cds-text-secondary: #6b675f; --cds-border: #dcd7cc; --cds-surface-popover: #ffffff;
+  --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
+  --cds-chart-grid: #e7e2d8; --cds-chart-axis: #b9b3a6; --cds-chart-muted: #b9b3a6; --cds-chart-reference: #b3261e;
+  --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 18px; --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px; --cds-radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1b1a18; --color-panel: #262421; --color-fg: #ece8e1; --color-fg-muted: #a39e94;
+    --color-border-line: #3a3733; --color-stripe: #23211e; --color-bad: #f08a80; --color-warn: #e3b45c; --color-ok: #7fc49d;
+    --cds-text-secondary: #a39e94; --cds-border: #3a3733; --cds-surface-popover: #2c2a26;
+    --cds-chart-grid: #34312d; --cds-chart-axis: #5a564f; --cds-chart-muted: #6b675f;
+  }
+}
+html { background: var(--color-bg); color: var(--color-fg); }
+body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; }
+.dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); }
+.dash-skeleton { color: transparent !important; background: var(--color-panel); border-radius: 4px; }
+.site-foot { margin-top: 40px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+@media print { body { padding: 0; } }
+
+/* ---- Color ------------------------------------------------------------------
+   Each site has its own accent: grants teal to blue, fellowships violet to rose. */
+body.site-grants { --accent: #1f6f5c; --accent-2: #2a7fb8; --accent-soft: #e4f1ec; }
+body.site-fellowships { --accent: #6a4bb0; --accent-2: #c2547f; --accent-soft: #eee8f8; }
+@media (prefers-color-scheme: dark) {
+  body.site-grants { --accent: #4fb397; --accent-2: #5aa7dc; --accent-soft: #1f2e2a; }
+  body.site-fellowships { --accent: #a58be0; --accent-2: #e07ea3; --accent-soft: #2a2436; }
+}
+body .gt header#top { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
+body .gt header#top .lede, body .gt header#top .muted { color: rgba(255,255,255,.88); }
+body .gt header#top .btn { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.45); color: #fff; }
+body .gt header#top .btn:hover { background: rgba(255,255,255,.28); }
+@media (prefers-color-scheme: dark) { body .gt header#top { color: #10100f; } body .gt header#top .lede, body .gt header#top .muted { color: rgba(16,16,15,.82); } body .gt header#top .btn { color: #10100f; border-color: rgba(16,16,15,.35); background: rgba(255,255,255,.22); } }
+body .gt h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
+body .gt .kpi { border-top: 4px solid var(--k, var(--accent)); }
+body .gt .kpis > .kpi:nth-child(7n+1) { --k: #1f6f5c; } body .gt .kpis > .kpi:nth-child(7n+2) { --k: #2a7fb8; }
+body .gt .kpis > .kpi:nth-child(7n+3) { --k: #c9962b; } body .gt .kpis > .kpi:nth-child(7n+4) { --k: #b25c8a; }
+body .gt .kpis > .kpi:nth-child(7n+5) { --k: #6a4bb0; } body .gt .kpis > .kpi:nth-child(7n+6) { --k: #d0643b; }
+body .gt .kpis > .kpi:nth-child(7n+7) { --k: #3c8d40; }
+body .gt th { background: var(--accent-soft); color: var(--color-fg); }
+body .gt #whatsnew { border-left: 4px solid var(--accent-2); }
+/* Status menus are tinted by their value. */
+body .gt select.dash-select[data-s] { border-left-width: 4px; }
+body .gt select[data-s="Considering"] { background: rgba(90,110,140,.14); border-color: #5a6e8c; }
+body .gt select[data-s="Planned"] { background: rgba(42,127,184,.14); border-color: #2a7fb8; }
+body .gt select[data-s="Drafting"] { background: rgba(201,150,43,.18); border-color: #c9962b; }
+body .gt select[data-s="Submitted"] { background: rgba(80,90,200,.16); border-color: #505ac8; }
+body .gt select[data-s="Awarded"] { background: rgba(47,140,80,.2); border-color: #2f8c50; }
+body .gt select[data-s="Rejected"] { background: rgba(179,38,30,.14); border-color: #b3261e; }
+body .gt select[data-s="Rejected, will try again"] { background: rgba(208,100,59,.16); border-color: #d0643b; }
+body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background: rgba(120,120,120,.12); border-color: #8a867e; }
+/* Tabs */
+.gt .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: calc(-1 * var(--cds-gap-md)); }
+.gt .tabs button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gt .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .gt .tabs button[aria-selected="true"] { color: #10100f; } }
+.gt[data-tab="progress"] > :not(header):not(nav):not(#progress) { display: none !important; }
+.gt:not([data-tab="progress"]) > #progress { display: none; }
+@media print { .gt .tabs { display: none; } }
+/* Progress tab */
+.gt #progress { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #progress .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #progress .chart svg { display: block; width: 100%; }
+.gt #progress .chart text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #progress .chart .tick line { stroke: var(--cds-chart-grid); }
+.gt #progress .chart .domain { stroke: var(--cds-chart-axis); }
+.gt #progress .bar-row { display: grid; grid-template-columns: 9rem 1fr 3.5rem; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--cds-font-size-caption); }
+.gt #progress .bar-row .bar { height: 18px; border-radius: 4px; min-width: 2px; }
+.gt #progress .bar-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+.gt #progress .rate { font-weight: 600; }
+.gt #progress .rate.good { color: var(--color-ok); } .gt #progress .rate.bad { color: var(--color-bad); }
+.gt #progress .two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .gt #progress .two { grid-template-columns: 1fr; } }
+.gt #whatif .wi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--cds-gap-md) var(--cds-gap-lg); margin: var(--cds-gap-md) 0; }
+.gt #whatif .wi-sl { display: flex; flex-direction: column; gap: 4px; }
+.gt #whatif .wi-top { display: flex; justify-content: space-between; gap: 8px; font-size: var(--cds-font-size-caption); }
+.gt #whatif .wi-top b { font-size: var(--cds-font-size-body); color: var(--accent); }
+.gt #whatif input[type=range] { width: 100%; accent-color: var(--accent); }
+.gt #whatif .wi-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--cds-gap-md); margin: var(--cds-gap-md) 0; }
+.gt #whatif .wi-out .kpi { background: var(--color-bg); }
+.gt #whatif .wi-chart svg { display: block; width: 100%; }
+.gt #whatif .wi-chart text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #whatif .wi-chart .tick line { stroke: var(--cds-chart-grid); }
+/* People tab (fellowships site); the roster table shows on this tab too. */
+.gt[data-tab="people"] > :not(header):not(nav):not(#people):not(#roster) { display: none !important; }
+.gt:not([data-tab="people"]) > #people, .gt:not([data-tab="people"]) > #roster { display: none; }
+.gt #people { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.gt .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+.gt .pp-card { border-top: 4px solid var(--accent); display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+.gt .pp-card h3 { margin: 0; font-size: var(--cds-font-size-heading); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.gt .pp-card h4 { margin: 0 0 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; }
+.gt .pp-role { font-size: var(--cds-font-size-caption); font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.gt .pp-snap { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .pp-alert { font-size: var(--cds-font-size-caption); padding: 6px 10px; border-radius: 6px; border-left: 4px solid; }
+.gt .pp-alert.bad { background: rgba(179,38,30,.1); border-color: #b3261e; }
+.gt .pp-alert.warn { background: rgba(201,150,43,.14); border-color: #c9962b; }
+.gt .pp-alert.info { background: rgba(42,127,184,.1); border-color: #2a7fb8; }
+.gt .pp-list { list-style: none; margin: 0; padding: 0; font-size: var(--cds-font-size-caption); }
+.gt .pp-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 0; border-bottom: 1px solid var(--color-border-line); }
+.gt .pp-list li:last-child { border-bottom: 0; }
+.gt .pp-list .d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gt .pp-list .s { grid-column: 1 / -1; color: var(--color-fg-muted); }
+.gt .pp-stats { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--cds-font-size-caption); }
+.gt .pp-stats b { font-size: var(--cds-font-size-body); }
+.gt .pp-st { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-border-line); margin-left: 4px; }
+/* Burn-down tab (both sites); the grants site shows its funding table here too. */
+.gt[data-tab="burn"] > :not(header):not(nav):not(#burn):not(#current) { display: none !important; }
+.gt:not([data-tab="burn"]) > #burn { display: none; }
+.gt #burn { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #burn .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #burn .burn-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); }
+.gt #burn .burn-head h2 { margin: 0; }
+.gt #burn .seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.gt #burn .seg .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gt #burn .burn-fig { position: relative; margin-top: var(--cds-gap-md); }
+.gt #burn .burn-fig svg { display: block; width: 100%; }
+.gt #burn .burn-fig text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #burn .burn-fig .tick line { stroke: var(--cds-chart-grid); }
+.gt #burn .burn-fig .domain { stroke: var(--cds-chart-axis); }
+.gt #burn .tip span { display: block; }
+.gt #burn-table th.num { white-space: normal; min-width: 7em; }
+/* Needs attention box, letter queue */
+.gt #todo h2 { margin-bottom: var(--cds-gap-xs); }
+.gt .todo li { border-left: 4px solid var(--color-border-line); padding-left: 10px; }
+.gt .todo li.lvl-bad { border-left-color: var(--color-bad); }
+.gt .todo li.lvl-warn { border-left-color: var(--color-warn); }
+.gt .todo li.lvl-info { border-left-color: var(--accent); }
+.gt #letters tr.crowded td { color: var(--color-bad); }
+.gt #resub td.wide input { min-width: 16rem; }
+/* Reports tab (grants): report deadlines and PubMed Central check */
+.gt[data-tab="reports"] > :not(header):not(nav):not(#reports) { display: none !important; }
+.gt:not([data-tab="reports"]) > #reports { display: none; }
+.gt #reports { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #reports .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #reports input.field.wide { min-width: 14rem; }
+.gt #reports input.field.dt { width: 7.5em; }
+.gt #reports select { font: inherit; font-size: var(--cds-font-size-caption); max-width: 20rem; }
+.gt .rp-pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; }
+.gt .rp-pill.ok { background: rgba(47,111,79,.12); border-color: #2f6f4f; }
+.gt .rp-pill.wait { background: rgba(201,150,43,.14); border-color: #c9962b; }
+.gt .rp-pill.bad { background: rgba(178,60,60,.12); border-color: var(--color-bad); color: var(--color-bad); }
+.gt #pmc td.ttl { min-width: 18em; max-width: 34em; }
+.gt #pmc td.ttl a { color: inherit; }
+.gt #pmc tr.off td { opacity: .6; }
+/* Contacts and honors tab (grants), funder mix, checklist */
+.gt[data-tab="outreach"] > :not(header):not(nav):not(#outreach) { display: none !important; }
+.gt:not([data-tab="outreach"]) > #outreach { display: none; }
+.gt #outreach { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #outreach input.field.wide { min-width: 14rem; }
+.gt[data-tab="materials"] > :not(header):not(nav):not(#materials) { display: none !important; }
+.gt:not([data-tab="materials"]) > #materials { display: none; }
+.gt #materials input.field.wide, .gt #swap input.field.wide, .gt #alumni input.field.wide { min-width: 14rem; }
+.gt .sw.dash { border-radius: 0; width: 1.2em; height: 3px; vertical-align: middle; }
+.gt .pend-toggle { display: block; margin-top: .5em; font-size: var(--cds-font-size-caption); }
+.gt .mixbar { display: flex; height: 18px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 6px 0; }
+.gt .mixbar i { display: block; min-width: 3px; }
+.gt .checklist label { display: block; font-size: var(--cds-font-size-caption); margin: 3px 0; cursor: pointer; }
+.gt .checklist input { accent-color: var(--accent); }
+.gt .newhire li .sub b { color: var(--color-fg); font-weight: 600; }
+
+/* Up and down arrows on each section */
+.gt .mv-item { position: relative; }
+.gt .mv-ctl { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; gap: 2px; opacity: .45; transition: opacity .15s; }
+.gt .mv-item:hover > .mv-ctl, .gt .mv-ctl:focus-within { opacity: 1; }
+.gt .mv-ctl button { font: inherit; font-size: 12px; line-height: 1; width: 24px; height: 22px; padding: 0; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+.gt .mv-ctl button:hover:not([disabled]) { border-color: var(--color-fg-muted); }
+.gt .mv-ctl button[disabled] { opacity: .3; cursor: default; }
+.gt .kpis.mv-item > .mv-ctl, .gt .two.mv-item > .mv-ctl, .gt .pp-grid.mv-item > .mv-ctl { top: -14px; }
+.gt #attn-row:has(> #todo[hidden]) { grid-template-columns: 1fr; }
+@media (hover: none) { .gt .mv-ctl { opacity: .8; } }
+@media print { .gt .mv-ctl { display: none; } }
+
+/* Phone only: table rows become cards. Nothing here applies above 640px. */
+@media (max-width: 640px) {
+  .gt table.cardify, .gt table.cardify tbody { display: block; width: 100%; min-width: 0; }
+  .gt table.cardify thead { display: none; }
+  .gt table.cardify tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--color-border-line); border-radius: 10px; background: var(--color-panel); }
+  .gt table.cardify tr.grp, .gt table.cardify tr.detail { display: block; border: 0; background: none; padding: 6px 0; }
+  .gt table.cardify td { display: block; padding: 0; border: 0; min-width: 0 !important; background: none !important; }
+  .gt table.cardify td::before { content: attr(data-label); display: block; font-size: 11px; color: var(--color-fg-muted); margin-bottom: 1px; }
+  .gt table.cardify td[data-label=""]::before, .gt table.cardify td:not([data-label])::before { display: none; }
+  .gt table.cardify td.nm, .gt table.cardify td.wide, .gt table.cardify td:has(input.wide) { grid-column: 1 / -1; }
+  .gt table.cardify td.nm::before { display: none; }
+  .gt table.cardify td.num { text-align: left; }
+  .gt table.cardify td input.field, .gt table.cardify td select.dash-select { width: 100%; min-width: 0; }
+  .gt table.cardify tr.detail td { display: block; }
+  .gt .scroll:has(> table.cardify) { overflow: visible; }
+  .gt .mv-ctl { top: 4px; right: 4px; }
+  .gt table.cardify td[data-label="Category"], .gt table.cardify td[data-label="Amount details"], .gt table.cardify td[data-label="Confidence"], .gt table.cardify td[data-label="Grant score"], .gt table.cardify td[data-label="Score"] { display: none; }
+}
+
+/* MIT logo, top right of the banner, on a white chip so it reads on both themes */
+body .gt header#top { position: relative; }
+body .gt header#top .inst-logo { position: absolute; top: 20px; right: 24px; height: 46px; width: auto; background: #fff; padding: 8px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+body .gt header#top h1, body .gt header#top .lede { padding-right: 230px; }
+@media (max-width: 760px) {
+  body .gt header#top .inst-logo { position: static; display: block; height: 34px; margin: 0 0 12px; }
+  body .gt header#top h1, body .gt header#top .lede { padding-right: 0; }
+}
+
+/* ---- Design polish (P1-P5) and funder logos ---- */
+/* P1 softer cards */
+body .gt .card { border-radius: 14px; border-color: color-mix(in srgb, var(--color-border-line) 70%, transparent); box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.05); padding: 20px 22px; }
+@media (prefers-color-scheme: dark) { body .gt .card { box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.25); } }
+body .gt .kpi.card { padding: 16px 18px; }
+body .gt { gap: 28px; }
+/* P2 one typeface for numbers, even digits */
+body .gt .kpi .val { font-family: var(--font-anthropic-sans); font-weight: 650; letter-spacing: -.01em; }
+body .gt table, body .gt .kpi, body .gt .up .dl { font-variant-numeric: tabular-nums; }
+/* P3 status pills */
+body .gt select.dash-select[data-s] { -webkit-appearance: none; appearance: none; border-radius: 999px; border-width: 1px !important; border-left-width: 1px !important; font-weight: 600; padding: 4px 28px 4px 12px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; cursor: pointer; }
+body .gt select[data-s="Considering"] { background-color: rgba(90,110,140,.16); color: #46597a; }
+body .gt select[data-s="Planned"] { background-color: rgba(42,127,184,.16); color: #1f6596; }
+body .gt select[data-s="Drafting"] { background-color: rgba(201,150,43,.2); color: #7d5c12; }
+body .gt select[data-s="Submitted"] { background-color: rgba(80,90,200,.16); color: #3d46a8; }
+body .gt select[data-s="Awarded"] { background-color: rgba(47,140,80,.2); color: #22693c; }
+body .gt select[data-s="Rejected"] { background-color: rgba(179,38,30,.14); color: #9a2019; }
+body .gt select[data-s="Rejected, will try again"] { background-color: rgba(208,100,59,.18); color: #9d4824; }
+body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background-color: rgba(120,120,120,.14); color: #5f5b54; }
+@media (prefers-color-scheme: dark) {
+  body .gt select[data-s="Considering"] { color: #a9bbd8; } body .gt select[data-s="Planned"] { color: #8cc4ec; } body .gt select[data-s="Drafting"] { color: #ecc56d; }
+  body .gt select[data-s="Submitted"] { color: #a9afff; } body .gt select[data-s="Awarded"] { color: #86d6a2; } body .gt select[data-s="Rejected"] { color: #f19a93; }
+  body .gt select[data-s="Rejected, will try again"] { color: #f2ab8a; } body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { color: #bdb8ae; }
+}
+body .gt select.dash-select[data-s] option { color: var(--color-fg); background: var(--color-bg); }
+/* P4 calmer tables: lighter lines, row hover, header stays put in the main table */
+body .gt td { border-bottom-color: color-mix(in srgb, var(--color-border-line) 55%, transparent); }
+body .gt tr.row:hover td, body .gt #inprog-table tbody tr:hover td, body .gt #expired-table tbody tr:hover td, body .gt #cur-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 8%, var(--color-bg)); }
+body .gt tr.row { transition: background-color .12s; }
+/* P5 section icons */
+body .gt h2 .h-ico { display: inline-flex; vertical-align: -3px; margin-right: 8px; color: var(--accent); }
+/* Funder logos */
+body .gt .flogo { display: inline-block; width: 20px; height: 20px; object-fit: contain; vertical-align: -5px; margin-right: 8px; border-radius: 5px; background: #fff; padding: 1px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); flex: none; }
+body .gt .flogo.wide { width: auto; height: 22px; padding: 0; }
+body .gt .flogo.mono { display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; letter-spacing: -.02em; color: var(--accent); background: var(--accent-soft); box-shadow: none; overflow: hidden; }
+body .gt td.with-logo { display: flex; align-items: center; gap: 0; }
+@media (max-width: 640px) { body .gt td.with-logo { display: block; } }
+@media print { body .gt .card { box-shadow: none; } }
+/* KPI cards keep their colored top edge and a light tint of the same color */
+body .gt .kpi.card { border-top: 4px solid var(--k, var(--accent)); background: color-mix(in srgb, var(--k, var(--accent)) 7%, var(--color-panel)); }
+@media (prefers-color-scheme: dark) { body .gt .kpi.card { background: color-mix(in srgb, var(--k, var(--accent)) 12%, var(--color-panel)); } }
+/* Congratulations bar above the header for recent awards */
+body .gt #congrats:empty { display: none; }
+body .gt #congrats { display: grid; gap: 8px; }
+body .gt .congrats-bar { display: flex; gap: 12px; align-items: center; padding: 12px 18px; border-radius: 12px; font-size: 1.05rem; color: #3d2c00; background: linear-gradient(90deg, #fff3c4, #ffe08a); border: 1px solid #e8c34a; }
+body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
+@media print { body .gt #congrats { display: none; } }
+/* B8 search across everything */
+body .gt .gsearch { position: relative; margin-top: 14px; max-width: 640px; }
+body .gt .gsearch input { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.95); color: #1d1d1b; }
+body .gt #gs-res { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: 60vh; overflow: auto; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 6px; }
+body .gt .gs-item { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+body .gt .gs-item .muted { grid-column: 2; font-size: .88em; }
+body .gt .gs-item:hover, body .gt .gs-item.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+body .gt .gs-tag { grid-row: span 2; align-self: start; font-size: .75em; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); white-space: nowrap; }
+body .gt .gs-none { padding: 8px 10px; }
+body .gt .gs-flash, body .gt .gs-flash td { outline: 3px solid #e8c34a; outline-offset: -3px; background: #fff3c4 !important; color: #1d1d1b; transition: background .4s; }
+/* B7 sub line, B4 total row */
+body .gt .kpi .sub { font-size: .85em; margin-top: 2px; }
+body .gt #scoreboard tr.total td { font-weight: 600; border-top: 2px solid var(--color-border-line); }
+body .gt #score-fel h3 { margin: 18px 0 2px; font-size: 1rem; }
+body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
+@media (min-width: 1100px) { body .gt #summary.kpis { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); } }
+
+</style>
+</head>
+<body class="site-radar">
+<style>
+body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6; }
+@media (prefers-color-scheme: dark) { body.site-radar { --accent: #8ea8ec; --accent-2: #5cc2bd; --accent-soft: #232a3a; } }
+.gt { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: 28px; max-width: 1280px; margin: 0 auto; }
+.gt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.gt h2 { font-size: var(--cds-font-size-heading); font-weight: 600; margin: 0 0 var(--cds-gap-sm); }
+.gt h3 { font-size: 1rem; margin: 0 0 6px; }
+.gt .lede { margin: var(--cds-gap-sm) 0 0; max-width: 60em; }
+.gt .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gt .actions { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-top: var(--cds-gap-md); }
+.gt .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 12px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); cursor: pointer; text-decoration: none; display: inline-block; }
+.gt .btn:hover { border-color: var(--color-fg-muted); }
+.gt .btn.sm { padding: 2px 9px; font-size: 12px; }
+.gt .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gt .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--cds-gap-md); }
+.gt .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.05); }
+.gt .kpi.card { padding: 14px 16px; border-top: 4px solid var(--k, var(--accent)); background: color-mix(in srgb, var(--k, var(--accent)) 7%, var(--color-panel)); }
+.gt .kpis > .kpi:nth-child(6n+1) { --k: #2d4f9e; } .gt .kpis > .kpi:nth-child(6n+2) { --k: #1d8a86; } .gt .kpis > .kpi:nth-child(6n+3) { --k: #c9962b; }
+.gt .kpis > .kpi:nth-child(6n+4) { --k: #b25c8a; } .gt .kpis > .kpi:nth-child(6n+5) { --k: #6a4bb0; } .gt .kpis > .kpi:nth-child(6n+6) { --k: #3c8d40; }
+.gt .kpi .lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .kpi .val { font-weight: 650; font-size: 28px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.gt .kpi .sub { font-size: 12px; color: var(--color-fg-muted); }
+.gt header#top { position: relative; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
+.gt header#top .lede, .gt header#top .muted { color: rgba(255,255,255,.9); }
+.gt header#top .btn, .gt header#top select { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); color: #fff; font: inherit; font-size: var(--cds-font-size-caption); border-radius: var(--cds-radius); padding: 5px 10px; }
+.gt header#top select option { color: #1f1e1b; }
+.gt header#top .btn:hover { background: rgba(255,255,255,.28); }
+@media (prefers-color-scheme: dark) { .gt header#top { color: #10100f; } .gt header#top .lede, .gt header#top .muted { color: rgba(16,16,15,.85); } .gt header#top .btn, .gt header#top select { color: #10100f; border-color: rgba(16,16,15,.35); } }
+.gt header#top .inst-logo { position: absolute; top: 20px; right: 24px; height: 46px; width: auto; background: #fff; padding: 8px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.gt header#top h1, .gt header#top .lede { padding-right: 230px; }
+@media (max-width: 760px) { .gt header#top .inst-logo { position: static; display: block; height: 34px; margin: 0 0 12px; } .gt header#top h1, .gt header#top .lede { padding-right: 0; } }
+.gt h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
+.gt .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -12px; }
+.gt .tabs button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gt .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .gt .tabs button[aria-selected="true"], .gt .btn[aria-pressed="true"] { color: #10100f; } }
+.gt section[data-tab] { display: none; flex-direction: column; gap: 28px; }
+.gt section[data-tab].on { display: flex; }
+.gt .two { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(18rem, 1fr); gap: 20px; align-items: start; }
+.gt .two > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (max-width: 960px) { .gt .two { grid-template-columns: 1fr; } }
+.gt .papers { list-style: none; margin: 0; padding: 0; counter-reset: pp; }
+.gt .paper { display: grid; grid-template-columns: 2.2rem 1fr; gap: 2px 12px; padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); }
+.gt .paper:last-child { border-bottom: 0; }
+.gt .paper .rk { grid-row: span 4; font-weight: 650; font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.gt .papers.plain .paper { grid-template-columns: 1fr; }
+.gt .papers.plain .rk { display: none; }
+.gt .paper .tt { font-weight: 600; font-size: 15.5px; line-height: 1.35; }
+.gt .paper .tt a { color: inherit; text-decoration: none; }
+.gt .paper .tt a:hover { text-decoration: underline; }
+.gt .paper .meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .paper .sum { margin: 4px 0 2px; }
+.gt .paper .sum .by { font-size: 11px; color: var(--color-fg-muted); margin-left: 4px; }
+.gt .paper .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.gt .chip { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.gt .chip.lab { background: rgba(201,150,43,.18); color: #7d5c12; }
+.gt .chip.cite { background: rgba(47,140,80,.18); color: #22693c; }
+.gt .chip.pre { background: rgba(120,120,120,.14); color: var(--color-fg-muted); }
+.gt .chip.rev { background: rgba(178,92,138,.15); color: #8d3d68; }
+@media (prefers-color-scheme: dark) { .gt .chip.lab { color: #ecc56d; } .gt .chip.cite { color: #86d6a2; } .gt .chip.rev { color: #e6a3c8; } }
+.gt details.abs { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt details.abs summary { cursor: pointer; }
+.gt .jc { border-top: 4px solid var(--accent-2); }
+.gt .jc ol { margin: 0; padding-left: 20px; }
+.gt .jc li { margin-bottom: 14px; }
+.gt .jc li:last-child { margin-bottom: 0; }
+.gt .jc .q { margin: 4px 0 0; padding-left: 16px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .alert { border-left: 4px solid #c9962b; }
+.gt .list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.gt .list li { padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); }
+.gt .list li:last-child { border-bottom: 0; }
+.gt .list a { color: inherit; }
+.gt .list .muted { display: block; }
+.gt .scroll { overflow-x: auto; }
+.gt table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+.gt th { text-align: left; font-weight: 600; padding: 6px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; background: var(--accent-soft); }
+.gt td { padding: 6px; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 55%, transparent); vertical-align: top; }
+.gt td.num, .gt th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gt td a { color: inherit; }
+.gt input.field, .gt select.field, .gt textarea.field { font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 6px; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-bg); color: var(--color-fg); box-sizing: border-box; }
+.gt textarea.field { width: 100%; min-height: 3.2em; resize: vertical; }
+.gt .labs-grid, .gt .spark-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 16px; }
+.gt .labcard h3 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.gt .labcard .n { font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
+.gt .spark svg { display: block; width: 100%; height: 70px; }
+.gt .spark rect { fill: var(--accent); }
+.gt .spark rect.cur { fill: var(--accent-2); }
+.gt .spark rect.hit { fill: transparent; }
+.gt .spark .axis { stroke: var(--cds-chart-axis); stroke-width: 1; }
+.gt .spark .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 8px; padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+.gt .spark { position: relative; }
+.gt .status { font-size: var(--cds-font-size-caption); }
+.gt .prog { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.gt .prog span { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.18); }
+.gt .prog span.ok::before { content: "✓ "; }
+.gt .set-topic { display: grid; grid-template-columns: 14rem 1fr 1fr auto; gap: 8px; align-items: start; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 55%, transparent); }
+.gt .set-lab { display: grid; grid-template-columns: 11rem 8rem 4rem 1fr 1fr auto; gap: 8px; align-items: start; padding: 6px 0; }
+.gt .set-head { font-size: 12px; color: var(--color-fg-muted); font-weight: 600; }
+@media (max-width: 860px) { .gt .set-topic, .gt .set-lab { grid-template-columns: 1fr 1fr; } }
+.gt .empty { color: var(--color-fg-muted); font-style: italic; }
+.gt .err { border-left: 4px solid var(--color-bad); }
+.gt .saved { color: var(--color-ok); font-size: 12px; }
+@media print { .gt .tabs, .gt .actions, .gt .btn { display: none !important; } .gt section[data-tab] { display: flex !important; } .gt .card { box-shadow: none; } }
+</style>
+<div class="gt" id="app">
+  <header id="top">
+    <img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99">
+    <h1>Case Lab literature radar</h1>
+    <p class="lede">New papers and preprints on Lindsay Case's topics, from the labs she follows, and citing her work. Built by itself every Monday morning.</p>
+    <div class="actions">
+      <label class="muted" for="week-sel">Week of</label>
+      <select id="week-sel" aria-label="Week"></select>
+      <button type="button" class="btn" id="refresh">Refresh this week</button>
+      <button type="button" class="btn" id="dl-ris">Top papers for EndNote/Zotero (.ris)</button>
+      <span class="muted" id="built"></span>
+    </div>
+    <div class="prog" id="prog" hidden></div>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" data-tab="week">This week</button>
+    <button type="button" role="tab" data-tab="her">Her work</button>
+    <button type="button" role="tab" data-tab="labs">Labs to watch</button>
+    <button type="button" role="tab" data-tab="reading">Reading list</button>
+    <button type="button" role="tab" data-tab="trends">Trends</button>
+    <button type="button" role="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <section data-tab="week">
+    <div class="card err" id="errs" hidden></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="two">
+      <div>
+        <div class="card"><h2>Top 10 this week</h2><p class="muted" id="top-note"></p><ol class="papers" id="top-list"></ol></div>
+        <div class="card"><details id="more-box"><summary><h2 style="display:inline">More matches</h2> <span class="muted" id="more-n"></span></summary><ol class="papers plain" id="more"></ol></details></div>
+      </div>
+      <div>
+        <div class="card jc"><h2>Journal club picks</h2><ol id="jc"></ol></div>
+        <div class="card alert" id="scoop-box" hidden><h2>Close to her work</h2><p class="muted">From labs she follows, on her core topics. Worth a look before she submits anything similar.</p><ul class="list" id="scoops"></ul></div>
+        <div class="card"><h2>New papers citing her work</h2><ul class="list" id="cites-short"></ul></div>
+        <div class="card"><h2>Preprints now published</h2><ul class="list" id="pub-short"></ul></div>
+        <div class="card"><h2>Conferences and abstract deadlines</h2><p class="muted">On her topics, refreshed by the Monday update.</p><ul class="list" id="confs"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-tab="her">
+    <div class="kpis" id="her-kpis"></div>
+    <div class="two">
+      <div>
+        <div class="card"><h2>New papers citing her work</h2><p class="muted">From PubMed's "cited by" links (papers in PubMed Central), checked every Monday.</p><ul class="list" id="cites-all"></ul></div>
+        <div class="card"><h2>Her papers</h2><p class="muted">Matched by her name and past institutions (change on Settings if a paper is missing or isn't hers). "Cited by" counts PubMed Central papers only, so it runs lower than Google Scholar.</p><div class="scroll"><table id="mine-table"><thead><tr><th>Paper</th><th>Journal</th><th class="num">Year</th><th class="num">Cited by</th></tr></thead><tbody></tbody></table></div></div>
+      </div>
+      <div>
+        <div class="card"><h2>New from the Case lab</h2><ul class="list" id="mine-new"></ul></div>
+        <div class="card"><h2>Preprints we're following</h2><p class="muted">Her lab's preprints, ones from labs she follows and ones on the reading list, checked until a journal publishes them.</p><div class="scroll"><table id="pp-table"><thead><tr><th>Preprint</th><th>From</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-tab="labs">
+    <p class="muted" style="margin:0">Papers this week from the labs on the Settings tab. Add or remove labs there.</p>
+    <div class="labs-grid" id="labs"></div>
+  </section>
+
+  <section data-tab="reading">
+    <div class="card"><h2>Reading list and journal club</h2><p class="muted">Save papers from any tab. Everyone who signs in sees the same list.</p>
+      <div class="actions" style="margin:0 0 10px"><input class="field" id="rr-add-url" placeholder="Add any paper: paste a PubMed, bioRxiv or DOI link" style="min-width:24rem"><input class="field" id="rr-add-title" placeholder="Title" style="min-width:18rem"><button type="button" class="btn" id="rr-add">Add</button></div>
+      <div class="scroll"><table id="rr-table"><thead><tr><th>Paper</th><th>Status</th><th>Presenter</th><th>Journal club date</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section data-tab="trends">
+    <div class="card"><h2>Papers per week by topic</h2><p class="muted">New papers and preprints matching each topic, for each week the radar has run. The latest week is in the second color.</p><div class="spark-grid" id="sparks"></div></div>
+    <div class="card"><h2>Past weeks</h2><div class="scroll"><table id="weeks-table"><thead><tr><th>Week of</th><th class="num">Matched</th><th class="num">New citations</th><th></th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <section data-tab="settings">
+    <div class="card"><h2>Topics</h2><p class="muted">A paper matches a topic when its title or abstract has one of the keywords and, if "Also needs" is filled in, one of those words too. A * at the end matches any ending (condensate* matches condensates). Short words in capitals (LAT, Src) must match case. Changes apply from the next build; press "Refresh this week" to rebuild now.</p>
+      <div class="set-topic set-head"><span>Topic</span><span>Keywords (comma-separated)</span><span>Also needs one of</span><span></span></div>
+      <div id="set-topics"></div>
+      <div class="actions"><button type="button" class="btn" id="add-topic">Add topic</button></div>
+    </div>
+    <div class="card"><h2>Labs to watch</h2><p class="muted">Matched by last name and initials. "Institution" (words split by |) must appear in that person's affiliation, to tell apart people with the same name; leave it blank for rare names.</p>
+      <div class="set-lab set-head"><span>Name</span><span>Last name</span><span>Initials</span><span>Institution</span><span>Note</span><span></span></div>
+      <div id="set-labs"></div>
+      <div class="actions"><button type="button" class="btn" id="add-lab">Add lab</button></div>
+    </div>
+    <div class="card"><h2>Lindsay</h2><p class="muted">Used to find her papers, her preprints and who cites them.</p>
+      <div class="set-lab set-head"><span>Name</span><span>Last name</span><span>Initials</span><span>Institutions</span><span>Papers since (year)</span><span></span></div>
+      <div class="set-lab" id="set-me"></div>
+      <h3 style="margin-top:14px">bioRxiv categories</h3>
+      <input class="field" id="set-cats" style="min-width:24rem">
+      <p class="muted">Comma-separated, as bioRxiv names them: cell_biology, biophysics, biochemistry, cancer_biology, molecular_biology, immunology, bioengineering.</p>
+    </div>
+    <div class="actions"><button type="button" class="btn" id="save-set" style="font-weight:600">Save settings</button><button type="button" class="btn" id="reset-set">Go back to the starting settings</button><span id="set-msg" class="saved"></span></div>
+  </section>
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return e;
+  };
+  const fmt = (d) => { if (!d) return ''; const t = Date.parse(String(d).slice(0, 10) + 'T00:00:00Z'); return isNaN(t) ? d : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
+  const short = (d) => { const t = Date.parse(d + 'T00:00:00Z'); return isNaN(t) ? d : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+  const api = async (path, opt = {}) => { const r = await fetch(path, { ...opt, headers: { 'content-type': 'application/json' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  let S = null; let D = null; let RR = new Map();
+
+  // ---- Tabs (?tab=, remembered in the address) ----
+  const tabs = [...document.querySelectorAll('#tabs button')];
+  function showTab(t) {
+    if (!tabs.some((b) => b.dataset.tab === t)) t = 'week';
+    tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    document.querySelectorAll('section[data-tab]').forEach((s) => s.classList.toggle('on', s.dataset.tab === t));
+    const u = new URL(location); if (t === 'week') u.searchParams.delete('tab'); else u.searchParams.set('tab', t); history.replaceState(null, '', u);
+  }
+  tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  // ---- Reading list ----
+  const rrId = (p) => String(p.id || '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80);
+  async function saveRR(id, row) {
+    row.updated_at = new Date().toISOString();
+    RR.set(id, { ...(RR.get(id) || {}), ...row, id });
+    await api('/api/radar/rr/' + id, { method: 'PUT', body: JSON.stringify(RR.get(id)) });
+    if (row.removed) RR.delete(id);
+    drawReading(); drawSaveButtons();
+  }
+  function saveButtons(p) {
+    const id = rrId(p);
+    const add = (status) => saveRR(id, { title: p.title, link: p.link, source: p.source, journal: p.journal, week: D ? D.week : '', status, removed: false });
+    const b1 = h('button', { type: 'button', class: 'btn sm', 'data-rr': id, 'data-kind': 'To read', onclick: () => add('To read') }, 'Save to reading list');
+    const b2 = h('button', { type: 'button', class: 'btn sm', 'data-rr': id, 'data-kind': 'Journal club', onclick: () => add('Journal club') }, 'Suggest for journal club');
+    return [b1, b2];
+  }
+  function drawSaveButtons() {
+    document.querySelectorAll('button[data-rr]').forEach((b) => {
+      const r = RR.get(b.dataset.rr);
+      const on = r && (b.dataset.kind === 'To read' || r.status === 'Journal club');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = b.dataset.kind === 'To read' ? (r ? 'On reading list' : 'Save to reading list') : (r && r.status === 'Journal club' ? 'Journal club pick' : 'Suggest for journal club');
+    });
+  }
+
+  // ---- Paper rendering ----
+  function chips(p) {
+    return [
+      ...(p.labs || []).map((l) => h('span', { class: 'chip lab' }, l + ' lab')),
+      p.cites_case ? h('span', { class: 'chip cite' }, 'Cites the Case lab') : null,
+      ...(p.topics || []).slice(0, 3).map((t) => h('span', { class: 'chip' }, t)),
+      p.preprint ? h('span', { class: 'chip pre' }, 'Preprint') : null,
+      p.review ? h('span', { class: 'chip rev' }, 'Review') : null,
+    ];
+  }
+  function authorLine(p) { const a = p.authors || []; return a.length ? (a.length > 2 ? a[0] + ' … ' + a[a.length - 1] : a.join(', ')) : ''; }
+  function paperLi(p, i) {
+    return h('li', { class: 'paper' },
+      h('span', { class: 'rk' }, i != null ? String(i + 1) : ''),
+      h('div', { class: 'tt' }, h('a', { href: p.link, target: '_blank', rel: 'noopener' }, p.title)),
+      h('div', { class: 'meta' }, [p.journal, fmt(p.date), authorLine(p)].filter(Boolean).join(' · ')),
+      p.summary ? h('div', { class: 'sum' }, p.summary, h('span', { class: 'by' }, p.summary_by === 'ai' ? '(AI summary)' : '(from the abstract)')) : null,
+      h('div', { class: 'row' }, chips(p), ...saveButtons(p),
+        p.abstract ? h('details', { class: 'abs' }, h('summary', {}, 'Abstract'), h('p', {}, p.abstract)) : null));
+  }
+  const linkItem = (title, link, sub) => h('li', {}, link ? h('a', { href: link, target: '_blank', rel: 'noopener' }, title) : title, sub ? h('span', { class: 'muted' }, sub) : null);
+  const empty = (ul, msg) => { if (!ul.children.length) ul.append(h('li', { class: 'empty' }, msg)); };
+
+  function kpi(lab, val, sub) { return h('div', { class: 'kpi card' }, h('div', { class: 'lab' }, lab), h('div', { class: 'val' }, String(val)), sub ? h('div', { class: 'sub' }, sub) : null); }
+
+  function drawWeek() {
+    const doc = D;
+    ['#kpis', '#top-list', '#more', '#jc', '#scoops', '#cites-short', '#pub-short'].forEach((s) => $(s).replaceChildren());
+    $('#errs').hidden = true;
+    if (!doc) {
+      $('#top-list').append(h('li', { class: 'empty' }, 'The first radar week hasn\'t been built yet. It builds itself on Monday mornings, or press "Refresh this week" above to build it now (about a minute).'));
+      return;
+    }
+    const P = (id) => doc.papers[id];
+    const c = doc.counts;
+    $('#kpis').append(
+      kpi('Screened', c.pubmed + c.biorxiv, `${c.pubmed} PubMed, ${c.biorxiv} bioRxiv`),
+      kpi('Matched her topics', c.matched, 'papers and preprints'),
+      kpi('From labs she follows', c.labs, (doc.labs || []).length + ' labs'),
+      kpi('New citations of her work', c.citations, doc.citations.first_run ? 'first check: last 30 days' : 'since last week'),
+      kpi('Preprints now published', c.published, `following ${c.following}`));
+    $('#top-note').textContent = `Published or posted ${fmt(doc.window.from)} to ${fmt(doc.window.to)}. Ranked by how closely each matches her topics, with extra weight for labs she follows, papers citing her and major journals.` + (doc.ai ? '' : ' Summaries this week are taken from the abstracts.');
+    doc.top.map(P).filter(Boolean).forEach((p, i) => $('#top-list').append(paperLi(p, i)));
+    empty($('#top-list'), 'Nothing matched this week. Check the topics on the Settings tab.');
+    const more = doc.more.map(P).filter(Boolean);
+    $('#more-n').textContent = more.length ? `(${more.length})` : '(none)';
+    more.forEach((p) => $('#more').append(paperLi(p)));
+    for (const x of doc.jc) {
+      const p = P(x.id); if (!p) continue;
+      $('#jc').append(h('li', {}, h('a', { href: p.link, target: '_blank', rel: 'noopener', style: 'font-weight:600;color:inherit' }, p.title),
+        h('div', { class: 'muted' }, [p.journal, authorLine(p)].filter(Boolean).join(' · ')),
+        x.why ? h('div', {}, x.why) : null,
+        x.questions && x.questions.length ? h('ul', { class: 'q' }, x.questions.map((q) => h('li', {}, q))) : null,
+        h('div', { class: 'row', style: 'margin-top:4px' }, saveButtons(p)[1])));
+    }
+    empty($('#jc'), 'No picks this week.');
+    $('#scoop-box').hidden = !(doc.scoops || []).length;
+    (doc.scoops || []).map(P).filter(Boolean).forEach((p) => $('#scoops').append(linkItem(p.title, p.link, `${p.labs.join(', ')} · ${p.journal} · ${p.topics[0] || ''}`)));
+    doc.citations.new.slice(0, 6).forEach((m) => $('#cites-short').append(citeLi(m)));
+    if (doc.citations.new.length > 6) $('#cites-short').append(h('li', {}, h('a', { href: '?tab=her', onclick: (e) => { e.preventDefault(); showTab('her'); } }, `All ${doc.citations.new.length} on the Her work tab`)));
+    empty($('#cites-short'), 'None new this week.');
+    doc.published.forEach((x) => $('#pub-short').append(pubLi(x)));
+    empty($('#pub-short'), 'None this week.');
+    if (doc.errors && doc.errors.length) { $('#errs').hidden = false; $('#errs').replaceChildren(h('b', {}, 'Some sources didn\'t answer this week, so parts may be missing: '), doc.errors.slice(0, 6).join('; ')); }
+  }
+  const citeLi = (m) => linkItem(m.title, 'https://pubmed.ncbi.nlm.nih.gov/' + m.pmid + '/', `${m.journal}${m.date ? ' · ' + fmt(m.date) : ''} · cites ${m.cites.length === 1 ? '“' + m.cites[0].title + '”' : m.cites.length + ' of her papers'}`);
+  const pubLi = (x) => linkItem(x.title, 'https://doi.org/' + x.published, `${x.who}${x.journal ? ' · ' + x.journal : ''} · preprint ${x.doi}`);
+
+  function drawHer() {
+    ['#her-kpis', '#cites-all', '#mine-new'].forEach((s) => $(s).replaceChildren());
+    const mine = (S.mine || []).slice().sort((a, b) => String(b.date || b.year).localeCompare(String(a.date || a.year)));
+    const total = mine.reduce((a, m) => a + (+m.cited_by || 0), 0);
+    const fol = (S.following || []);
+    $('#her-kpis').append(kpi('Her papers found', mine.length, 'since ' + (S.settings.me.since || '')),
+      kpi('Times cited (PubMed Central)', total, 'all her papers'),
+      kpi('New citations this week', D ? D.counts.citations : 0, ''),
+      kpi('Preprints followed', fol.filter((x) => !x.published).length, fol.filter((x) => x.published).length + ' published in the last year'));
+    (D ? D.citations.new : []).forEach((m) => $('#cites-all').append(citeLi(m)));
+    empty($('#cites-all'), 'None new this week.');
+    (D ? D.mine_new : []).forEach((p) => $('#mine-new').append(linkItem(p.title, p.link, [p.journal, fmt(p.date)].filter(Boolean).join(' · '))));
+    empty($('#mine-new'), 'No new papers or preprints from the lab this week.');
+    const tb = $('#mine-table tbody'); tb.replaceChildren();
+    mine.forEach((m) => tb.append(h('tr', {}, h('td', {}, h('a', { href: 'https://pubmed.ncbi.nlm.nih.gov/' + m.pmid + '/', target: '_blank', rel: 'noopener' }, m.title)), h('td', {}, m.journal || ''), h('td', { class: 'num' }, m.year || ''), h('td', { class: 'num' }, String(m.cited_by || 0)))));
+    if (!mine.length) tb.append(h('tr', {}, h('td', { colspan: 4, class: 'empty' }, 'Her papers show here after the first build.')));
+    const pt = $('#pp-table tbody'); pt.replaceChildren();
+    fol.slice().sort((a, b) => String(b.published_on || b.posted).localeCompare(String(a.published_on || a.posted))).slice(0, 80).forEach((x) => pt.append(h('tr', {},
+      h('td', {}, h('a', { href: 'https://doi.org/' + x.doi, target: '_blank', rel: 'noopener' }, x.title)),
+      h('td', {}, x.who || ''),
+      h('td', {}, x.published ? h('a', { href: 'https://doi.org/' + x.published, target: '_blank', rel: 'noopener' }, 'Published' + (x.journal ? ' in ' + x.journal : '')) : 'Preprint' + (x.posted ? ' since ' + fmt(x.posted) : '')))));
+    if (!fol.length) pt.append(h('tr', {}, h('td', { colspan: 3, class: 'empty' }, 'None yet.')));
+  }
+
+  function drawLabs() {
+    const box = $('#labs'); box.replaceChildren();
+    const byName = new Map(((D && D.labs) || []).map((l) => [l.name, l]));
+    const labs = S.settings.labs.slice().sort((a, b) => ((byName.get(b.name) || {}).papers || []).length - ((byName.get(a.name) || {}).papers || []).length || a.name.localeCompare(b.name));
+    for (const l of labs) {
+      const hit = byName.get(l.name); const ps = hit ? hit.papers.map((id) => D.papers[id]).filter(Boolean) : [];
+      const q = encodeURIComponent(`${l.last} ${l.initials}[au]`);
+      const ul = h('ul', { class: 'list' }, ps.map((p) => linkItem(p.title, p.link, [p.journal, fmt(p.date)].join(' · '))));
+      empty(ul, 'Nothing new this week.');
+      box.append(h('div', { class: 'card labcard' }, h('h3', {}, l.name, h('span', { class: 'n' }, String(ps.length))), l.note ? h('div', { class: 'muted' }, l.note) : null, ul,
+        h('div', { class: 'muted', style: 'margin-top:6px' }, h('a', { href: 'https://pubmed.ncbi.nlm.nih.gov/?sort=date&term=' + q, target: '_blank', rel: 'noopener' }, 'All their papers in PubMed'))));
+    }
+  }
+
+  function drawReading() {
+    const tb = $('#rr-table tbody'); tb.replaceChildren();
+    const order = { 'Journal club': 0, 'To read': 1, Reading: 2, Done: 3 };
+    const rows = [...RR.values()].filter((r) => !r.removed).sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || String(a.jc_date || '9').localeCompare(String(b.jc_date || '9')) || String(b.updated_at).localeCompare(String(a.updated_at)));
+    for (const r of rows) {
+      const put = (k) => (e) => saveRR(r.id, { [k]: e.target.value });
+      const sel = h('select', { class: 'field', onchange: put('status') }, ['To read', 'Reading', 'Journal club', 'Done'].map((s) => h('option', { value: s, selected: r.status === s }, s)));
+      tb.append(h('tr', {},
+        h('td', { style: 'min-width:18rem' }, r.link ? h('a', { href: r.link, target: '_blank', rel: 'noopener' }, r.title || r.link) : r.title, h('div', { class: 'muted' }, [r.journal, r.updated_by ? 'saved by ' + r.updated_by.split('@')[0] : ''].filter(Boolean).join(' · '))),
+        h('td', {}, sel),
+        h('td', {}, h('input', { class: 'field', value: r.presenter || '', placeholder: 'Who presents', onchange: put('presenter') })),
+        h('td', {}, h('input', { class: 'field', type: 'date', value: r.jc_date || '', onchange: put('jc_date') })),
+        h('td', { style: 'min-width:14rem' }, h('textarea', { class: 'field', onchange: put('note') }, r.note || '')),
+        h('td', {}, h('button', { type: 'button', class: 'btn sm', onclick: () => saveRR(r.id, { removed: true }) }, 'Remove'))));
+    }
+    if (!rows.length) tb.append(h('tr', {}, h('td', { colspan: 6, class: 'empty' }, 'Nothing saved yet. Use "Save to reading list" on any paper.')));
+  }
+  $('#rr-add').addEventListener('click', () => {
+    const link = $('#rr-add-url').value.trim(); const title = $('#rr-add-title').value.trim();
+    if (!link && !title) return;
+    const id = 'x' + Date.now().toString(36);
+    saveRR(id, { title: title || link, link: /^https?:\/\//.test(link) ? link : (link ? 'https://doi.org/' + link.replace(/^doi:\s*/i, '') : ''), source: 'Added by hand', status: 'To read', removed: false });
+    $('#rr-add-url').value = ''; $('#rr-add-title').value = '';
+  });
+
+  // Small multiples: one bar chart per topic, same y scale, hover shows the count.
+  function drawTrends() {
+    const box = $('#sparks'); box.replaceChildren();
+    const weeks = (S.weeks || []).slice(-16);
+    const names = S.settings.topics.map((t) => t.name);
+    const max = Math.max(1, ...weeks.flatMap((w) => names.map((n) => (w.topics || {})[n] || 0)));
+    for (const n of names) {
+      const W = 300; const H = 70; const bw = weeks.length ? (W - 4) / Math.max(weeks.length, 8) : 10;
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('role', 'img');
+      const vals = weeks.map((w) => (w.topics || {})[n] || 0);
+      svg.setAttribute('aria-label', `${n}: ${vals.join(', ')} papers per week`);
+      const wrap = h('div', { class: 'spark' });
+      const tip = h('div', { class: 'tip', hidden: true });
+      weeks.forEach((w, i) => {
+        const v = vals[i]; const bh = Math.max(v ? 2 : 0, (v / max) * (H - 8));
+        const r = document.createElementNS(NS, 'rect');
+        r.setAttribute('x', 2 + i * bw + 1); r.setAttribute('width', Math.max(1, bw - 2)); r.setAttribute('y', H - 1 - bh); r.setAttribute('height', bh); r.setAttribute('rx', Math.min(3, bw / 4));
+        if (i === weeks.length - 1) r.setAttribute('class', 'cur');
+        svg.append(r);
+        const hit = document.createElementNS(NS, 'rect');
+        hit.setAttribute('x', 2 + i * bw); hit.setAttribute('width', bw); hit.setAttribute('y', 0); hit.setAttribute('height', H); hit.setAttribute('class', 'hit');
+        hit.addEventListener('mouseenter', () => { tip.hidden = false; tip.textContent = `Week of ${short(w.week)}: ${v}`; tip.style.left = Math.min(70, (i / Math.max(weeks.length, 8)) * 100) + '%'; tip.style.top = '-6px'; });
+        hit.addEventListener('mouseleave', () => { tip.hidden = true; });
+        svg.append(hit);
+      });
+      const ax = document.createElementNS(NS, 'line'); ax.setAttribute('x1', 0); ax.setAttribute('x2', W); ax.setAttribute('y1', H - 0.5); ax.setAttribute('y2', H - 0.5); ax.setAttribute('class', 'axis'); svg.append(ax);
+      wrap.append(svg, tip);
+      const last = vals[vals.length - 1] || 0; const prev = vals.slice(-5, -1); const avg = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : 0;
+      box.append(h('div', {}, h('h3', {}, n), h('div', { class: 'muted' }, weeks.length ? `${last} this week` + (prev.length ? ` · ${avg.toFixed(1)} a week over the 4 before` : '') : 'No weeks yet'), wrap));
+    }
+    const tb = $('#weeks-table tbody'); tb.replaceChildren();
+    (S.weeks || []).slice().reverse().forEach((w) => tb.append(h('tr', {}, h('td', {}, fmt(w.week)), h('td', { class: 'num' }, String(w.matched || 0)), h('td', { class: 'num' }, String(w.citations || 0)), h('td', {}, h('a', { href: '?week=' + w.week }, 'Open')))));
+    if (!(S.weeks || []).length) tb.append(h('tr', {}, h('td', { colspan: 4, class: 'empty' }, 'No weeks yet.')));
+  }
+
+  // ---- Settings ----
+  function topicRow(t = { name: '', keywords: [], context: [] }) {
+    const row = h('div', { class: 'set-topic' },
+      h('input', { class: 'field', 'data-k': 'name', value: t.name, placeholder: 'Topic name' }),
+      h('textarea', { class: 'field', 'data-k': 'keywords' }, (t.keywords || []).join(', ')),
+      h('textarea', { class: 'field', 'data-k': 'context' }, (t.context || []).join(', ')),
+      h('button', { type: 'button', class: 'btn sm', onclick: () => row.remove() }, 'Remove'));
+    return row;
+  }
+  function labRow(l = {}, me = false) {
+    const f = (k, ph, v) => h('input', { class: 'field', 'data-k': k, value: v ?? l[k] ?? '', placeholder: ph });
+    const cells = [f('name', 'Full name'), f('last', 'Last name'), f('initials', 'MK'), f('inst', 'e.g. Yale|Stanford'), me ? f('since', 'Year', l.since) : f('note', 'What they work on')];
+    if (me) return cells;
+    const row = h('div', { class: 'set-lab' }, ...cells, h('button', { type: 'button', class: 'btn sm', onclick: () => row.remove() }, 'Remove'));
+    return row;
+  }
+  function drawSettings(s) {
+    $('#set-topics').replaceChildren(...s.topics.map(topicRow));
+    $('#set-labs').replaceChildren(...s.labs.map((l) => labRow(l)));
+    $('#set-me').replaceChildren(...labRow(s.me, true), h('span'));
+    $('#set-cats').value = s.categories.join(', ');
+  }
+  $('#add-topic').addEventListener('click', () => $('#set-topics').append(topicRow()));
+  $('#add-lab').addEventListener('click', () => $('#set-labs').append(labRow()));
+  const readRow = (row) => Object.fromEntries([...row.querySelectorAll('[data-k]')].map((e) => [e.dataset.k, e.value]));
+  $('#save-set').addEventListener('click', async () => {
+    const body = {
+      topics: [...document.querySelectorAll('#set-topics .set-topic')].map(readRow),
+      labs: [...document.querySelectorAll('#set-labs .set-lab')].map(readRow),
+      me: readRow($('#set-me')), categories: $('#set-cats').value,
+    };
+    try { const r = await api('/api/radar/settings', { method: 'PUT', body: JSON.stringify(body) }); S.settings = r.settings; drawSettings(r.settings); drawLabs(); $('#set-msg').textContent = 'Saved. They apply from the next build.'; }
+    catch (e) { $('#set-msg').textContent = 'Didn\'t save. Check your connection and try again.'; }
+  });
+  $('#reset-set').addEventListener('click', async () => {
+    if (!window.confirm('Go back to the starting topics and labs? Your changes here will be lost.')) return;
+    const r = await api('/api/radar/settings', { method: 'PUT', body: JSON.stringify({ reset: true }) }); S.settings = r.settings; drawSettings(r.settings); $('#set-msg').textContent = 'Back to the starting settings.';
+  });
+
+  // ---- Conferences (written by the Monday update) ----
+  async function drawConfs() {
+    const ul = $('#confs'); ul.replaceChildren();
+    try {
+      const j = await (await fetch('/data/conferences.json')).json();
+      const today = new Date().toISOString().slice(0, 10);
+      (j.items || []).filter((x) => (x.end || x.start || '9') >= today).sort((a, b) => String(a.next_deadline || a.start).localeCompare(String(b.next_deadline || b.start))).slice(0, 8)
+        .forEach((x) => ul.append(linkItem(x.name, x.link, [x.start ? fmt(x.start) + (x.end && x.end !== x.start ? ' to ' + fmt(x.end) : '') : '', x.place, x.next_deadline ? `${x.deadline_label || 'Apply by'} ${fmt(x.next_deadline)}` : ''].filter(Boolean).join(' · '))));
+    } catch (e) { /* none yet */ }
+    empty(ul, 'None listed yet.');
+  }
+
+  // ---- RIS export for reference managers ----
+  $('#dl-ris').addEventListener('click', () => {
+    if (!D) return;
+    const ps = D.top.map((id) => D.papers[id]).filter(Boolean);
+    const ris = ps.map((p) => [p.preprint ? 'TY  - UNPB' : 'TY  - JOUR', 'TI  - ' + p.title, ...(p.authors || []).filter((a) => a !== '…').map((a) => 'AU  - ' + a), 'JO  - ' + p.journal, p.date ? 'PY  - ' + p.date.slice(0, 4) : '', p.doi ? 'DO  - ' + p.doi : '', 'UR  - ' + p.link, p.abstract ? 'AB  - ' + p.abstract : '', 'ER  - '].filter(Boolean).join('\r\n')).join('\r\n\r\n');
+    const a = h('a', { href: URL.createObjectURL(new Blob([ris], { type: 'application/x-research-info-systems' })), download: `case-lab-radar-${D.week}.ris` });
+    document.body.append(a); a.click(); a.remove();
+  });
+
+  // ---- Build now ----
+  const STAGE_NAMES = { pubmed: 'PubMed', biorxiv: 'bioRxiv', cites: 'Citations', watch: 'Preprints', rank: 'Ranking and summaries' };
+  function drawProgress(done) {
+    const p = $('#prog'); p.hidden = false;
+    p.replaceChildren(...Object.keys(STAGE_NAMES).map((k) => h('span', { class: done[k] ? 'ok' : '' }, STAGE_NAMES[k])));
+  }
+  $('#refresh').addEventListener('click', async () => {
+    const btn = $('#refresh'); btn.disabled = true; btn.textContent = 'Building…';
+    const done = {}; let restart = true;
+    try {
+      for (let i = 0; i < 8; i++) {
+        drawProgress(done);
+        const r = await api('/api/radar/step' + (restart ? '?restart=1' : ''), { method: 'POST' }); restart = false;
+        if (r.stage) done[r.stage] = true;
+        if (r.done) break;
+      }
+      drawProgress(done);
+      await load(S.current_week);
+    } catch (e) { $('#built').textContent = 'The build stopped part way. Try again in a minute.'; }
+    btn.disabled = false; btn.textContent = 'Refresh this week';
+  });
+
+  async function load(week) {
+    const q = week ? '?week=' + encodeURIComponent(week) : '';
+    S = await api('/api/radar/state' + q);
+    D = S.doc;
+    RR = new Map((S.reading || []).map((r) => [r.id, r]));
+    const sel = $('#week-sel'); sel.replaceChildren();
+    const ws = (S.weeks || []).map((w) => w.week).reverse();
+    if (!ws.length) sel.append(h('option', {}, 'No weeks yet'));
+    ws.forEach((w) => sel.append(h('option', { value: w, selected: w === S.week }, fmt(w))));
+    $('#built').textContent = D ? `Built ${new Date(D.built_at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '';
+    drawWeek(); drawHer(); drawLabs(); drawReading(); drawTrends(); drawSettings(S.settings); drawSaveButtons();
+  }
+  $('#week-sel').addEventListener('change', (e) => { const u = new URL(location); u.searchParams.set('week', e.target.value); history.replaceState(null, '', u); load(e.target.value); });
+
+  const u = new URL(location);
+  showTab(u.searchParams.get('tab') || 'week');
+  drawConfs();
+  load(u.searchParams.get('week')).catch(() => { $('#top-list').replaceChildren(h('li', { class: 'empty' }, 'Couldn\'t load the radar. Check your connection and reload.')); });
+})();
+</script>
+
+<p class="site-foot">Private page for the Case Lab. Sources: PubMed, bioRxiv and PubMed Central citation links, checked every Monday. Summaries are written by AI from the abstracts; open the paper before relying on one.</p>
+</body>
+</html>

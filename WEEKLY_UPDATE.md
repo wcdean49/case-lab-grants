@@ -65,5 +65,15 @@ She is no longer an NIH early-stage investigator (use established-investigator M
    dates she must act by. Skip bug fixes, admin-only and Windows-only items. Each item:
    `{"title": "Short name", "link": "https://... (the source page)", "detail": "One plain sentence on what she can now do."}`.
    An empty list means the email leaves the section out.
+6c. **Conferences for the literature radar** (radar.williamdeanbtc.com). Update
+   `public/radar/data/conferences.json` (keep its shape): meetings in the next 12 months on
+   Lindsay's topics (condensates and phase separation, membrane and kinase signaling, integrin
+   adhesion and talin, actin, mechanobiology): Gordon Research Conferences and Seminars, Keystone,
+   EMBO workshops, Cold Spring Harbor, ASCB|EMBO, Biophysical Society. Each item:
+   `{"name", "link" (the meeting's own page), "start", "end" (YYYY-MM-DD), "place",
+   "next_deadline" (YYYY-MM-DD of the next application or abstract deadline, blank if not posted),
+   "deadline_label" ("Apply by" or "Abstracts due")}`. Check each on its own page; drop past
+   meetings; at most 12 items; set `"updated"` to today. The radar Worker builds everything else
+   by itself, so nothing else is needed for it.
 7. Check the CSV parses with the same columns, then commit
    ("Weekly grant update YYYY-MM-DD") and push to `main`. Cloudflare redeploys automatically.
