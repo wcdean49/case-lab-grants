@@ -22,6 +22,11 @@ def page(body_file, title, foot, out, strict=True, site='grants'):
     for a, b in FIXES:
         assert a in body or not strict, a
         body = body.replace(a, b)
+    if site == 'grants':
+        # Link to the Claude Science starter sheet (public/claude-science/), grants site only.
+        a = '<button type="button" class="btn" id="dl-ics">'
+        assert a in body, a
+        body = body.replace(a, '<a class="btn" href="/claude-science/" style="text-decoration:none">Claude Science starter sheet</a>\n      ' + a)
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>

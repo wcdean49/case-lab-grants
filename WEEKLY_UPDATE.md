@@ -53,5 +53,17 @@ She is no longer an NIH early-stage investigator (use established-investigator M
     "removed": [{"opportunity": "...", "detail": "why"}]}
    ```
    Always write it, even with empty lists, so the email says "no new grants this week".
+   Also add `"claude_science": [...]` (see step 6b), an empty list if nothing qualifies.
+6b. **What's new in Claude Science** (Lindsay uses it for figures, structures and literature).
+   Before overwriting `weekly.json`, read last week's `generated_at`; look only for changes
+   announced after it. Check: https://claude.com/docs/claude-science/changelog.md (desktop app,
+   ends Dec 16, 2026), the Claude Science in Claude pages listed under "Claude Science" in
+   https://claude.com/docs/llms.txt, https://www.anthropic.com/news and https://claude.com/blog.
+   Keep at most 3 items, and only ones that matter to a biology lab on a Team plan: new or removed
+   connectors and skills (biology databases, structures, literature, imaging, single cell),
+   figure or notebook features, lab sharing, running on lab computers, pricing or access, and
+   dates she must act by. Skip bug fixes, admin-only and Windows-only items. Each item:
+   `{"title": "Short name", "link": "https://... (the source page)", "detail": "One plain sentence on what she can now do."}`.
+   An empty list means the email leaves the section out.
 7. Check the CSV parses with the same columns, then commit
    ("Weekly grant update YYYY-MM-DD") and push to `main`. Cloudflare redeploys automatically.

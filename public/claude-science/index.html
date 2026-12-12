@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Science starter sheet</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#1b1a18);--ink:light-dark(#1f1e1b,#ece8e1);--red:light-dark(#1f6f5c,#4fb397);--slate:light-dark(#2a7fb8,#5aa7dc);--panel:light-dark(#e4f1ec,#1f2e2a);--rule:light-dark(#dcd7cc,#3a3733)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:0 18px 48px}
+.tab{display:inline-block;background:linear-gradient(120deg,#1f6f5c,#2a7fb8);color:#fff;text-decoration:none;border-radius:6px;font-weight:600;font-size:14px;padding:6px 12px;margin-top:20px}
+h1{font:600 clamp(32px,7vw,46px)/1.05 Georgia,serif;margin:14px 0 10px}
+.lead{font-size:17px;margin:0 0 18px}
+.note{background:var(--panel);padding:14px 16px;margin:0 0 8px;font-size:15px}
+.note b{color:var(--red)}
+section{border-top:1px solid var(--rule);padding:22px 0 6px}
+h2{font:600 24px/1.15 Georgia,serif;margin:0 0 8px}
+h2 span{color:var(--red);margin-right:8px}
+p{margin:0 0 12px}
+.p{background:var(--panel);border-left:3px solid var(--slate);padding:12px 14px;margin:0 0 10px;font-size:15px}
+.p q{display:block;quotes:none}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;margin-top:10px;border:1px solid var(--slate);background:transparent;color:var(--slate);cursor:pointer}
+button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.lim{font-size:14px;opacity:.8}
+footer{border-top:1px solid var(--rule);padding-top:14px;font-size:14px;opacity:.8}
+a{color:var(--slate)}
+</style></head><body><main>
+<a class="tab" href="/">Back to the grant tracker</a>
+<h1>Three ways to use Claude Science this week</h1>
+<p class="lead">Each one is a single paragraph and a prompt you can paste into a chat with Claude Science turned on.</p>
+<p class="note"><b>One check first:</b> if you installed the separate Claude Science desktop app, it stops working on Dec 16. Move your work at claude.ai/move-claude-science. If you turned it on inside Claude, there's nothing to do.</p>
+
+<section><h2><span>1</span>One figure style for the whole lab</h2>
+<p>Upload a figure you like along with its data, and have Claude rebuild it in code. Then save the steps as a skill and share it with the lab, so everyone's plots come out with the same fonts, colors, error bars and stats. It can also pull numbers from exported images, such as puncta counts or partition coefficients. Check the first few against Fiji, and use your lab computer instead of an upload for very large image stacks.</p>
+<div class="p"><q id="p1">Here is FRAP data from condensates and a figure I like. Rebuild it in Python, then package the style, the curve fit and the stats test as a skill called Case Lab figures. Include package versions and leave out the data.</q><button data-t="p1">Copy prompt</button></div></section>
+
+<section><h2><span>2</span>Structures for grants and teaching</h2>
+<p>Ask for a protein by name and get a 3D view you can rotate, color by domain or disorder, and save as an image for a slide or a grant figure. Looking up known structures works right away. Predicting a new one, such as a mutant or a complex, needs a GPU computer connected, and some prediction steps send the sequence to a public server, so keep unpublished constructs out of those.</p>
+<div class="p"><q id="p2">Pull the AlphaFold and PDB structures for human talin-1. Color the domains, mark the disordered regions from UniProt and InterPro, and give me a 300 dpi image for a grant figure plus a view I can rotate in lecture.</q><button data-t="p2">Copy prompt</button></div></section>
+
+<section><h2><span>3</span>Journal club and Significance sections</h2>
+<p>Ask a question and get a summary with real citations from PubMed and bioRxiv. A built-in reviewer then checks that each paper says what the summary claims. It reads abstracts and open-access papers, so paywalled ones may only get an abstract-level read. Read the key papers yourself before they go into a grant.</p>
+<div class="p"><q id="p3">Find the 5 most discussed papers from the last 3 months on kinase phase separation at membranes. Give one paragraph each and a discussion question for journal club.</q><button data-t="p3">Copy prompt</button></div></section>
+
+<footer>Sources: <a href="https://claude.com/docs/claude-science-in-claude/overview">Claude Science in Claude</a> · <a href="https://claude.com/docs/claude-science-in-claude/connectors-and-skills">connectors and skills</a> · <a href="https://claude.com/docs/claude-science/migration-faq">desktop app move</a></footer>
+</main>
+<script>{
+for(const b of document.querySelectorAll('button[data-t]'))b.addEventListener('click',async()=>{
+ const t=document.getElementById(b.dataset.t).textContent;
+ try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Select and copy the text above'}
+ setTimeout(()=>{b.textContent='Copy prompt'},2000)});
+}</script>
+</body></html>
