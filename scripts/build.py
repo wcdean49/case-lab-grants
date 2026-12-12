@@ -2,6 +2,7 @@
   public/index.html              grants tracker (grants.williamdeanbtc.com)
   public/fellowships/index.html  fellowships tracker (fellowships.williamdeanbtc.com)
   public/radar/index.html        literature radar (radar.williamdeanbtc.com)
+  public/career/index.html       living CV and promotion tracker (career.williamdeanbtc.com)
 Run: python3 scripts/build.py"""
 import subprocess, sys
 from pathlib import Path
@@ -86,3 +87,26 @@ radar = f"""<!DOCTYPE html>
 (root / 'public/radar').mkdir(parents=True, exist_ok=True)
 (root / 'public/radar/index.html').write_text(radar)
 print('wrote public/radar/index.html', len(radar))
+
+# Career site (career.williamdeanbtc.com): living CV and promotion tracker, its own page.
+career = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lindsay Case: career and promotion</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%237a3e9d%27/%3E%3Cpath d=%27M16 8v8l5 4%27 stroke=%27%23fff%27 stroke-width=%273%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<style>
+{(root / 'scripts/theme.css').read_text()}
+</style>
+</head>
+<body class="site-career">
+{(root / 'scripts/career-body.html').read_text()}
+<p class="site-foot">Private page for Lindsay Case and William Dean. Papers from PubMed and citations from NIH iCite, checked once a day; awards and honors from the grant tracker.</p>
+</body>
+</html>
+"""
+(root / 'public/career').mkdir(parents=True, exist_ok=True)
+(root / 'public/career/index.html').write_text(career)
+print('wrote public/career/index.html', len(career))
