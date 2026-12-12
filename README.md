@@ -88,6 +88,9 @@ Replace `public/data/opportunities.csv` (same columns) and push. To change the p
 
 **Page**: `scripts/career-body.html`, built into `public/career/index.html` by `scripts/build.py`.
 
+### PubMed limits and the NCBI API key (optional)
+PubMed allows 3 requests a second per IP address, and Cloudflare Workers share addresses with other sites, so PubMed sometimes answers "HTTP 429" (too many requests). All PubMed calls go through `src/ncbi.js`, which spaces them out and retries. If 429 errors still show up, add a free NCBI API key: sign in at https://account.ncbi.nlm.nih.gov/settings/ (an existing Google or ORCID login works), scroll to **API Key Management**, click **Create an API Key** and copy it. Then in Cloudflare: **Workers & Pages** → `case-lab-grants` → **Settings** → **Variables and Secrets** → **Add**, type **Secret**, name `NCBI_API_KEY`, paste the key, **Deploy**. The Worker uses it for every PubMed call on all four sites. If PubMed's paper details still fail, the career site takes titles and authors from iCite and retries an hour later.
+
 ## Weekly update and email
 
 - Every Monday morning a scheduled Claude run follows `WEEKLY_UPDATE.md`: it rolls past deadlines forward, searches for and fact-checks new grants, updates `public/data/opportunities.csv`, writes `public/data/weekly.json`, and pushes. The site shows the result in a "What's new this week" box.

@@ -20,6 +20,8 @@
 //   radar:pp                preprints we follow until they are published
 //   rr:<id>                 reading list entries (shared edits)
 
+import { ncbiFetch } from './ncbi.js';
+
 const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
 const BIORXIV = 'https://api.biorxiv.org/';
 const UA = { 'user-agent': 'CaseLabRadar/1.0 (private lab literature radar)' };
@@ -83,12 +85,12 @@ export function windowOf(week) {
 }
 
 async function getJson(url, init = {}) {
-  const r = await fetch(url, { ...init, headers: { ...UA, accept: 'application/json', ...(init.headers || {}) } });
+  const r = await (String(url).startsWith(EUTILS) ? ncbiFetch : fetch)(url, { ...init, headers: { ...UA, accept: 'application/json', ...(init.headers || {}) } });
   if (!r.ok) throw new Error('HTTP ' + r.status + ' from ' + new URL(url).hostname);
   return r.json();
 }
 async function postForm(url, params, accept = 'application/json') {
-  const r = await fetch(url, { method: 'POST', headers: { ...UA, accept, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
+  const r = await (String(url).startsWith(EUTILS) ? ncbiFetch : fetch)(url, { method: 'POST', headers: { ...UA, accept, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
   if (!r.ok) throw new Error('HTTP ' + r.status + ' from ' + new URL(url).hostname);
   return accept === 'application/json' ? r.json() : r.text();
 }
@@ -326,7 +328,7 @@ async function stageCites(env, week, s) {
   try {
     const body = new URLSearchParams({ dbfrom: 'pubmed', db: 'pubmed', linkname: 'pubmed_pubmed_citedin', retmode: 'json', tool: 'case-lab-radar' });
     for (const id of mineIds) body.append('id', id);
-    const r = await fetch(EUTILS + 'elink.fcgi', { method: 'POST', headers: { ...UA, accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' }, body });
+    const r = await ncbiFetch(EUTILS + 'elink.fcgi', { method: 'POST', headers: { ...UA, accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' }, body });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     for (const ls of (await r.json()).linksets || []) {
       const mine = String((ls.ids || [])[0] || '');
