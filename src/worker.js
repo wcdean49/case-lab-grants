@@ -341,6 +341,19 @@ function buildEmail(g, f, todo = {}) {
     html += `<p style="margin-top:14px"><a href="${p.site}">${p.link}</a></p>`;
     text += `${p.link}: ${p.site}\n\n`;
   }
+  // What's new in Claude Science (written by the weekly grant run; omitted when empty).
+  const cs = g && Array.isArray(g.claude_science) ? g.claude_science.slice(0, 3) : [];
+  if (cs.length) {
+    html += `<h2 style="font-weight:600;margin-top:24px">What's new in Claude Science</h2><ul style="padding-left:20px;margin:0">`;
+    text += `What's new in Claude Science\n`;
+    for (const it of cs) {
+      const link = /^https?:\/\//.test(it.link || '') ? it.link : '';
+      html += `<li style="margin-bottom:6px">${link ? `<a href="${esc(link)}">${esc(it.title)}</a>` : esc(it.title)}${it.detail ? ` &middot; ${esc(it.detail)}` : ''}</li>`;
+      text += `- ${it.title}${it.detail ? ' · ' + it.detail : ''}${link ? ' (' + link + ')' : ''}\n`;
+    }
+    html += `</ul><p style="margin-top:14px"><a href="${SITE}/claude-science/">Open the Claude Science starter sheet</a></p>`;
+    text += `\nOpen the Claude Science starter sheet: ${SITE}/claude-science/\n\n`;
+  }
   html += `</div>`;
   return { subject, html, text };
 }
