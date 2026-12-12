@@ -1,11 +1,13 @@
-# Case Lab grant and fellowship trackers and literature radar
+# Case Lab grant and fellowship trackers, literature radar and career tracker
 
-Three private sites from this one repo and one Cloudflare Worker:
+Four private sites from this one repo and one Cloudflare Worker:
 
 - **https://grants.williamdeanbtc.com**: grants Lindsay Case could apply for, with deadlines, grant scores, status, owners, notes, amounts awarded, and her current funding.
 - **https://fellowships.williamdeanbtc.com**: fellowships lab members (postdocs, grad students, technicians, undergrads) could apply for, with who each is for, citizenship rules, deadlines, scores, status, owners, notes, and the fellowships people hold now.
 
 - **https://radar.williamdeanbtc.com**: the literature radar. Every Monday morning it pulls new PubMed papers and bioRxiv preprints on Lindsay's topics and from the labs she follows, ranks a top ten with one-line summaries, picks three for journal club, lists new papers citing her work and her own new papers, and follows preprints until a journal publishes them. A shared reading list keeps journal club picks and presenters. The Monday email gets a radar section.
+
+- **https://career.williamdeanbtc.com**: Lindsay's living CV and promotion tracker. Her papers (PubMed) and citations (NIH iCite) update by themselves; countdowns to promotion and tenure review; alerts such as no senior-author paper or no invited talk in a year, or an award ending before the review; a CV ready to print. Only William and Lindsay should be on its Access list (it shows her funding and promotion dates).
 
 Each site has its own Cloudflare Access list, its own pages and its own saved edits; neither can see the other's.
 
@@ -77,6 +79,14 @@ Replace `public/data/opportunities.csv` (same columns) and push. To change the p
 **How it runs** (`src/radar.js`): the cron `*/10 9 * * 1` fires six times on Monday morning (09:00-09:50 UTC) and each run does the next of five stages (PubMed, bioRxiv, citations, preprint follow-up, ranking and summaries), so no single run does much work. "Refresh this week" on the page runs the same stages. Sources: NCBI E-utilities (search, fetch, "cited in" links) and the bioRxiv API; no keys. Topics, labs to watch and her name are edited on the Settings tab (KV `radar:settings`); the starting values are `DEFAULT_SETTINGS` in `src/radar.js`. Conferences come from `public/radar/data/conferences.json`, kept current by the Monday grant run (WEEKLY_UPDATE.md step 6c).
 
 **Page**: `scripts/radar-body.html`, built into `public/radar/index.html` by `scripts/build.py`.
+
+## Career tracker (career.williamdeanbtc.com)
+
+**One-time setup:** Cloudflare Zero Trust → Access → Applications → Add an application → Self-hosted, domain `career.williamdeanbtc.com`, a policy allowing only William's and Lindsay's emails, login method One-time PIN. Until Access is on, the Worker refuses every request to this hostname. The custom domain comes from `wrangler.jsonc` on the next deploy.
+
+**How it works** (`src/career.js`): opening the page checks PubMed (NCBI E-utilities, the same name search as the radar's Settings tab) and NIH iCite at most once a day and caches the result in KV (`career:pubs`); "Check PubMed and iCite now" forces a new check. If iCite is down it falls back to the radar's PubMed Central counts. Awards and honors come from the grants site's data (`current_funding.csv`, `honors.csv` and their saved edits), read only. Talks (`ct:` keys), per-paper fixes such as "Not hers" or co-senior (`cx:` keys) and the dates and goals on the Settings tab (`career:settings`) are the only things people edit. A weekly snapshot (`career:snaps`) gives the "+N since last week" citation count. The Monday email gets a short "Career and promotion" section.
+
+**Page**: `scripts/career-body.html`, built into `public/career/index.html` by `scripts/build.py`.
 
 ## Weekly update and email
 

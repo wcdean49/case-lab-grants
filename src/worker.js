@@ -4,10 +4,12 @@
 //   grants.williamdeanbtc.com       -> public/index.html, KV keys g:<id>, c:<id>
 //   fellowships.williamdeanbtc.com  -> public/fellowships/, KV keys fg:<id>, fc:<id>
 //   radar.williamdeanbtc.com        -> public/radar/, literature radar (src/radar.js)
+//   career.williamdeanbtc.com       -> public/career/, living CV and promotion tracker (src/career.js)
 // Cloudflare Access sits in front of each hostname, so only people on that
 // hostname's Access list reach it. Each site sees only its own pages and data.
 import { rptDates } from './report-rules.js';
 import * as radar from './radar.js';
+import * as career from './career.js';
 
 const MAX = 20000;
 // requested_usd, submitted_on and decided_on feed the Progress tab; name,
@@ -49,6 +51,7 @@ async function listAll(kv, prefix) {
 
 const FELLOWSHIPS_HOST = 'fellowships.williamdeanbtc.com';
 const RADAR_HOST = 'radar.williamdeanbtc.com';
+const CAREER_HOST = 'career.williamdeanbtc.com';
 // The radar cron in wrangler.jsonc; every other cron is the weekly email.
 const RADAR_CRON = '*/10 9 * * 1';
 
@@ -312,7 +315,7 @@ async function actionItems(env, fel) {
   } catch (e) { return []; }
 }
 
-function buildEmail(g, f, todo = {}, rd = null) {
+function buildEmail(g, f, todo = {}, rd = null, cs0 = null) {
   const parts = [
     { name: 'grants', w: g, site: SITE, link: 'Open the grant tracker', todo: todo.grants, lists: [['New grants found', 'new'], ['Changed', 'changed'], ['Deadlines moved to the next cycle', 'rolled_forward'], ['Removed', 'removed']] },
     { name: 'fellowships', w: f, site: FSITE, link: 'Open the fellowships tracker', todo: todo.fellowships, lists: [['New fellowships found', 'new'], ['Changed', 'changed'], ['Deadlines moved to the next cycle', 'rolled_forward'], ['Removed', 'removed']] },
@@ -361,6 +364,8 @@ function buildEmail(g, f, todo = {}, rd = null) {
   }
   // Literature radar (radar.williamdeanbtc.com), when this week's is ready.
   if (rd) { const r = radar.radarEmail(rd); html += r.html; text += r.text; }
+  // Career and promotion (career.williamdeanbtc.com): countdowns, citations, gaps.
+  if (cs0) { const r = career.careerEmail(cs0); html += r.html; text += r.text; }
   html += `</div>`;
   return { subject, html, text };
 }
@@ -377,7 +382,9 @@ async function sendWeekly(env, force) {
   // Only include a tracker whose update is for this week.
   const [tg, tf] = await Promise.all([actionItems(env, false), actionItems(env, true)]);
   const rd = await env.STORE.get('radar:wk:' + week, 'json');
-  const msg = buildEmail(g && g.week === week ? g : null, f && f.week === week ? f : null, { grants: tg, fellowships: tf }, rd);
+  let cs0 = null;
+  try { cs0 = await careerSummary(env, true); } catch (e) { console.log('career summary failed', e && e.message); }
+  const msg = buildEmail(g && g.week === week ? g : null, f && f.week === week ? f : null, { grants: tg, fellowships: tf }, rd, cs0);
   let sent = 0; const errors = [];
   for (const addr of to) {
     try { await env.EMAIL.send({ to: addr, from, subject: msg.subject, html: msg.html, text: msg.text }); sent++; }
@@ -524,6 +531,69 @@ async function radarFetch(request, env, url) {
   return json({ error: 'not found' }, 404);
 }
 
+// ---- Career site (living CV and promotion tracker) ------------------------------
+// Private to the people on its own Access list (William and Lindsay). It reads her
+// awards and honors from the grants site's data; the grants site never sees its data.
+async function careerFunding(env) {
+  const r = await env.ASSETS.fetch(new Request(SITE + '/data/current_funding.csv'));
+  const seed = r.ok ? parseCsv(await r.text()) : [];
+  const edits = new Map((await listAll(env.STORE, 'c:')).map((e) => [String(e.id), e]));
+  const ids = new Set(seed.map((x) => String(x.id)));
+  const rows = seed.map((x) => ({ ...x, ...(edits.get(String(x.id)) || {}), id: String(x.id) }))
+    .concat([...edits.values()].filter((e) => !ids.has(String(e.id))))
+    .filter((x) => !x.removed && String(x.award || '').trim())
+    .map((x) => ({ id: x.id, category: x.category || '', award: String(x.award).trim(), amount: x.amount || '', dates: x.dates || '', status: x.status || '', total_usd: x.total_usd || '', start: x.start || '', end: x.end || '' }));
+  const y = (v) => { const m = /\b(19|20)\d{2}\b/.exec(String(v || '')); return m ? m[0] : ''; };
+  // Honors: named chairs and prizes in the funding list, plus honors marked Won.
+  const honors = rows.filter((x) => /honor|chair/i.test(x.category)).map((x) => ({ name: x.award, year: y(x.start) || y(x.dates), from: 'funding' }));
+  const hr = await env.ASSETS.fetch(new Request(SITE + '/data/honors.csv'));
+  const hseed = hr.ok ? parseCsv(await hr.text()) : [];
+  const hed = new Map((await listAll(env.STORE, 'l:')).filter((x) => x.type === 'honor').map((x) => [String(x.id), x]));
+  const hids = new Set(hseed.map((x) => String(x.id)));
+  for (const x of hseed.map((x) => ({ ...x, ...(hed.get(String(x.id)) || {}) })).concat([...hed.values()].filter((e) => !hids.has(String(e.id))))) {
+    if (x.removed || x.status !== 'Won' || !String(x.name || '').trim()) continue;
+    honors.push({ name: String(x.name).trim(), year: y(x.deadline) || y(x.updated_at), from: 'honors' });
+  }
+  return { funding: rows.filter((x) => !/honor|chair/i.test(x.category)), honors };
+}
+
+async function careerSummary(env, snap, force = false) {
+  const [pubs, settings, edits, talks, fh, rs] = await Promise.all([career.refreshPubs(env, force), career.getSettings(env), listAll(env.STORE, 'cx:'), listAll(env.STORE, 'ct:'), careerFunding(env), radar.getSettings(env)]);
+  let snaps = (await env.STORE.get('career:snaps', 'json')) || [];
+  let sum = career.summarize({ pubs, edits, talks, settings, snaps, ...fh });
+  if (snap && pubs.papers && pubs.papers.length && !pubs.error) { snaps = await career.snapshot(env, sum); sum = career.summarize({ pubs, edits, talks, settings, snaps, ...fh }); }
+  return { ...sum, pubs_checked: pubs.checked_at, pubs_error: pubs.error || '', settings, defaults: career.DEFAULTS, talks: talks.filter((t) => !t.removed), snaps, ...fh, me: { last: rs.me.last, initials: rs.me.initials }, talk_kinds: career.TALK_KINDS };
+}
+
+async function careerFetch(request, env, url) {
+  if (!request.headers.get('cf-access-jwt-assertion')) return new Response('This site needs Cloudflare Access turned on first.', { status: 403 });
+  if (isServiceToken(request)) return new Response('Service tokens cannot use this site.', { status: 403 });
+  if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(fellowshipsAsset(request, url, '/career'));
+  const p = url.pathname; const M = request.method;
+  if (p === '/api/career/state' && M === 'GET') return json(await careerSummary(env, true, url.searchParams.get('refresh') === '1'));
+  const readBody = async (max) => {
+    const text = await request.text();
+    if (text.length > max) return [null, json({ error: 'too large' }, 413)];
+    try { const b = JSON.parse(text); return b && typeof b === 'object' ? [b, null] : [null, json({ error: 'bad body' }, 400)]; } catch { return [null, json({ error: 'bad json' }, 400)]; }
+  };
+  const who = request.headers.get('cf-access-authenticated-user-email') || '';
+  if (p === '/api/career/settings' && M === 'PUT') {
+    const [body, err] = await readBody(10000); if (err) return err;
+    if (body.reset) { await env.STORE.delete('career:settings'); return json({ ok: true }); }
+    await env.STORE.put('career:settings', JSON.stringify({ ...career.cleanSettings(body), updated_at: new Date().toISOString(), updated_by: who }));
+    return json({ ok: true });
+  }
+  const m = p.match(/^\/api\/career\/(talk|paper)\/([A-Za-z0-9_-]{1,64})$/);
+  if (m && M === 'PUT') {
+    const [body, err] = await readBody(MAX); if (err) return err;
+    const row = pick(body, m[1] === 'talk' ? career.TALK_FIELDS : career.PAPER_FIELDS);
+    if (who) row.updated_by = who;
+    await env.STORE.put((m[1] === 'talk' ? 'ct:' : 'cx:') + m[2], JSON.stringify(row));
+    return json({ ok: true });
+  }
+  return json({ error: 'not found' }, 404);
+}
+
 export default {
   async scheduled(event, env, ctx) {
     if (event.cron === RADAR_CRON) {
@@ -537,6 +607,7 @@ export default {
     const url = new URL(request.url);
     const fellowships = url.hostname === FELLOWSHIPS_HOST;
     if (url.hostname === RADAR_HOST) return radarFetch(request, env, url);
+    if (url.hostname === CAREER_HOST) return careerFetch(request, env, url);
     if (fellowships && !request.headers.get('cf-access-jwt-assertion')) {
       // Cloudflare Access adds this header; without it Access isn't set up yet.
       return new Response('This site needs Cloudflare Access turned on first.', { status: 403 });
@@ -548,7 +619,7 @@ export default {
     }
     if (!url.pathname.startsWith('/api/')) {
       if (fellowships) return env.ASSETS.fetch(fellowshipsAsset(request, url));
-      if (/^\/(fellowships|radar)(\/|$)/.test(url.pathname)) return new Response('Not found', { status: 404 });
+      if (/^\/(fellowships|radar|career)(\/|$)/.test(url.pathname)) return new Response('Not found', { status: 404 });
       return env.ASSETS.fetch(request);
     }
     const pre = fellowships ? 'f' : '';

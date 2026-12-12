@@ -1,0 +1,512 @@
+<style>
+body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f6; --s1: #7a3e9d; --s2: #c9962b; }
+@media (prefers-color-scheme: dark) { body.site-career { --accent: #b993dc; --accent-2: #8ea8ec; --accent-soft: #2e2537; --s1: #a77fcf; --s2: #b98a26; } }
+.gt { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: 28px; max-width: 1280px; margin: 0 auto; }
+.gt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.gt h2 { font-size: var(--cds-font-size-heading); font-weight: 600; margin: 0 0 var(--cds-gap-sm); }
+.gt h3 { font-size: 1rem; margin: 0 0 6px; }
+.gt .lede { margin: var(--cds-gap-sm) 0 0; max-width: 60em; }
+.gt .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gt .actions { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-top: var(--cds-gap-md); }
+.gt .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 12px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); cursor: pointer; text-decoration: none; display: inline-block; }
+.gt .btn:hover { border-color: var(--color-fg-muted); }
+.gt .btn.sm { padding: 2px 9px; font-size: 12px; }
+.gt .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gt .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--cds-gap-md); }
+.gt .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.05); }
+.gt .kpi.card { padding: 14px 16px; border-top: 4px solid var(--k, var(--accent)); background: color-mix(in srgb, var(--k, var(--accent)) 7%, var(--color-panel)); }
+.gt .kpis > .kpi:nth-child(6n+1) { --k: #2d4f9e; } .gt .kpis > .kpi:nth-child(6n+2) { --k: #1d8a86; } .gt .kpis > .kpi:nth-child(6n+3) { --k: #c9962b; }
+.gt .kpis > .kpi:nth-child(6n+4) { --k: #b25c8a; } .gt .kpis > .kpi:nth-child(6n+5) { --k: #6a4bb0; } .gt .kpis > .kpi:nth-child(6n+6) { --k: #3c8d40; }
+.gt .kpi .lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .kpi .val { font-weight: 650; font-size: 28px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.gt .kpi .sub { font-size: 12px; color: var(--color-fg-muted); }
+.gt header#top { position: relative; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
+.gt header#top .lede, .gt header#top .muted { color: rgba(255,255,255,.9); }
+.gt header#top .btn, .gt header#top select { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); color: #fff; font: inherit; font-size: var(--cds-font-size-caption); border-radius: var(--cds-radius); padding: 5px 10px; }
+.gt header#top select option { color: #1f1e1b; }
+.gt header#top .btn:hover { background: rgba(255,255,255,.28); }
+@media (prefers-color-scheme: dark) { .gt header#top { color: #10100f; } .gt header#top .lede, .gt header#top .muted { color: rgba(16,16,15,.85); } .gt header#top .btn, .gt header#top select { color: #10100f; border-color: rgba(16,16,15,.35); } }
+.gt header#top .inst-logo { position: absolute; top: 20px; right: 24px; height: 46px; width: auto; background: #fff; padding: 8px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.gt header#top h1, .gt header#top .lede { padding-right: 230px; }
+@media (max-width: 760px) { .gt header#top .inst-logo { position: static; display: block; height: 34px; margin: 0 0 12px; } .gt header#top h1, .gt header#top .lede { padding-right: 0; } }
+.gt h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
+.gt .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -12px; }
+.gt .tabs button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gt .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .gt .tabs button[aria-selected="true"], .gt .btn[aria-pressed="true"] { color: #10100f; } }
+.gt section[data-tab] { display: none; flex-direction: column; gap: 28px; }
+.gt section[data-tab].on { display: flex; }
+.gt .two { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(18rem, 1fr); gap: 20px; align-items: start; }
+.gt .two > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (max-width: 960px) { .gt .two { grid-template-columns: 1fr; } }
+.gt .papers { list-style: none; margin: 0; padding: 0; counter-reset: pp; }
+.gt .paper { display: grid; grid-template-columns: 2.2rem 1fr; gap: 2px 12px; padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); }
+.gt .paper:last-child { border-bottom: 0; }
+.gt .paper .rk { grid-row: span 4; font-weight: 650; font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.gt .papers.plain .paper { grid-template-columns: 1fr; }
+.gt .papers.plain .rk { display: none; }
+.gt .paper .tt { font-weight: 600; font-size: 15.5px; line-height: 1.35; }
+.gt .paper .tt a { color: inherit; text-decoration: none; }
+.gt .paper .tt a:hover { text-decoration: underline; }
+.gt .paper .meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .paper .sum { margin: 4px 0 2px; }
+.gt .paper .sum .by { font-size: 11px; color: var(--color-fg-muted); margin-left: 4px; }
+.gt .paper .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.gt .chip { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.gt .chip.lab { background: rgba(201,150,43,.18); color: #7d5c12; }
+.gt .chip.cite { background: rgba(47,140,80,.18); color: #22693c; }
+.gt .chip.pre { background: rgba(120,120,120,.14); color: var(--color-fg-muted); }
+.gt .chip.rev { background: rgba(178,92,138,.15); color: #8d3d68; }
+@media (prefers-color-scheme: dark) { .gt .chip.lab { color: #ecc56d; } .gt .chip.cite { color: #86d6a2; } .gt .chip.rev { color: #e6a3c8; } }
+.gt details.abs { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt details.abs summary { cursor: pointer; }
+.gt .jc { border-top: 4px solid var(--accent-2); }
+.gt .jc ol { margin: 0; padding-left: 20px; }
+.gt .jc li { margin-bottom: 14px; }
+.gt .jc li:last-child { margin-bottom: 0; }
+.gt .jc .q { margin: 4px 0 0; padding-left: 16px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .alert { border-left: 4px solid #c9962b; }
+.gt .list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.gt .list li { padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); }
+.gt .list li:last-child { border-bottom: 0; }
+.gt .list a { color: inherit; }
+.gt .list .muted { display: block; }
+.gt .scroll { overflow-x: auto; }
+.gt table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+.gt th { text-align: left; font-weight: 600; padding: 6px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; background: var(--accent-soft); }
+.gt td { padding: 6px; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 55%, transparent); vertical-align: top; }
+.gt td.num, .gt th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gt td a { color: inherit; }
+.gt input.field, .gt select.field, .gt textarea.field { font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 6px; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-bg); color: var(--color-fg); box-sizing: border-box; }
+.gt textarea.field { width: 100%; min-height: 3.2em; resize: vertical; }
+.gt .labs-grid, .gt .spark-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 16px; }
+.gt .labcard h3 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.gt .labcard .n { font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
+.gt .spark svg { display: block; width: 100%; height: 70px; }
+.gt .spark rect { fill: var(--accent); }
+.gt .spark rect.cur { fill: var(--accent-2); }
+.gt .spark rect.hit { fill: transparent; }
+.gt .spark .axis { stroke: var(--cds-chart-axis); stroke-width: 1; }
+.gt .spark .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 8px; padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+.gt .spark { position: relative; }
+.gt .status { font-size: var(--cds-font-size-caption); }
+.gt .prog { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.gt .prog span { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.18); }
+.gt .prog span.ok::before { content: "✓ "; }
+.gt .set-topic { display: grid; grid-template-columns: 14rem 1fr 1fr auto; gap: 8px; align-items: start; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 55%, transparent); }
+.gt .set-lab { display: grid; grid-template-columns: 11rem 8rem 4rem 1fr 1fr auto; gap: 8px; align-items: start; padding: 6px 0; }
+.gt .set-head { font-size: 12px; color: var(--color-fg-muted); font-weight: 600; }
+@media (max-width: 860px) { .gt .set-topic, .gt .set-lab { grid-template-columns: 1fr 1fr; } }
+.gt .empty { color: var(--color-fg-muted); font-style: italic; }
+.gt .err { border-left: 4px solid var(--color-bad); }
+.gt .saved { color: var(--color-ok); font-size: 12px; }
+@media print { .gt .tabs, .gt .actions, .gt .btn { display: none !important; } .gt section[data-tab] { display: flex !important; } .gt .card { box-shadow: none; } }
+
+@media (min-width: 961px) { .gt #kpis { grid-template-columns: repeat(3, 1fr); } }
+.gt .cds { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--cds-gap-md); }
+.gt .cd { border-top: 4px solid var(--accent); }
+.gt .cd .big { font-family: var(--font-anthropic-serif); font-size: 34px; line-height: 1.1; margin: 4px 0; }
+.gt .cd .when { font-weight: 600; }
+.gt .clock { position: relative; height: 64px; margin: 18px 8px 4px; }
+.gt .clock .bar { position: absolute; left: 0; right: 0; top: 26px; height: 10px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.gt .clock .done { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 999px; }
+.gt .clock .mk { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; text-align: center; white-space: nowrap; color: var(--color-fg-muted); }
+.gt .clock .mk::after { content: ""; display: block; width: 2px; height: 22px; margin: 2px auto 0; background: var(--color-fg-muted); }
+.gt .clock .mk.low { top: 40px; } .gt .clock .mk.low::after { display: none; }
+.gt .clock .mk.now { color: var(--color-fg); font-weight: 600; } .gt .clock .mk.now::after { background: var(--color-fg); }
+.gt .clock-list { display: none; font-size: var(--cds-font-size-caption); margin: 8px 0 0; }
+@media (max-width: 700px) { .gt .clock .mk:not(.now) { font-size: 0; } .gt .clock-list { display: block; } }
+.gt .gaps { list-style: none; margin: 0; padding: 0; }
+.gt .gaps li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); }
+.gt .gaps li:last-child { border-bottom: 0; }
+.gt .gaps .ic { grid-row: span 2; font-size: 16px; line-height: 1.3; }
+.gt .gaps .t { font-weight: 600; }
+.gt .gaps .d { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .gaps .d a { color: inherit; }
+.gt .chart { position: relative; }
+.gt .chart svg { display: block; width: 100%; height: 220px; overflow: visible; }
+.gt .chart .axis { stroke: var(--cds-chart-axis, var(--color-border-line)); stroke-width: 1; }
+.gt .chart .grid { stroke: var(--color-border-line); stroke-width: 1; opacity: .5; }
+.gt .chart text { font-size: 11px; fill: var(--color-fg-muted); }
+.gt .chart .s1 { fill: var(--s1); } .gt .chart .s2 { fill: var(--s2); }
+.gt .chart .part { opacity: .55; }
+.gt .chart .hit { fill: transparent; cursor: default; }
+.gt .chart .hit:hover { fill: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+.gt .chart .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover, var(--color-panel)); border: 1px solid var(--cds-border, var(--color-border-line)); box-shadow: var(--cds-shadow-popover, 0 2px 8px rgba(0,0,0,.15)); border-radius: 8px; padding: 5px 9px; font-size: 12px; white-space: nowrap; z-index: 2; }
+.gt .legend { display: flex; gap: 14px; font-size: 12px; color: var(--color-fg-muted); margin: 0 0 6px; }
+.gt .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.gt .cv { font-family: var(--font-anthropic-serif); font-size: 15px; line-height: 1.5; max-width: 54em; }
+.gt .cv h2 { font-family: var(--font-anthropic-sans); }
+.gt .cv h3 { font-family: var(--font-anthropic-sans); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-fg-muted); margin: 18px 0 6px; }
+.gt .cv ol { margin: 0; padding-left: 2.2em; }
+.gt .cv li { margin-bottom: 8px; }
+.gt .cv .me { font-weight: 700; }
+.gt .cv .note { font-family: var(--font-anthropic-sans); font-size: 12px; color: var(--color-fg-muted); }
+.gt .cv a { color: inherit; }
+.gt .cv table td { font-size: 14px; }
+.gt .hid td { opacity: .5; }
+.gt .set-grid { display: grid; grid-template-columns: 15rem 1fr; gap: 10px 14px; align-items: center; max-width: 48rem; }
+.gt .set-grid .muted { grid-column: 2; margin-top: -6px; }
+@media (max-width: 700px) { .gt .set-grid { grid-template-columns: 1fr; } .gt .set-grid .muted { grid-column: 1; } }
+.gt .talk-add { display: grid; grid-template-columns: 9rem 12rem 1fr 12rem 10rem auto; gap: 8px; align-items: center; }
+@media (max-width: 960px) { .gt .talk-add { grid-template-columns: 1fr 1fr; } }
+@media print {
+  body.site-career .site-foot { display: none; }
+  body.print-cv .gt > :not(section[data-tab="cv"]) { display: none !important; }
+  body.print-cv .gt section[data-tab]:not([data-tab="cv"]) { display: none !important; }
+  body.print-cv .gt .cv-tools { display: none !important; }
+  body.print-cv .gt section[data-tab="cv"] .card { border: 0; padding: 0; }
+}
+</style>
+<div class="gt" id="app">
+  <header id="top">
+    <img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99">
+    <h1>Lindsay Case: career and promotion</h1>
+    <p class="lede">Her papers and citations update by themselves from PubMed and NIH iCite. Countdowns to promotion and tenure review, and things worth fixing before the packet goes in.</p>
+    <div class="actions">
+      <button type="button" class="btn" id="refresh">Check PubMed and iCite now</button>
+      <button type="button" class="btn" id="print-cv">Print or save the CV as PDF</button>
+      <span class="muted" id="checked"></span>
+    </div>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" data-tab="overview">Overview</button>
+    <button type="button" role="tab" data-tab="cv">Living CV</button>
+    <button type="button" role="tab" data-tab="papers">Papers</button>
+    <button type="button" role="tab" data-tab="talks">Talks</button>
+    <button type="button" role="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <section data-tab="overview">
+    <div class="card err" id="errs" hidden></div>
+    <div class="cds" id="cds"></div>
+    <div class="card"><h2>Tenure clock</h2><p class="muted" id="clock-note"></p><div class="clock" id="clock"></div><p class="clock-list" id="clock-list"></p></div>
+    <div class="two">
+      <div>
+        <div class="kpis" id="kpis"></div>
+        <div class="card"><h2>Citations per year</h2><p class="muted" id="cite-note"></p><div class="chart" id="ch-cites"></div>
+          <details><summary class="muted">Show as a table</summary><div class="scroll"><table id="t-cites"><thead><tr><th>Year</th><th class="num">Citations</th></tr></thead><tbody></tbody></table></div></details></div>
+        <div class="card"><h2>Research papers per year</h2><p class="muted">Senior author means she is last author, or a paper marked co-senior on the Papers tab. Reviews and preprints are left out.</p>
+          <div class="legend"><span><i style="background:var(--s1)"></i>Senior author</span><span><i style="background:var(--s2)"></i>Other authorship</span></div>
+          <div class="chart" id="ch-pubs"></div>
+          <details><summary class="muted">Show as a table</summary><div class="scroll"><table id="t-pubs"><thead><tr><th>Year</th><th class="num">Senior author</th><th class="num">Other</th></tr></thead><tbody></tbody></table></div></details></div>
+      </div>
+      <div>
+        <div class="card alert"><h2>Things to watch</h2><p class="muted">Checked every time the page opens and in the Monday email. Change the goals on the Settings tab.</p><ul class="gaps" id="gaps"></ul></div>
+        <div class="card"><h2>Most cited</h2><ul class="list" id="top-cited"></ul></div>
+        <div class="card"><h2>Newest papers</h2><ul class="list" id="newest"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-tab="cv">
+    <div class="card">
+      <div class="actions cv-tools" style="margin:0 0 12px">
+        <label class="muted"><input type="checkbox" id="cv-cites"> Show citation counts</label>
+        <label class="muted"><input type="checkbox" id="cv-pre" checked> Include preprints</label>
+        <label class="muted"><input type="checkbox" id="cv-before" checked> Include papers before MIT</label>
+        <button type="button" class="btn" id="cv-copy">Copy as text</button>
+        <button type="button" class="btn" id="cv-print">Print or save as PDF</button>
+        <span class="saved" id="cv-msg"></span>
+      </div>
+      <div class="cv" id="cv"></div>
+    </div>
+  </section>
+
+  <section data-tab="papers">
+    <div class="card"><h2>Her papers</h2>
+      <p class="muted">Found in PubMed by her name and past institutions (the name settings are on the radar's Settings tab). Citations and the Relative Citation Ratio (RCR: 1.0 is the field average for NIH-funded papers) come from NIH iCite, which counts more journals than PubMed Central but still runs lower than Google Scholar. Tick "Not hers" for a paper by someone else with the same name, and change "Counts as senior" for co-senior papers. Edits save for both of you.</p>
+      <div class="actions" style="margin:0 0 10px"><label class="muted"><input type="checkbox" id="show-hidden"> Show papers marked "Not hers"</label><input class="field" id="p-filter" placeholder="Filter by title or journal" style="min-width:16rem"></div>
+      <div class="scroll"><table id="p-table"><thead><tr><th class="num">Year</th><th>Paper</th><th>Her position</th><th>Counts as senior</th><th>Type</th><th class="num">Citations</th><th class="num">RCR</th><th>Not hers</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section data-tab="talks">
+    <div class="card"><h2>Talks</h2>
+      <p class="muted">The one list the site can't fill in by itself. Add invited seminars, keynotes and conference talks as they're booked; future dates are fine. Invited talks feed the "no invited talk" alert and the CV.</p>
+      <div class="talk-add" id="talk-add">
+        <input class="field" type="date" id="t-date" aria-label="Date">
+        <select class="field" id="t-kind" aria-label="Kind"></select>
+        <input class="field" id="t-title" placeholder="Talk title (optional)" aria-label="Title">
+        <input class="field" id="t-host" placeholder="Host or meeting" aria-label="Host">
+        <input class="field" id="t-place" placeholder="City" aria-label="City">
+        <button type="button" class="btn" id="t-add" style="font-weight:600">Add talk</button>
+      </div>
+      <div class="kpis" id="talk-kpis" style="margin-top:16px"></div>
+      <div class="scroll" style="margin-top:14px"><table id="t-table"><thead><tr><th>Date</th><th>Kind</th><th>Title</th><th>Host or meeting</th><th>City</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section data-tab="settings">
+    <div class="card"><h2>Dates and goals</h2>
+      <p class="muted">These drive the countdowns, the tenure clock and the alerts. Her name and past institutions for the PubMed search are on the literature radar's Settings tab, so both sites find the same papers.</p>
+      <div class="set-grid" id="set-grid"></div>
+      <div class="actions"><button type="button" class="btn" id="save-set" style="font-weight:600">Save settings</button><button type="button" class="btn" id="reset-set">Go back to the starting settings</button><span id="set-msg" class="saved"></span></div>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return e;
+  };
+  const SV = 'http://www.w3.org/2000/svg';
+  const s = (tag, attrs = {}) => { const e = document.createElementNS(SV, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+  const tOf = (d) => Date.parse(String(d).slice(0, 10) + 'T00:00:00Z');
+  const fmt = (d) => { if (!d) return ''; const t = tOf(d); return isNaN(t) ? d : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
+  const fmtM = (d) => { const t = tOf(d); return isNaN(t) ? d : new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+  const n0 = (v) => Number(v || 0).toLocaleString('en-US');
+  const api = async (path, opt = {}) => { const r = await fetch(path, { ...opt, headers: { 'content-type': 'application/json' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  let D = null;
+
+  // ---- Tabs (?tab=, remembered in the address) ----
+  const TABS = ['overview', 'cv', 'papers', 'talks', 'settings'];
+  function showTab(t) {
+    if (!TABS.includes(t)) t = 'overview';
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    document.querySelectorAll('section[data-tab]').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
+    const u = new URL(location.href); if (t === 'overview') u.searchParams.delete('tab'); else u.searchParams.set('tab', t); history.replaceState(null, '', u);
+  }
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  showTab(new URL(location.href).searchParams.get('tab') || 'overview');
+
+  function kpi(lab, val, sub) { return h('div', { class: 'kpi card' }, h('div', { class: 'lab' }, lab), h('div', { class: 'val' }, String(val)), sub ? h('div', { class: 'sub' }, sub) : null); }
+  const link = (p) => 'https://pubmed.ncbi.nlm.nih.gov/' + p.pmid + '/';
+  const shown = () => D.papers.filter((p) => !p.hidden);
+
+  // ---- Overview ----
+  function drawOverview() {
+    const m = D.metrics; const S = D.settings;
+    const errs = $('#errs'); errs.hidden = !D.pubs_error; errs.textContent = D.pubs_error ? 'Last check had a problem: ' + D.pubs_error : '';
+    $('#cds').replaceChildren(...D.countdowns.map((c) => h('div', { class: 'card cd' },
+      h('div', { class: 'muted' }, c.label),
+      h('div', { class: 'big' }, c.days < 0 ? 'Passed' : c.text),
+      h('div', { class: 'when' }, fmt(c.date)),
+      c.note ? h('div', { class: 'muted' }, c.note) : null)));
+    // Tenure clock: MIT start to six months after the review.
+    const t0 = tOf(S.mit_start); const t1 = tOf(S.tenure_date) + 182 * 864e5; const now = Date.now();
+    const pct = (t) => Math.max(0, Math.min(100, ((t - t0) / (t1 - t0)) * 100));
+    const yrs = ((now - t0) / (365.25 * 864e5)).toFixed(1);
+    $('#clock-note').textContent = `${yrs} years since her MIT start (${fmtM(S.mit_start)}). Dates come from the Settings tab.`;
+    const pk = D.countdowns.find((c) => c.key === 'packet');
+    const marks = [['Start', S.mit_start, 'low'], [`Promotion ${fmtM(S.promo_date)}`, S.promo_date, ''], pk ? ['Packet', pk.date, 'low'] : null, [`Tenure review ${fmtM(S.tenure_date)}`, S.tenure_date, '']].filter(Boolean);
+    $('#clock').replaceChildren(h('div', { class: 'bar' }, h('div', { class: 'done', style: `width:${pct(now)}%` })),
+      ...marks.map(([l, d, c]) => h('div', { class: 'mk ' + c, style: `left:${pct(tOf(d))}%` }, l)),
+      h('div', { class: 'mk now low', style: `left:${pct(now)}%` }, 'Today'));
+    $('#clock-list').textContent = marks.slice(1).map(([l, d]) => (l === 'Packet' ? 'Packet work ' + fmtM(d) : l)).join(' · ');
+    $('#kpis').replaceChildren(
+      kpi('Citations', n0(m.cites), m.cites_week ? `+${m.cites_week} since last week` : (m.source ? 'from ' + m.source : '')),
+      kpi(`Citations in ${D.today.slice(0, 4)}`, n0(m.cites_year), `${n0(m.cites_last_year)} in ${+D.today.slice(0, 4) - 1}`),
+      kpi('h-index', m.h, 'from the same counts'),
+      kpi('Senior-author papers since MIT', m.senior_mit, `${m.senior_per_year} a year`),
+      kpi('Median RCR, MIT papers', m.median_rcr_mit == null ? '–' : m.median_rcr_mit, m.rcr_n ? `${m.rcr_n} papers; 1.0 is field average` : 'too new to score yet'),
+      kpi('Invited talks, last 12 months', m.talks_12, m.last_talk ? 'last ' + fmtM(m.last_talk) : 'add them on the Talks tab'));
+    const gl = $('#gaps'); gl.replaceChildren();
+    if (!D.gaps.length) gl.append(h('li', {}, h('span', { class: 'ic', 'aria-hidden': 'true' }, '✓'), h('span', { class: 't' }, 'Nothing to flag right now')));
+    for (const g of D.gaps) {
+      const d = h('span', { class: 'd' }, g.detail || '');
+      if (g.link) d.append(' ', h('a', { href: g.link, onclick: g.link.startsWith('?tab=') ? (e) => { e.preventDefault(); showTab(g.link.slice(5)); } : null }, g.link.startsWith('?') ? 'Open' : 'Open the grant tracker'));
+      gl.append(h('li', {}, h('span', { class: 'ic', title: g.level === 'warn' ? 'Needs attention' : 'Worth knowing' }, g.level === 'warn' ? '⚠️' : 'ℹ️'), h('span', { class: 't' }, (g.level === 'warn' ? '' : '') + g.title), d));
+    }
+    const sh = shown().filter((p) => !(p.kind === 'preprint' && p.superseded));
+    $('#top-cited').replaceChildren(...sh.slice().sort((a, b) => (b.cites || 0) - (a.cites || 0)).slice(0, 5).map((p) => h('li', {}, h('a', { href: link(p), target: '_blank', rel: 'noopener' }, p.title), h('span', { class: 'muted' }, `${p.journal} ${p.date.slice(0, 4)} · ${n0(p.cites)} citations${p.rcr != null ? ' · RCR ' + p.rcr : ''}`))));
+    $('#newest').replaceChildren(...sh.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map((p) => h('li', {}, h('a', { href: link(p), target: '_blank', rel: 'noopener' }, p.title), h('span', { class: 'muted' }, `${p.journal} · ${fmt(p.date)} · ${posText(p)}`))));
+    drawCharts();
+  }
+  const posText = (p) => (p.kind === 'preprint' ? 'preprint' : p.senior ? 'senior author' : p.pos === 'first' ? 'first author' : p.pos === 'middle' ? 'middle author' : 'author');
+
+  // Bar charts: one per measure, shared drawing, hover tooltip on each year.
+  function bars(box, years, series, tipText, partialYear) {
+    box.replaceChildren();
+    const W = Math.max(280, box.clientWidth || 600); const H = 220; const L = 36; const B = 22; const T = 10;
+    const max = Math.max(1, ...years.map((y) => series.reduce((a, k) => a + (y[k] || 0), 0)));
+    // Whole-number ticks: 4 gridlines, or one per unit when the counts are small.
+    const nT = max <= 4 ? Math.ceil(max) : 4; const raw = max / nT; const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const stepV = max <= 4 ? 1 : [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw && Number.isInteger(k)) || Math.ceil(raw); const top = stepV * nT;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': box.id === 'ch-cites' ? 'Citations per year' : 'Research papers per year' });
+    const y = (v) => H - B - (v / top) * (H - B - T);
+    for (let i = 0; i <= nT; i++) { const v = stepV * i; const yy = y(v); svg.append(s('line', { class: i ? 'grid' : 'axis', x1: L, x2: W, y1: yy, y2: yy })); const t = s('text', { x: L - 6, y: yy + 4, 'text-anchor': 'end' }); t.textContent = Number.isInteger(v) ? v : v.toFixed(1); svg.append(t); }
+    const bw = (W - L) / Math.max(years.length, 1); const w = Math.min(36, bw * 0.62);
+    const tip = h('div', { class: 'tip', hidden: true });
+    years.forEach((d, i) => {
+      const x = L + i * bw + (bw - w) / 2; let acc = 0; const part = d.year === partialYear;
+      series.forEach((k, si) => {
+        const v = d[k] || 0; if (!v) return;
+        const y0 = y(acc); const y1 = y(acc + v); const gap = acc ? 2 : 0; acc += v;
+        const isTop = series.slice(si + 1).every((k2) => !(d[k2] || 0));
+        const hgt = Math.max(1, y0 - y1 - gap); const r = isTop ? Math.min(4, hgt / 2, w / 2) : 0;
+        const yy = y1; const bottom = yy + hgt;
+        const path = `M${x},${bottom} V${yy + r} Q${x},${yy} ${x + r},${yy} H${x + w - r} Q${x + w},${yy} ${x + w},${yy + r} V${bottom} Z`;
+        svg.append(s('path', { d: path, class: `s${si + 1}${part ? ' part' : ''}` }));
+      });
+      if (years.length <= 16 || i % 2 === 0 || i === years.length - 1) { const t = s('text', { x: x + w / 2, y: H - 6, 'text-anchor': 'middle' }); t.textContent = d.year + (part ? '*' : ''); svg.append(t); }
+      const hit = s('rect', { class: 'hit', x: L + i * bw, y: T, width: bw, height: H - B - T });
+      hit.addEventListener('mouseenter', () => { tip.hidden = false; tip.textContent = tipText(d); const px = ((L + i * bw + bw / 2) / W) * 100; tip.style.left = `calc(${Math.min(80, px)}% - 20px)`; tip.style.top = '0'; });
+      hit.addEventListener('mouseleave', () => { tip.hidden = true; });
+      svg.append(hit);
+    });
+    box.append(svg, tip);
+  }
+  function drawCharts() {
+    const m = D.metrics; const yr = D.today.slice(0, 4);
+    const ys = Object.keys(m.by_year).filter((y) => +y >= 2010).sort();
+    const first = ys[0] || yr; const cy = [];
+    for (let y = +first; y <= +yr; y++) cy.push({ year: String(y), v: m.by_year[y] || 0 });
+    $('#cite-note').textContent = `From NIH iCite${m.source && m.source !== 'iCite' ? ' (unavailable on the last check; showing what was saved)' : ''}. ${yr}* is the year so far; iCite adds citations a few weeks late.`;
+    bars($('#ch-cites'), cy, ['v'], (d) => `${d.year}: ${n0(d.v)} citations${d.year === yr ? ' so far' : ''}`, yr);
+    $('#t-cites tbody').replaceChildren(...cy.slice().reverse().map((d) => h('tr', {}, h('td', {}, d.year), h('td', { class: 'num' }, n0(d.v)))));
+    const py = Object.keys(m.pubs_by_year).sort(); const pp = [];
+    for (let y = +(py[0] || yr); y <= +yr; y++) pp.push({ year: String(y), senior: (m.pubs_by_year[y] || {}).senior || 0, other: (m.pubs_by_year[y] || {}).other || 0 });
+    bars($('#ch-pubs'), pp, ['senior', 'other'], (d) => `${d.year}: ${d.senior} senior author, ${d.other} other`, yr);
+    $('#t-pubs tbody').replaceChildren(...pp.slice().reverse().map((d) => h('tr', {}, h('td', {}, d.year), h('td', { class: 'num' }, d.senior), h('td', { class: 'num' }, d.other))));
+  }
+  let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => D && drawCharts(), 150); });
+
+  // ---- Living CV ----
+  const ME = () => ({ last: (D.me && D.me.last) || 'Case', initials: (D.me && D.me.initials) || 'LB' });
+  function authorsEl(p) {
+    const me = ME(); const out = h('span', {});
+    const list = p.authors.length > 25 ? p.authors.slice(0, 20).concat(['…'], p.authors.slice(-3)) : p.authors;
+    list.forEach((a, i) => {
+      const mm = /^(.*\S)\s+([A-Z]{1,4})$/.exec(a); const isMe = mm && mm[1].toLowerCase() === me.last.toLowerCase() && (mm[2].startsWith(me.initials) || me.initials.startsWith(mm[2]));
+      if (i) out.append(', ');
+      out.append(isMe ? h('span', { class: 'me' }, a) : a);
+    });
+    return out;
+  }
+  const cite = (p) => [p.journal, ' ', p.date.slice(0, 4), p.volume ? `;${p.volume}` : '', p.issue ? `(${p.issue})` : '', p.pages ? `:${p.pages}` : ''].join('');
+  function paperItem(p, showC) {
+    return h('li', {}, authorsEl(p), '. ', p.title, '. ', h('em', {}, cite(p)), '.', p.doi ? [' ', h('a', { href: 'https://doi.org/' + p.doi, target: '_blank', rel: 'noopener' }, 'doi:' + p.doi)] : '',
+      p.senior && p.kind !== 'preprint' ? h('span', { class: 'note' }, ' · senior author') : '',
+      showC && p.kind !== 'preprint' ? h('span', { class: 'note' }, ` · ${n0(p.cites)} citations${p.rcr != null ? ', RCR ' + p.rcr : ''}`) : '');
+  }
+  function drawCV() {
+    const S = D.settings; const showC = $('#cv-cites').checked; const yr0 = S.mit_start.slice(0, 4);
+    const sh = shown().filter((p) => p.kind !== 'other').sort((a, b) => b.date.localeCompare(a.date));
+    const mit = sh.filter((p) => p.mit && p.kind !== 'preprint');
+    const pre = sh.filter((p) => p.kind === 'preprint' && !p.superseded);
+    const before = sh.filter((p) => !p.mit && p.kind !== 'preprint');
+    const cv = $('#cv'); cv.replaceChildren(h('h2', {}, 'Lindsay B. Case, PhD'), h('div', { class: 'note' }, `Department of Biology, Massachusetts Institute of Technology · CV built ${fmt(D.today)} from PubMed, NIH iCite and the grant tracker`));
+    cv.append(h('h3', {}, 'Appointments'));
+    const chairs = (D.honors || []).filter((x) => x.from === 'funding' && /professor|chair/i.test(x.name)).sort((a, b) => String(b.year).localeCompare(String(a.year)));
+    cv.append(h('ul', {}, h('li', {}, `${yr0}–present: Assistant Professor of Biology, Massachusetts Institute of Technology`), ...chairs.map((c) => h('li', {}, `${c.year ? 'From ' + c.year + ': ' : ''}${c.name}`))));
+    const sec = (title, list, numbered = true) => { if (!list.length) return; cv.append(h('h3', {}, `${title} (${list.length})`), h(numbered ? 'ol' : 'ul', {}, ...list.map((p) => paperItem(p, showC)))); };
+    sec(`Publications since joining MIT (${yr0}–present)`, mit);
+    if ($('#cv-pre').checked) sec('Preprints', pre);
+    if ($('#cv-before').checked) sec(`Publications before MIT`, before);
+    const fund = (D.funding || []).filter((f) => !/applying|declined|not pursuing/i.test(f.status));
+    if (fund.length) {
+      // Years only on the CV (start–end, or the year in the dates column); no internal status notes.
+      const yrs = (f) => { const y = (v) => (/\b(19|20)\d{2}\b/.exec(String(v || '')) || [''])[0]; const a = y(f.start) || y(f.dates); const b = y(f.end); return a ? (b && b !== a ? `${a}–${b}` : a) : ''; };
+      cv.append(h('h3', {}, 'Research support'), h('ul', {}, ...fund.map((f) => h('li', {}, yrs(f) ? yrs(f) + ': ' : '', f.award))));
+    }
+    const hon = (D.honors || []).filter((x) => !(x.from === 'funding' && /professor|chair/i.test(x.name))).sort((a, b) => String(b.year).localeCompare(String(a.year)));
+    if (hon.length) cv.append(h('h3', {}, 'Honors and awards'), h('ul', {}, ...hon.map((x) => h('li', {}, `${x.year ? x.year + ': ' : ''}${x.name}`))));
+    const tk = (D.talks || []).filter((t) => t.date && t.date <= D.today).sort((a, b) => b.date.localeCompare(a.date));
+    if (tk.length) cv.append(h('h3', {}, `Invited talks and presentations (${tk.length})`), h('ul', {}, ...tk.map((t) => h('li', {}, `${fmtM(t.date)}: ${[t.title ? '“' + t.title + '”' : '', t.host, t.place].filter(Boolean).join(', ')}`, h('span', { class: 'note' }, ' · ' + (t.kind || 'Talk'))))));
+    cv.append(h('p', { class: 'note' }, 'Citation counts from NIH iCite; papers matched by name and institution in PubMed. Check the Papers tab for any that are not hers.'));
+  }
+  ['#cv-cites', '#cv-pre', '#cv-before'].forEach((id) => $(id).addEventListener('change', drawCV));
+  const printCV = () => { showTab('cv'); document.body.classList.add('print-cv'); setTimeout(() => { window.print(); }, 50); };
+  window.addEventListener('afterprint', () => document.body.classList.remove('print-cv'));
+  $('#cv-print').addEventListener('click', printCV); $('#print-cv').addEventListener('click', printCV);
+  $('#cv-copy').addEventListener('click', async () => {
+    const txt = $('#cv').innerText;
+    try { await navigator.clipboard.writeText(txt); $('#cv-msg').textContent = 'Copied'; } catch { $('#cv-msg').textContent = 'Select the CV text and copy it instead'; }
+    setTimeout(() => { $('#cv-msg').textContent = ''; }, 2500);
+  });
+
+  // ---- Papers ----
+  async function savePaper(p, patch) {
+    const row = { hide: p.hidden, senior: p.senior_set ? (p.senior ? 'yes' : 'no') : '', note: p.note || '', ...patch, updated_at: new Date().toISOString() };
+    await api('/api/career/paper/' + p.pmid, { method: 'PUT', body: JSON.stringify(row) });
+    await load(false);
+  }
+  function drawPapers() {
+    const all = $('#show-hidden').checked; const q = $('#p-filter').value.trim().toLowerCase();
+    const rows = D.papers.filter((p) => (all || !p.hidden) && (!q || (p.title + ' ' + p.journal).toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
+    const POS = { senior: 'Last author', first: 'First author', middle: 'Middle author', unknown: 'Not found in author list' };
+    const KIND = { research: 'Research', review: 'Review', preprint: 'Preprint', other: 'Comment or other' };
+    $('#p-table tbody').replaceChildren(...rows.map((p) => {
+      const sel = h('select', { class: 'field', 'aria-label': 'Counts as senior author' }, h('option', { value: '' }, `Automatic (${p.pos === 'senior' ? 'yes' : 'no'})`), h('option', { value: 'yes' }, 'Yes (co-senior)'), h('option', { value: 'no' }, 'No'));
+      sel.value = p.senior_set ? (p.senior ? 'yes' : 'no') : '';
+      sel.addEventListener('change', () => savePaper(p, { senior: sel.value }));
+      const cb = h('input', { type: 'checkbox', 'aria-label': 'Not her paper' }); cb.checked = p.hidden;
+      cb.addEventListener('change', () => savePaper(p, { hide: cb.checked }));
+      return h('tr', { class: p.hidden ? 'hid' : '' }, h('td', { class: 'num' }, p.date.slice(0, 4)),
+        h('td', {}, h('a', { href: link(p), target: '_blank', rel: 'noopener' }, p.title), h('div', { class: 'muted' }, `${p.journal}${p.superseded ? ' · later published' : ''}${p.mit ? '' : ' · before MIT'}`)),
+        h('td', {}, `${POS[p.pos] || p.pos}${p.n_auth ? ` (${p.idx + 1} of ${p.n_auth})` : ''}`), h('td', {}, p.kind === 'research' || p.kind === 'review' ? sel : ''), h('td', {}, KIND[p.kind] || p.kind),
+        h('td', { class: 'num' }, p.kind === 'preprint' ? '' : n0(p.cites)), h('td', { class: 'num' }, p.rcr == null ? '' : p.rcr + (p.provisional ? '*' : '')), h('td', {}, cb));
+    }));
+  }
+  $('#show-hidden').addEventListener('change', drawPapers); $('#p-filter').addEventListener('input', drawPapers);
+
+  // ---- Talks ----
+  const newId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  async function saveTalk(id, row) { await api('/api/career/talk/' + id, { method: 'PUT', body: JSON.stringify({ ...row, updated_at: new Date().toISOString() }) }); await load(false); }
+  function drawTalks() {
+    const k = $('#t-kind'); if (!k.options.length) for (const x of D.talk_kinds) k.append(h('option', {}, x));
+    const tk = (D.talks || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const yr = D.today.slice(0, 4);
+    const inv = (t) => /Invited|Keynote|Named/.test(t.kind || '');
+    $('#talk-kpis').replaceChildren(kpi(`Invited talks in ${yr}`, tk.filter((t) => inv(t) && String(t.date).startsWith(yr) && t.date <= D.today).length, `goal ${D.settings.talks_goal} a year`), kpi('Booked ahead', tk.filter((t) => t.date > D.today).length, 'future dates'), kpi('All talks logged', tk.length, ''));
+    $('#t-table tbody').replaceChildren(...(tk.length ? tk.map((t) => {
+      const cell = (f, w) => { const i = h('input', { class: 'field', value: t[f] || '', style: `width:${w}` }); i.addEventListener('change', () => saveTalk(t.id, { ...t, [f]: i.value })); return h('td', {}, i); };
+      const ks = h('select', { class: 'field' }, ...D.talk_kinds.map((x) => h('option', {}, x))); ks.value = t.kind || 'Other'; ks.addEventListener('change', () => saveTalk(t.id, { ...t, kind: ks.value }));
+      const dt = h('input', { class: 'field', type: 'date', value: t.date || '' }); dt.addEventListener('change', () => saveTalk(t.id, { ...t, date: dt.value }));
+      return h('tr', {}, h('td', {}, dt), h('td', {}, ks), cell('title', '18rem'), cell('host', '14rem'), cell('place', '9rem'), h('td', {}, h('button', { type: 'button', class: 'btn sm', onclick: () => saveTalk(t.id, { ...t, removed: true }) }, 'Remove')));
+    }) : [h('tr', {}, h('td', { colspan: 6, class: 'empty' }, 'No talks yet.'))]));
+  }
+  $('#t-add').addEventListener('click', async () => {
+    const date = $('#t-date').value; if (!date) { $('#t-date').focus(); return; }
+    await saveTalk(newId(), { date, kind: $('#t-kind').value, title: $('#t-title').value.trim(), host: $('#t-host').value.trim(), place: $('#t-place').value.trim() });
+    ['#t-date', '#t-title', '#t-host', '#t-place'].forEach((id) => { $(id).value = ''; });
+  });
+
+  // ---- Settings ----
+  const FIELDS = [
+    ['mit_start', 'MIT start date', 'date', 'Start of her MIT appointment; papers from this date count as MIT papers.'],
+    ['promo_label', 'Promotion label', 'text', ''],
+    ['promo_date', 'Promotion date', 'date', 'Expected 2027. Put the real date in once the department confirms it.'],
+    ['tenure_label', 'Tenure review label', 'text', ''],
+    ['tenure_date', 'Tenure review date', 'date', ''],
+    ['tenure_note', 'Note under the tenure countdown', 'text', ''],
+    ['packet_months', 'Start packet work this many months before the review', 'number', '0 hides the packet countdown.'],
+    ['senior_goal', 'Goal: senior-author research papers a year', 'number', ''],
+    ['talks_goal', 'Goal: invited talks a year', 'number', ''],
+    ['paper_gap_months', 'Flag no senior-author paper after (months)', 'number', ''],
+    ['talk_gap_months', 'Flag no invited talk after (months)', 'number', ''],
+  ];
+  function drawSettings() {
+    const g = $('#set-grid'); g.replaceChildren();
+    for (const [k, lab, type, help] of FIELDS) {
+      g.append(h('label', { for: 'set-' + k }, lab), h('input', { class: 'field', id: 'set-' + k, type, value: D.settings[k] ?? '', style: type === 'text' ? 'width:100%' : '' }));
+      if (help) g.append(h('div', { class: 'muted' }, help));
+    }
+  }
+  $('#save-set').addEventListener('click', async () => {
+    const body = {}; for (const [k, , type] of FIELDS) { const v = $('#set-' + k).value; body[k] = type === 'number' ? Number(v) : v; }
+    try { await api('/api/career/settings', { method: 'PUT', body: JSON.stringify(body) }); $('#set-msg').textContent = 'Saved'; await load(false); } catch (e) { $('#set-msg').textContent = 'Could not save: ' + e.message; }
+    setTimeout(() => { $('#set-msg').textContent = ''; }, 3000);
+  });
+  $('#reset-set').addEventListener('click', async () => { await api('/api/career/settings', { method: 'PUT', body: JSON.stringify({ reset: true }) }); await load(false); $('#set-msg').textContent = 'Back to the starting settings'; });
+
+  // ---- Load ----
+  async function load(refresh) {
+    $('#checked').textContent = refresh ? 'Checking PubMed and iCite…' : (D ? $('#checked').textContent : 'Loading…');
+    try { D = await api('/api/career/state' + (refresh ? '?refresh=1' : '')); }
+    catch (e) { $('#checked').textContent = 'Could not load: ' + e.message; return; }
+    $('#checked').textContent = D.pubs_checked ? 'Papers checked ' + fmt(D.pubs_checked.slice(0, 10)) : '';
+    drawOverview(); drawCV(); drawPapers(); drawTalks(); drawSettings();
+  }
+  $('#refresh').addEventListener('click', () => load(true));
+  load(false);
+})();
+</script>
