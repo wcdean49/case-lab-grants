@@ -581,10 +581,11 @@ async function careerFunding(env) {
 }
 
 async function careerSummary(env, snap, force = false) {
-  const [pubs, settings, edits, talks, fh, rs] = await Promise.all([career.refreshPubs(env, force), career.getSettings(env), listAll(env.STORE, 'cx:'), listAll(env.STORE, 'ct:'), careerFunding(env), radar.getSettings(env)]);
+  const [pubs, settings, edits, talks, fh, rs, added] = await Promise.all([career.refreshPubs(env, force), career.getSettings(env), listAll(env.STORE, 'cx:'), listAll(env.STORE, 'ct:'), careerFunding(env), radar.getSettings(env), listAll(env.STORE, 'cp:')]);
   let snaps = (await env.STORE.get('career:snaps', 'json')) || [];
-  let sum = career.summarize({ pubs, edits, talks, settings, snaps, ...fh });
-  if (snap && pubs.papers && pubs.papers.length && !pubs.error) { snaps = await career.snapshot(env, sum); sum = career.summarize({ pubs, edits, talks, settings, snaps, ...fh }); }
+  const extra = { added, me: rs.me };
+  let sum = career.summarize({ pubs, edits, talks, settings, snaps, ...extra, ...fh });
+  if (snap && pubs.papers && pubs.papers.length && !pubs.error) { snaps = await career.snapshot(env, sum); sum = career.summarize({ pubs, edits, talks, settings, snaps, ...extra, ...fh }); }
   return { ...sum, pubs_checked: pubs.checked_at, pubs_error: pubs.error || '', settings, defaults: career.DEFAULTS, talks: talks.filter((t) => !t.removed), snaps, ...fh, me: { last: rs.me.last, initials: rs.me.initials }, talk_kinds: career.TALK_KINDS };
 }
 
@@ -605,6 +606,16 @@ async function careerFetch(request, env, url) {
     if (body.reset) { await env.STORE.delete('career:settings'); return json({ ok: true }); }
     await env.STORE.put('career:settings', JSON.stringify({ ...career.cleanSettings(body), updated_at: new Date().toISOString(), updated_by: who }));
     return json({ ok: true });
+  }
+  // Add a paper the automatic checks missed: look it up, then save it (cp: keys).
+  if (p === '/api/career/add-paper' && M === 'POST') {
+    const [body, err] = await readBody(4000); if (err) return err;
+    let meta;
+    try { meta = await career.resolvePaper(body.link); } catch (e) { return json({ error: e && e.message ? e.message : String(e) }, 422); }
+    if (!meta.title) return json({ error: 'No title found for that link' }, 422);
+    const id = career.paperId(meta.doi, meta.title);
+    await env.STORE.put('cp:' + id, JSON.stringify({ ...pick({ ...meta, authors: meta.authors.join('|') }, career.ADDED_FIELDS), updated_at: new Date().toISOString(), updated_by: who }));
+    return json({ ok: true, id, paper: meta });
   }
   const m = p.match(/^\/api\/career\/(talk|paper)\/([A-Za-z0-9_-]{1,64})$/);
   if (m && M === 'PUT') {
