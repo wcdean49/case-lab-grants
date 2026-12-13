@@ -114,7 +114,7 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
 .gt .clock .mk::after { content: ""; display: block; width: 2px; height: 22px; margin: 2px auto 0; background: var(--color-fg-muted); }
 .gt .clock .mk.low { top: 40px; } .gt .clock .mk.low::after { display: none; }
 .gt .clock .mk.now { color: var(--color-fg); font-weight: 600; } .gt .clock .mk.now::after { background: var(--color-fg); }
-.gt .clock-list { display: none; font-size: var(--cds-font-size-caption); margin: 8px 0 0; }
+.gt .clock-list { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 8px 0 0; }
 @media (max-width: 700px) { .gt .clock .mk:not(.now) { font-size: 0; } .gt .clock-list { display: block; } }
 .gt .gaps { list-style: none; margin: 0; padding: 0; }
 .gt .gaps li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); }
@@ -162,7 +162,7 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
   <header id="top">
     <img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99">
     <h1>Lindsay Case: career and promotion</h1>
-    <p class="lede">Her papers and citations update by themselves from PubMed and NIH iCite. Countdowns to promotion and tenure review, and things worth fixing before the packet goes in.</p>
+    <p class="lede">Her papers and citations update by themselves from PubMed and NIH iCite. Countdowns to promotion, the tenure packet (due July 2028) and MIT's tenure decision (May 2029), and things worth fixing before the packet goes in.</p>
     <div class="actions">
       <button type="button" class="btn" id="refresh">Check PubMed and iCite now</button>
       <button type="button" class="btn" id="print-cv">Print or save the CV as PDF</button>
@@ -296,11 +296,12 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
     const yrs = ((now - t0) / (365.25 * 864e5)).toFixed(1);
     $('#clock-note').textContent = `${yrs} years since her MIT start (${fmtM(S.mit_start)}). Dates come from the Settings tab.`;
     const pk = D.countdowns.find((c) => c.key === 'packet');
-    const marks = [['Start', S.mit_start, 'low'], [`Promotion ${fmtM(S.promo_date)}`, S.promo_date, ''], pk ? ['Packet', pk.date, 'low'] : null, [`Tenure review ${fmtM(S.tenure_date)}`, S.tenure_date, '']].filter(Boolean);
+    // Short labels on the bar; the dates are listed under it.
+    const marks = [['Start', S.mit_start, 'low', 'MIT start'], ['Promotion', S.promo_date, '', 'Promotion'], pk ? ['Work starts', pk.date, 'low', 'Packet work starts'] : null, ['Packet due', S.packet_due, '', 'Packet due'], ['Decision', S.tenure_date, '', 'Tenure decision']].filter(Boolean);
     $('#clock').replaceChildren(h('div', { class: 'bar' }, h('div', { class: 'done', style: `width:${pct(now)}%` })),
       ...marks.map(([l, d, c]) => h('div', { class: 'mk ' + c, style: `left:${pct(tOf(d))}%` }, l)),
       h('div', { class: 'mk now low', style: `left:${pct(now)}%` }, 'Today'));
-    $('#clock-list').textContent = marks.slice(1).map(([l, d]) => (l === 'Packet' ? 'Packet work ' + fmtM(d) : l)).join(' · ');
+    $('#clock-list').textContent = marks.slice(1).map(([, d, , long]) => `${long} ${fmtM(d)}`).join(' · ');
     $('#kpis').replaceChildren(
       kpi('Citations', n0(m.cites), m.cites_week ? `+${m.cites_week} since last week` : (m.source ? 'from ' + m.source : '')),
       kpi(`Citations in ${D.today.slice(0, 4)}`, n0(m.cites_year), `${n0(m.cites_last_year)} in ${+D.today.slice(0, 4) - 1}`),
@@ -475,10 +476,12 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
     ['mit_start', 'MIT start date', 'date', 'Start of her MIT appointment; papers from this date count as MIT papers.'],
     ['promo_label', 'Promotion label', 'text', ''],
     ['promo_date', 'Promotion date', 'date', 'Expected 2027. Put the real date in once the department confirms it.'],
-    ['tenure_label', 'Tenure review label', 'text', ''],
-    ['tenure_date', 'Tenure review date', 'date', ''],
-    ['tenure_note', 'Note under the tenure countdown', 'text', ''],
-    ['packet_months', 'Start packet work this many months before the review', 'number', '0 hides the packet countdown.'],
+    ['packet_label', 'Tenure packet label', 'text', ''],
+    ['packet_due', 'Tenure packet due', 'date', 'July 2028.'],
+    ['packet_months', 'Start packet work this many months before it is due', 'number', '0 hides the "work starts" countdown.'],
+    ['tenure_label', 'Tenure decision label', 'text', ''],
+    ['tenure_date', 'MIT tenure decision', 'date', 'May 2029.'],
+    ['tenure_note', 'Note under the decision countdown', 'text', ''],
     ['senior_goal', 'Goal: senior-author research papers a year', 'number', ''],
     ['talks_goal', 'Goal: invited talks a year', 'number', ''],
     ['paper_gap_months', 'Flag no senior-author paper after (months)', 'number', ''],
