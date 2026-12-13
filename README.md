@@ -1,4 +1,4 @@
-# Case Lab grant and fellowship trackers, literature radar and career tracker
+# Case Lab grant and fellowship trackers, literature radar, career tracker and lab hub
 
 Four private sites from this one repo and one Cloudflare Worker:
 
@@ -90,6 +90,16 @@ Replace `public/data/opportunities.csv` (same columns) and push. To change the p
 
 ### PubMed limits and the NCBI API key (optional)
 PubMed allows 3 requests a second per IP address, and Cloudflare Workers share addresses with other sites, so PubMed sometimes answers "HTTP 429" (too many requests). All PubMed calls go through `src/ncbi.js`, which spaces them out and retries. If 429 errors still show up, add a free NCBI API key: sign in at https://account.ncbi.nlm.nih.gov/settings/ (an existing Google or ORCID login works), scroll to **API Key Management**, click **Create an API Key** and copy it. Then in Cloudflare: **Workers & Pages** → `case-lab-grants` → **Settings** → **Variables and Secrets** → **Add**, type **Secret**, name `NCBI_API_KEY`, paste the key, **Deploy**. The Worker uses it for every PubMed call on all four sites. If PubMed's paper details still fail, the career site takes titles and authors from iCite and retries an hour later.
+
+## Lab hub (hub.williamdeanbtc.com)
+
+One page with this week's to-dos from every site, so Lindsay opens one link instead of five: report and MIT internal deadlines, applications in progress, strong fits nobody has decided on, letters she owes, journal club, career gaps and the next funding gap. Items fall into This week, Next 30 days and Can wait; "Needs Lindsay" filters to what only she can do. Ticking an item hides it for both of you (KV `hd:<key>`, kept 120 days). Side cards show the funding runway, promotion countdowns, this week's top papers and the grant pipeline. The page only reads the other sites' data. Code: `src/hub.js`, page `scripts/hub-body.html` → `public/hub/index.html`.
+
+**One-time setup:** Cloudflare Zero Trust → Access → Applications → Add an application → Self-hosted, domain `hub.williamdeanbtc.com`, a policy allowing only William's and Lindsay's emails (it shows grant data), login method One-time PIN. Until Access is on, the Worker refuses every request to this hostname. The custom domain comes from `wrangler.jsonc` on the next deploy (if the deploy log says it couldn't add it: Worker → Settings → Domains & Routes → Add → Custom domain).
+
+## Runway tab (grants site)
+
+`?tab=runway`: how long current awards cover the lab's yearly budget, the gap years, and open grants whose money could start in time for each gap (deadline plus a typical lag by funder: NIH 10 months, NSF/defense/other federal 8, foundations 6, industry 4, MIT 3). Uses Total $, Start and End from the funding table; awards without a Total $ show on the timeline but don't count. The yearly budget is typed on the tab (KV `s:runway`); blank means today's level (the yearly rate of awards running now). The model is `src/runway.js`, shared by the page (inlined by build.py), the hub and the Monday email's runway line.
 
 ## Weekly update and email
 

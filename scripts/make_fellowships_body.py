@@ -144,6 +144,8 @@ rep('data-burn-view="lines" aria-pressed="false">Each award separately', 'data-b
 rep('\n    <button type="button" role="tab" data-tab="outreach">Contacts and honors</button>', '')
 s, n = re.subn(r'\n  <section id="outreach">.*?\n  </section>', '', s, count=1, flags=re.S); assert n == 1
 s, n = re.subn(r'    <div class="card" id="mix">.*?</div></div>\n', '', s, count=1, flags=re.S); assert n == 1
+rep('\n    <button type="button" role="tab" data-tab="runway">Runway</button>', '')
+s, n = re.subn(r'\n  <section id="runway">.*?\n  </section>', '', s, count=1, flags=re.S); assert n == 1
 rep('\n    <button type="button" role="tab" data-tab="reports">Reports</button>', '')
 s, n = re.subn(r'\n  <section id="reports">.*?\n  </section>', '', s, count=1, flags=re.S); assert n == 1
 # Checklist items for a fellowship application

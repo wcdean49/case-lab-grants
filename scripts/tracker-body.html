@@ -124,6 +124,7 @@
     <button type="button" role="tab" data-tab="">Tracker</button>
     <button type="button" role="tab" data-tab="progress">Progress</button>
     <button type="button" role="tab" data-tab="burn">Burn-down</button>
+    <button type="button" role="tab" data-tab="runway">Runway</button>
     <button type="button" role="tab" data-tab="reports">Reports</button>
     <button type="button" role="tab" data-tab="outreach">Contacts and honors</button>
     <button type="button" role="tab" data-tab="materials">Materials</button>
@@ -177,6 +178,27 @@
     <div class="card"><h2>Left at the start of each year</h2><div class="muted">Money left on January 1, and how much is spent during that year.</div><div class="scroll"><table id="burn-table"><thead data-draw="burn-thead"></thead><tbody data-draw="burn-tbody"></tbody></table></div></div>
     <div class="card" id="mix"><h2>Funder mix</h2><div class="muted">Money left now on current awards (from the funding table) and money requested in applications still waiting for an answer, by type of funder. Aim for no single funder above about half.</div><div data-draw="mix"></div></div>
     <div class="card" data-draw="burn-missing"></div>
+  </section>
+
+  <section id="runway">
+    <div>
+      <h2>Funding runway</h2>
+      <p class="muted">How long her current awards keep the lab going at its yearly budget, which years fall short, and which open grants could start in time to fill each gap. Each award is spent evenly between its Start and End months, the same as the Burn-down tab, using the "Current and past funding" table below. Awards without a Total $ show on the timeline but don't count toward the yearly totals.</p>
+    </div>
+    <div class="kpis" data-draw="rw-kpis"></div>
+    <div class="card" id="rw-budget"><h2>Yearly budget to keep</h2>
+      <div class="muted">The amount the lab needs each year, in the same terms as Total $ in the funding table (total costs, as NIH reports them). Leave it blank to use today's level: the yearly rate of every award running this month. Saved for everyone.</div>
+      <div class="actions"><label class="muted" for="rw-need">Yearly budget ($)</label><input class="field" id="rw-need" inputmode="numeric" placeholder="Today's level" style="width:10em"><label class="muted" for="rw-horizon">Years shown</label><select class="field" id="rw-horizon"><option>4</option><option selected>6</option><option>8</option><option>10</option></select><button type="button" class="btn" id="rw-save">Save</button><span class="muted" id="rw-saved" hidden>Saved.</span><span class="warn" id="rw-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div></div>
+    <div class="card chart"><h2>Funding each year against the budget</h2>
+      <div class="muted">Bars: money current awards spend in each calendar year, one color per award. Dashed line: the yearly budget. Red: the shortfall in a gap year. Dotted outline: what applications waiting on an answer would add if every one is funded. Hover or tap a year for the amounts.</div>
+      <div class="rw-fig" data-draw="rw-chart"></div></div>
+    <div class="card chart"><h2>When each award ends</h2>
+      <div class="muted">Each current award from start to end, with gap years shaded. Grey striped bars have dates but no Total $ yet. Dashed bars are applications waiting on an answer, from about 9 months after they were sent.</div>
+      <div class="rw-fig" data-draw="rw-gantt"></div></div>
+    <div class="card" id="rw-fill"><h2>Grants that could fill each gap</h2>
+      <div class="muted">Open grants in the list whose money could arrive in time for each gap year. Money is assumed to start a typical time after the deadline (NIH 10 months; NSF, defense and other federal 8; foundations 6; industry 4; MIT 3) and to be spent evenly over the grant's stated length (3 years if none). Grants you're already working on come first, then by score. Click a name to open its row.</div>
+      <div data-draw="rw-fill"></div></div>
+    <div class="card" data-draw="rw-missing"></div>
   </section>
 
   <section id="reports">
@@ -1706,6 +1728,179 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('data-tab') === 'burn') setTimeout(() => dash.draw('burn-chart'), 0); }));
 })();
 </script>
+<script>
+// ---- Runway tab ---------------------------------------------------------------
+// Gap years and what could fill them. The model is src/runway.js (rwRunway),
+// inlined by build.py and shared with the Worker's hub page and Monday email.
+(function () {
+  if (!document.getElementById('runway')) return;
+  const PAL = ['#2f6f4f', '#4f8fbf', '#c9962b', '#b25c8a', '#6a4bb0', '#d0643b', '#3f9c9c', '#8a8a3a', '#7a5c3e', '#5d6f8f'];
+  const DAY = 864e5;
+  const money = (v) => GT.money(Math.max(0, Math.round(v)));
+  const mon = d3.utcFormat('%b %Y');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const setting = () => { const s = dash.data('settings'); return s.status === 'ok' ? (s.data || []).find((x) => String(x.id) === 'runway') || {} : null; };
+  const model = () => {
+    const rows = GT.curRows ? GT.curRows() : null; const o = dash.data('opportunities'); const s = dash.data('grant_status'); const set = setting();
+    if (!rows || o.status !== 'ok' || s.status !== 'ok' || !set) return null;
+    const m = rwRunway(rows, { need: set.need_usd, horizon: set.horizon, opps: o.data, status: new Map((s.data || []).map((x) => [String(x.id), x])), group: (n, c) => (GT.funderGroup ? GT.funderGroup(n, c) : 'Foundation'), score: GT.score });
+    m.list.forEach((it, i) => { it.color = PAL[i % PAL.length]; });
+    return m;
+  };
+  const shortName = (t) => String(t || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/^NIH Director's /, '').trim();
+
+  dash.draw('rw-kpis', (box) => {
+    const m = model(); if (!m) { box.textContent = ''; return; }
+    const fg = m.firstGap; const gaps = m.years.filter((y) => y.gap);
+    const cards = [
+      ['Funded at the budget through', !m.need ? '—' : m.coveredThrough == null ? 'Gap now' : String(m.coveredThrough), !m.need ? 'Add Total $, Start and End to an award' : fg ? `Every year from ${m.yFirst} on is covered until ${fg.year}` : `Every year shown is covered`],
+      ['First gap year', fg ? String(fg.year) : 'None', fg ? `${money(fg.short)} short of ${money(m.need)}` : `None in the next ${m.horizon} years`],
+      ['Yearly budget', m.need ? money(m.need) : '—', m.typed ? 'Typed on this tab' : "Today's level (yearly rate of awards running now)"],
+      [`Short over ${m.horizon} years`, gaps.length ? money(d3.sum(gaps, (y) => y.short)) : '$0', gaps.length ? `${gaps.length} gap year${gaps.length === 1 ? '' : 's'}: ${gaps.map((y) => y.year).join(', ')}` : 'No gap years'],
+      ['Pending could add', fg && fg.pending ? money(fg.pending) : m.pending.length ? '$0' : '—', fg ? (m.pending.length ? `in ${fg.year}, if all ${m.pending.length} pending application${m.pending.length === 1 ? ' is' : 's are'} funded` : 'No applications waiting on an answer') : `${m.pending.length} waiting on an answer`],
+    ];
+    box.replaceChildren(...cards.map(([lab, val, sub]) => { const c = el('div', 'card kpi'); c.append(el('div', 'lab', lab), el('div', 'val', val), el('div', 'sub', sub)); return c; }));
+  });
+
+  dash.draw('rw-chart', (box) => {
+    const m = model(); if (!m) return;
+    if (!m.list.length) { box.replaceChildren(el('p', 'muted', 'No award has a Total $, Start and End yet. Fill them in the "Current and past funding" table below and the chart appears.')); return; }
+    const W = Math.max(320, box.clientWidth || 720), H = W < 560 ? 260 : 320, mg = { t: 20, r: 14, b: 28, l: 58 };
+    const ys = m.years;
+    const x = d3.scaleBand().domain(ys.map((y) => y.year)).range([mg.l, W - mg.r]).padding(0.28);
+    const top = d3.max(ys, (y) => Math.max(y.funded + y.pending, y.need)) || 1;
+    const yS = d3.scaleLinear().domain([0, top * 1.08]).nice().range([H - mg.b, mg.t]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Funding each year against the yearly budget');
+    svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickSizeOuter(0));
+    svg.append('g').attr('transform', `translate(${mg.l},0)`).call(d3.axisLeft(yS).ticks(5).tickFormat((v) => (v ? GT.money(v) : '$0')).tickSize(-(W - mg.l - mg.r))).call((g) => g.select('.domain').remove());
+    const defs = svg.append('defs');
+    defs.append('pattern').attr('id', 'rw-hatch').attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6).attr('patternTransform', 'rotate(45)')
+      .append('rect').attr('width', 3).attr('height', 6).style('fill', 'var(--color-bad)').style('opacity', 0.55);
+    ys.forEach((y) => {
+      let base = 0; const g = svg.append('g');
+      m.list.forEach((it) => { const v = y.by[it.id] || 0; if (!v) return; g.append('rect').attr('x', x(y.year)).attr('width', x.bandwidth()).attr('y', yS(base + v)).attr('height', Math.max(0, yS(base) - yS(base + v))).style('fill', it.color).style('opacity', 0.88); base += v; });
+      if (y.gap) {
+        g.append('rect').attr('x', x(y.year)).attr('width', x.bandwidth()).attr('y', yS(y.need)).attr('height', Math.max(0, yS(y.funded) - yS(y.need))).style('fill', 'url(#rw-hatch)').style('stroke', 'var(--color-bad)').attr('stroke-width', 1);
+        g.append('text').attr('x', x(y.year) + x.bandwidth() / 2).attr('y', yS(y.need) - 6).attr('text-anchor', 'middle').attr('class', 'rw-short').text('−' + money(y.short));
+      }
+      if (y.pending) g.append('rect').attr('x', x(y.year) + 2).attr('width', x.bandwidth() - 4).attr('y', yS(y.funded + y.pending)).attr('height', Math.max(0, yS(y.funded) - yS(y.funded + y.pending))).attr('fill', 'none').style('stroke', 'var(--accent-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '2 3');
+    });
+    if (m.need) {
+      svg.append('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', yS(m.need)).attr('y2', yS(m.need)).style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5).attr('stroke-dasharray', '6 4');
+      svg.append('text').attr('x', W - mg.r).attr('y', yS(m.need) - 6).attr('text-anchor', 'end').text('Budget ' + money(m.need));
+    }
+    const tip = el('div', 'tip'); tip.hidden = true;
+    ys.forEach((y) => {
+      svg.append('rect').attr('x', x(y.year) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', mg.t).attr('height', H - mg.t - mg.b).attr('fill', 'transparent')
+        .on('mousemove click', () => {
+          const lines = m.list.filter((it) => y.by[it.id]).map((it) => { const sp = el('span'); const sw = el('i', 'sw'); sw.style.background = it.color; sp.append(sw, `${shortName(it.label)}: ${money(y.by[it.id])}`); return sp; });
+          if (y.gap) lines.push(el('span', '', `Short: ${money(y.short)}`));
+          if (y.pending) lines.push(el('span', '', `Pending, if funded: +${money(y.pending)}`));
+          tip.replaceChildren(el('b', '', `${y.year}: ${money(y.funded)} of ${money(y.need)}`), ...lines); tip.hidden = false;
+          const bw = box.clientWidth; const fx = (x(y.year) + x.bandwidth()) / W * bw;
+          tip.style.left = (fx > bw * 0.6 ? fx - x.bandwidth() / W * bw - 12 - Math.min(256, bw * 0.6) : fx + 8) + 'px'; tip.style.top = '8px';
+        })
+        .on('mouseleave', () => { tip.hidden = true; });
+    });
+    const legend = el('div', 'legend');
+    m.list.forEach((it) => { const sp = el('span'); const i = el('i', 'sw'); i.style.background = it.color; sp.append(i, `${shortName(it.label)} (ends ${mon(new Date(it.end - DAY))})`); legend.append(sp); });
+    box.replaceChildren(svg.node(), tip, legend);
+  });
+
+  dash.draw('rw-gantt', (box) => {
+    const m = model(); if (!m) return;
+    const rows = m.list.map((it) => ({ ...it, kind: 'award' })).concat(m.dated.map((it) => ({ ...it, kind: 'dated' })), m.pending.map((it) => ({ ...it, kind: 'pending' })));
+    if (!rows.length) { box.replaceChildren(el('p', 'muted', 'No award has a Start and End yet.')); return; }
+    const nowT = Date.now();
+    const x0 = Math.min(d3.min(rows, (r) => r.start), Date.UTC(m.yFirst - 1, 0, 1));
+    const x1 = Math.max(Date.UTC(m.yFirst + m.horizon, 0, 1), Math.min(d3.max(rows, (r) => r.end), Date.UTC(m.yFirst + 12, 0, 1)));
+    const W = Math.max(320, box.clientWidth || 720), RH = 38, mg = { t: 10, r: 14, b: 26, l: 10 }, H = mg.t + rows.length * RH + mg.b;
+    const x = d3.scaleUtc().domain([x0, x1]).range([mg.l, W - mg.r]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'When each award starts and ends');
+    m.years.filter((y) => y.gap).forEach((y) => svg.append('rect').attr('x', x(Date.UTC(y.year, 0, 1))).attr('width', x(Date.UTC(y.year + 1, 0, 1)) - x(Date.UTC(y.year, 0, 1))).attr('y', mg.t).attr('height', H - mg.t - mg.b).style('fill', 'var(--color-bad)').style('opacity', 0.08));
+    const yrs = d3.utcYear.range(d3.utcYear.ceil(x0), x1 + 1);
+    svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickValues(W < 560 ? yrs.filter((_, i) => i % 2 === 0) : yrs).tickFormat(d3.utcFormat('%Y')).tickSize(-(H - mg.t - mg.b))).call((g) => g.select('.domain').remove());
+    const defs = svg.append('defs');
+    defs.append('pattern').attr('id', 'rw-stripe').attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6).attr('patternTransform', 'rotate(45)')
+      .append('rect').attr('width', 3).attr('height', 6).style('fill', '#8a867e').style('opacity', 0.5);
+    rows.forEach((r, i) => {
+      const y = mg.t + i * RH; const a = x(Math.max(r.start, x0)); const b = x(Math.min(r.end, x1));
+      const bar = svg.append('rect').attr('x', a).attr('y', y + 18).attr('width', Math.max(2, b - a)).attr('height', 12).attr('rx', 3);
+      if (r.kind === 'award') bar.style('fill', r.color);
+      else if (r.kind === 'dated') bar.style('fill', 'url(#rw-stripe)').style('stroke', '#8a867e');
+      else bar.attr('fill', 'none').style('stroke', 'var(--accent-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 3');
+      const lab = `${shortName(r.label)} · ${r.kind === 'pending' ? 'if funded, about ' + mon(new Date(r.start)) + ' to ' : r.end > nowT ? 'ends ' : 'ended '}${mon(new Date(r.end - DAY))}${r.kind === 'dated' ? ' · no Total $ yet' : r.kind === 'award' ? ' · ' + money(r.perYear) + '/yr' : ' · ' + money(r.perYear) + '/yr requested'}`;
+      svg.append('text').attr('x', Math.min(a, W * 0.45)).attr('y', y + 13).attr('class', 'rw-lab').text(lab);
+    });
+    if (nowT > x0 && nowT < x1) {
+      svg.append('line').attr('x1', x(nowT)).attr('x2', x(nowT)).attr('y1', mg.t).attr('y2', H - mg.b).style('stroke', 'var(--color-fg)').attr('stroke-dasharray', '3 3');
+      svg.append('text').attr('x', x(nowT) - 4).attr('y', mg.t + 10).attr('text-anchor', 'end').attr('class', 'rw-lab').text('Today');
+    }
+    box.replaceChildren(svg.node());
+  });
+
+  dash.draw('rw-fill', (box) => {
+    const m = model(); if (!m) return;
+    const gaps = m.years.filter((y) => y.gap);
+    if (!m.need) { box.replaceChildren(el('p', 'muted', 'Fill in Total $, Start and End for current awards first.')); return; }
+    if (!gaps.length) { box.replaceChildren(el('p', 'muted', `No gap years in the next ${m.horizon} years at a budget of ${money(m.need)}.`)); return; }
+    const out = [];
+    const later = el('details', 'rw-later');
+    gaps.forEach((y, gi) => {
+      const wrap = el('div', 'rw-gap');
+      wrap.append(el('h3', '', `${y.year}: ${money(y.short)} short`), el('div', 'muted', `Current awards cover ${money(y.funded)} of ${money(y.need)}${y.pending ? `; pending applications would add up to ${money(y.pending)}` : ''}.`));
+      const list = m.fill[y.year] || [];
+      if (!list.length) { wrap.append(el('p', 'muted', 'No open grant in the list could start in time for this year. The Monday search adds new ones as funders post them.')); out.push(wrap); return; }
+      let sum = 0; const tbl = el('table'); const thead = el('thead'); const tr0 = el('tr');
+      [['Grant'], ['Deadline'], ['Money could start'], ['Per year (est.)', 'num'], [`In ${y.year} (est.)`, 'num'], ['Score', 'num'], ['Status']].forEach(([t, c]) => tr0.append(el('th', c, t)));
+      thead.append(tr0); const tb = el('tbody');
+      list.forEach((c) => {
+        sum += c.inYear; const tr = el('tr');
+        const nm = el('td'); const b = el('button', 'linkish', c.name); b.type = 'button'; b.title = 'Open this grant in the list'; b.onclick = () => GT.findRow(c.id); nm.append(b);
+        if (c.limited) nm.append(' ', el('span', 'tag', 'MIT nomination'));
+        tr.append(nm, el('td', '', GT.fmt(GT.parse(c.deadline)) + (c.date_status && c.date_status !== 'confirmed' ? ' (est.)' : '')), el('td', '', mon(new Date(c.start))), el('td', 'num', money(c.perYear)), el('td', 'num', money(c.inYear)), el('td', 'num', String(c.score)), el('td', '', c.status));
+        tb.append(tr);
+      });
+      tbl.append(thead, tb); const sc = el('div', 'scroll'); sc.append(tbl);
+      wrap.append(sc, el('div', 'muted', sum >= y.short ? `Winning about ${Math.max(1, Math.ceil(y.short / (sum / list.length)))} of these would close the gap.` : `Even all of these together (${money(sum)} in ${y.year}) wouldn't close it; look for larger awards or a renewal.`));
+      if (gi < 2) out.push(wrap); else later.append(wrap);
+    });
+    // The first two gap years in full; later ones (mostly the same grants) folded away.
+    if (later.children.length) { const sm = el('summary', 'muted', `Later gap years: ${gaps.slice(2).map((y) => `${y.year} (${money(y.short)} short)`).join(', ')}`); later.prepend(sm); out.push(later); }
+    box.replaceChildren(...out);
+  });
+
+  dash.draw('rw-missing', (box) => {
+    const m = model(); if (!m) return;
+    const h = el('h2', '', m.miss.length ? 'Not counted yet' : 'Every current award is counted');
+    const p = el('p', 'muted', m.miss.length ? 'These current awards need details in the funding table below before they count. Until then the gap years look bigger than they are.' : 'Add a row to the funding table when a new award starts.');
+    const ul = el('ul', 'up');
+    m.miss.forEach((x) => { const li = el('li'); li.append(el('span', 'nm', x.label), el('span', 'dl muted', x.why)); ul.append(li); });
+    box.replaceChildren(h, p, ul);
+  });
+
+  // Budget and years shown: one shared record (KV s:runway).
+  const need = document.getElementById('rw-need'); const hz = document.getElementById('rw-horizon');
+  let filled = false;
+  dash.onData(() => {
+    const s = setting(); if (!s || filled) return; filled = true;
+    need.value = s.need_usd ? d3.format(',')(Number(s.need_usd)) : '';
+    if (s.horizon) hz.value = String(s.horizon);
+  });
+  document.getElementById('rw-save').addEventListener('click', async () => {
+    const v = GT.usd(need.value); const ok = document.getElementById('rw-saved'); const bad = document.getElementById('rw-unsaved');
+    try {
+      const db = await claude.use('db'); if (!db) throw new Error('no db');
+      await db.doc('data/tracker/settings/runway').set({ need_usd: v ? String(Math.round(v)) : '', horizon: hz.value, updated_at: new Date().toISOString() });
+      need.value = v ? d3.format(',')(Math.round(v)) : ''; ok.hidden = false; bad.hidden = true; setTimeout(() => { ok.hidden = true; }, 2500);
+    } catch (e) { bad.hidden = false; }
+  });
+  let w = window.innerWidth;
+  const redraw = () => { dash.draw('rw-chart'); dash.draw('rw-gantt'); };
+  window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; redraw(); } });
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('data-tab') === 'runway') setTimeout(redraw, 0); }));
+})();
+</script>
 
 <script>
 // ---- Needs attention, NIH counter, resubmission plan --------------------------
@@ -2165,7 +2360,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
 (function () {
   const gt = document.querySelector('.gt'); if (!gt) return;
   const SITE = document.body.classList.contains('site-fellowships') ? 'fellowships' : 'grants';
-  const TABS = ['progress', 'burn', 'reports', 'outreach', 'materials', 'people'];
+  const TABS = ['progress', 'burn', 'runway', 'reports', 'outreach', 'materials', 'people'];
   // On the People tab, the roster sits with the rest so it can move too.
   const people = document.getElementById('people'); const roster = document.getElementById('roster');
   if (people && roster) people.append(roster);

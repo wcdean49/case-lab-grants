@@ -1,0 +1,305 @@
+<style>
+body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; }
+@media (prefers-color-scheme: dark) { body.site-hub { --accent: #8cc3db; --accent-2: #7cc7ad; --accent-soft: #1f2d33; } }
+.gt { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: 24px; max-width: 1280px; margin: 0 auto; }
+.gt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.gt h2 { font-size: var(--cds-font-size-heading); font-weight: 600; margin: 0 0 var(--cds-gap-sm); border-left: 4px solid var(--accent); padding-left: 10px; }
+.gt h3 { font-size: 1rem; margin: 0 0 6px; }
+.gt .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gt .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 12px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); cursor: pointer; text-decoration: none; display: inline-block; }
+.gt .btn:hover { border-color: var(--color-fg-muted); }
+.gt .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .gt .btn[aria-pressed="true"] { color: #10100f; } }
+.gt .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.05); }
+.gt header#top { position: relative; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
+.gt header#top .lede { color: rgba(255,255,255,.9); margin: 8px 0 0; max-width: 60em; }
+.gt header#top .sites { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.gt header#top .sites a { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); color: #fff; font-size: var(--cds-font-size-caption); border-radius: 999px; padding: 5px 12px; text-decoration: none; }
+.gt header#top .sites a:hover { background: rgba(255,255,255,.28); }
+@media (prefers-color-scheme: dark) { .gt header#top { color: #10100f; } .gt header#top .lede { color: rgba(16,16,15,.85); } .gt header#top .sites a { color: #10100f; border-color: rgba(16,16,15,.35); } }
+.gt .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 12px; }
+.gt .count { padding: 14px 16px; border-top: 4px solid var(--k); background: color-mix(in srgb, var(--k) 7%, var(--color-panel)); }
+.gt .count .n { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gt .count .l { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gt .two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr); gap: 20px; align-items: start; }
+.gt .two > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (max-width: 960px) { .gt .two { grid-template-columns: 1fr; } }
+.gt .todo { list-style: none; margin: 0; padding: 0; }
+.gt .todo li { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 2px 10px; padding: 11px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); align-items: start; }
+.gt .todo li:last-child { border-bottom: 0; }
+.gt .todo input[type=checkbox] { width: 1.05rem; height: 1.05rem; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+.gt .todo .tt { font-weight: 600; line-height: 1.35; }
+.gt .todo .tt a { color: inherit; text-decoration: none; }
+.gt .todo .tt a:hover { text-decoration: underline; }
+.gt .todo .dt { text-align: right; white-space: nowrap; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+.gt .todo .dt.late { color: var(--color-bad); font-weight: 600; }
+.gt .todo .dt.soon { color: #a8741a; font-weight: 600; }
+.gt .todo .sub { grid-column: 2 / -1; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.gt .todo li.done .tt { text-decoration: line-through; color: var(--color-fg-muted); font-weight: 400; }
+.gt .chip { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+.gt .chip.grants { background: rgba(31,111,92,.14); color: #1f6f5c; }
+.gt .chip.fellowships { background: rgba(106,75,176,.14); color: #6a4bb0; }
+.gt .chip.career { background: rgba(122,62,157,.14); color: #7a3e9d; }
+.gt .chip.radar { background: rgba(45,79,158,.14); color: #2d4f9e; }
+.gt .chip.runway { background: rgba(179,38,30,.12); color: #b3261e; }
+.gt .chip.her { background: rgba(201,150,43,.2); color: #7d5c12; }
+@media (prefers-color-scheme: dark) { .gt .chip.grants { color: #7cc7ad; } .gt .chip.fellowships { color: #b9a2ec; } .gt .chip.career { color: #c9a3e3; } .gt .chip.radar { color: #9db5ef; } .gt .chip.runway { color: #f19b93; } .gt .chip.her { color: #ecc56d; } }
+.gt .bucket h2 { display: flex; align-items: baseline; gap: 8px; }
+.gt .bucket h2 .muted { font-weight: 400; }
+.gt .bucket.week { border-top: 4px solid var(--color-bad); }
+.gt details.done-list summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 8px; }
+.gt .big { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+.gt .big div { min-width: 7rem; }
+.gt .big b { display: block; font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gt .big span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .bars { display: flex; align-items: flex-end; gap: 6px; height: 92px; margin: 14px 0 4px; position: relative; }
+.gt .bars .yr { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; height: 100%; position: relative; }
+.gt .bars .f { background: var(--accent-2); border-radius: 3px 3px 0 0; }
+.gt .bars .s { background: repeating-linear-gradient(45deg, rgba(179,38,30,.55) 0 3px, transparent 3px 6px); border: 1px solid #b3261e; border-bottom: 0; border-radius: 3px 3px 0 0; }
+.gt .bars .need { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--color-fg); }
+.gt .yrs { display: flex; gap: 6px; font-size: 11px; color: var(--color-fg-muted); }
+.gt .yrs span { flex: 1; text-align: center; }
+.gt .list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.gt .list li { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); }
+.gt .list li:last-child { border-bottom: 0; }
+.gt .list a { color: inherit; }
+.gt .list .muted { display: block; }
+.gt .more { margin-top: 10px; font-size: var(--cds-font-size-caption); }
+.gt .more a { color: var(--accent); }
+.gt .warn { color: var(--color-bad); }
+.gt .err { border-left: 4px solid #c9962b; }
+</style>
+
+<div class="gt">
+  <header id="top">
+    <h1>Case Lab this week</h1>
+    <p class="lede" id="lede">What needs attention across grants, fellowships, the career tracker and the literature radar, in one place. Tick an item when it's handled; it stays ticked for both of you.</p>
+    <nav class="sites" aria-label="Sites">
+      <a href="https://grants.williamdeanbtc.com/">Grants</a>
+      <a href="https://fellowships.williamdeanbtc.com/">Fellowships</a>
+      <a href="https://career.williamdeanbtc.com/">Career and promotion</a>
+      <a href="https://radar.williamdeanbtc.com/">Literature radar</a>
+      <a href="https://grants.williamdeanbtc.com/?tab=runway">Funding runway</a>
+    </nav>
+  </header>
+
+  <div class="counts" id="counts"></div>
+
+  <div class="card err" id="errors" hidden></div>
+
+  <div class="filters" role="group" aria-label="Show">
+    <span class="muted">Show:</span>
+    <button type="button" class="btn" data-f="" aria-pressed="true">Everything</button>
+    <button type="button" class="btn" data-f="her" aria-pressed="false">Needs Lindsay</button>
+    <button type="button" class="btn" data-f="grants" aria-pressed="false">Grants</button>
+    <button type="button" class="btn" data-f="fellowships" aria-pressed="false">Fellowships</button>
+    <button type="button" class="btn" data-f="career" aria-pressed="false">Career</button>
+    <button type="button" class="btn" data-f="radar" aria-pressed="false">Radar</button>
+    <button type="button" class="btn" data-f="runway" aria-pressed="false">Runway</button>
+  </div>
+
+  <div class="two">
+    <div>
+      <section class="card bucket week" id="b-week"></section>
+      <section class="card bucket" id="b-month"></section>
+      <section class="card bucket" id="b-later"></section>
+    </div>
+    <div>
+      <section class="card" id="c-runway"><h2>Funding runway</h2><p class="muted">Loading…</p></section>
+      <section class="card" id="c-career"><h2>Career and promotion</h2><p class="muted">Loading…</p></section>
+      <section class="card" id="c-radar"><h2>Literature this week</h2><p class="muted">Loading…</p></section>
+      <section class="card" id="c-grants"><h2>Grants and fellowships</h2><p class="muted">Loading…</p></section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DAY = 864e5;
+  const SITE_NAME = { grants: 'Grants', fellowships: 'Fellowships', career: 'Career', radar: 'Radar', runway: 'Runway' };
+  let S = null; let filter = '';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const safe = (u) => (/^https?:\/\//.test(u || '') ? u : null);
+  const link = (text, href) => { const u = safe(href); if (!u) return document.createTextNode(text); const a = el('a', '', text); a.href = u; a.target = '_blank'; a.rel = 'noopener'; return a; };
+  const money = (v) => { v = Math.max(0, Math.round(v || 0)); return v >= 1e6 ? '$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '$' + Math.round(v / 1e3) + 'K'; };
+  const fmt = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: new Date(t).getUTCFullYear() === new Date().getFullYear() ? undefined : 'numeric', timeZone: 'UTC' });
+  const todayT = () => Date.parse(S.today + 'T00:00:00Z');
+  const when = (t) => {
+    if (t == null) return ['', ''];
+    const d = Math.round((t - todayT()) / DAY);
+    if (d < 0) return [d === -1 ? 'yesterday' : `${-d} days ago`, 'late'];
+    if (d === 0) return ['today', 'soon'];
+    if (d === 1) return ['tomorrow', 'soon'];
+    if (d <= 7) return [`in ${d} days`, 'soon'];
+    return [fmt(t), ''];
+  };
+  const bucketOf = (it) => { if (it.t == null) return 'later'; const d = (it.t - todayT()) / DAY; return d <= 7 ? 'week' : d <= 30 ? 'month' : 'later'; };
+  const shown = (it) => !filter || (filter === 'her' ? it.lindsay : it.site === filter);
+
+  async function toggle(it, on) {
+    const prev = S.done[it.key];
+    if (on) S.done[it.key] = { at: new Date().toISOString() }; else delete S.done[it.key];
+    drawTodos();
+    try {
+      const r = await fetch('/api/hub/done/' + it.key, { method: on ? 'PUT' : 'DELETE', credentials: 'same-origin' });
+      if (!r.ok) throw new Error(r.status);
+    } catch (e) {
+      if (prev) S.done[it.key] = prev; else delete S.done[it.key];
+      drawTodos(); alertSave();
+    }
+  }
+  function alertSave() { const box = document.getElementById('errors'); box.hidden = false; box.replaceChildren(el('p', 'warn', "That tick wasn't saved. Check your connection and try again.")); }
+
+  function itemLi(it) {
+    const li = el('li'); const isDone = !!S.done[it.key]; if (isDone) li.className = 'done';
+    const cb = el('input'); cb.type = 'checkbox'; cb.checked = isDone; cb.setAttribute('aria-label', 'Done: ' + it.title);
+    cb.onchange = () => toggle(it, cb.checked);
+    const tt = el('div', 'tt'); tt.append(link(it.title, it.link));
+    const [w, cls] = it.kind === 'check' ? ['check now', 'soon'] : when(it.t); const dt = el('div', 'dt' + (cls ? ' ' + cls : ''), w);
+    if (it.t != null) dt.title = fmt(it.t);
+    const sub = el('div', 'sub');
+    sub.append(el('span', 'chip ' + it.site, SITE_NAME[it.site] || it.site));
+    if (it.lindsay) sub.append(el('span', 'chip her', 'Lindsay'));
+    if (it.detail) sub.append(el('span', '', it.detail));
+    li.append(cb, tt, dt, sub);
+    return li;
+  }
+
+  function drawBucket(id, title, note, list, emptyText) {
+    const box = document.getElementById(id);
+    const open = list.filter((it) => !S.done[it.key]); const done = list.filter((it) => S.done[it.key]);
+    const h = el('h2', '', title); h.append(el('span', 'muted', open.length ? `${open.length}` : ''));
+    const parts = [h];
+    if (note) parts.push(el('p', 'muted', note));
+    if (!open.length) parts.push(el('p', 'muted', emptyText));
+    else { const ul = el('ul', 'todo'); open.forEach((it) => ul.append(itemLi(it))); parts.push(ul); }
+    if (done.length) {
+      const d = el('details', 'done-list'); d.append(el('summary', '', `Done (${done.length})`));
+      const ul = el('ul', 'todo'); done.forEach((it) => ul.append(itemLi(it))); d.append(ul); parts.push(d);
+    }
+    box.replaceChildren(...parts);
+  }
+
+  function drawTodos() {
+    const list = S.items.filter(shown);
+    const by = { week: [], month: [], later: [] };
+    list.forEach((it) => by[bucketOf(it)].push(it));
+    drawBucket('b-week', 'This week', 'Due in the next 7 days, or past due and not ticked.', by.week, filter ? 'Nothing here this week for this filter.' : 'Nothing due this week.');
+    drawBucket('b-month', 'Next 30 days', '', by.month, 'Nothing else in the next 30 days.');
+    drawBucket('b-later', 'Can wait', 'Later dates, and gaps to work on over time.', by.later, 'Nothing here.');
+    const open = S.items.filter((it) => !S.done[it.key]);
+    const cnt = [
+      ['This week', open.filter((it) => bucketOf(it) === 'week').length, '#b3261e'],
+      ['Next 30 days', open.filter((it) => bucketOf(it) === 'month').length, '#c9962b'],
+      ['Need Lindsay', open.filter((it) => it.lindsay).length, '#7a3e9d'],
+      ['Ticked off', Object.keys(S.done).filter((k) => S.items.some((it) => it.key === k)).length, '#1f6f5c'],
+    ];
+    document.getElementById('counts').replaceChildren(...cnt.map(([l, n, k]) => { const c = el('div', 'card count'); c.style.setProperty('--k', k); c.append(el('div', 'n', String(n)), el('div', 'l', l)); return c; }));
+  }
+
+  function more(text, href) { const p = el('p', 'more'); p.append(link(text, href)); return p; }
+
+  function drawRunway() {
+    const box = document.getElementById('c-runway'); const r = S.runway;
+    const parts = [el('h2', '', 'Funding runway')];
+    if (!r || !r.need) { parts.push(el('p', 'muted', r ? 'No award has a Total $, Start and End yet. Fill them in on the grants site.' : "Couldn't work out the runway this time.")); box.replaceChildren(...parts, more('Open the Runway tab', S.sites.grants + '/?tab=runway')); return; }
+    const fg = r.first_gap;
+    const big = el('div', 'big');
+    const stat = (v, l) => { const d = el('div'); d.append(el('b', '', v), el('span', '', l)); return d; };
+    big.append(stat(r.covered_through == null ? 'Gap now' : String(r.covered_through), 'funded at the budget through'), stat(fg ? String(fg.year) : 'None', fg ? `first gap, ${money(fg.short)} short` : 'gap years shown'), stat(money(r.need), r.typed ? 'yearly budget' : "yearly budget (today's level)"));
+    parts.push(big);
+    const top = Math.max(...r.years.map((y) => Math.max(y.funded, y.need))) || 1;
+    const bars = el('div', 'bars'); const yrs = el('div', 'yrs');
+    r.years.forEach((y) => {
+      const c = el('div', 'yr'); c.title = `${y.year}: ${money(y.funded)} of ${money(y.need)}${y.gap ? `, ${money(y.short)} short` : ''}`;
+      if (y.gap) { const s = el('div', 's'); s.style.height = (y.short / top * 100) + '%'; c.append(s); }
+      const f = el('div', 'f'); f.style.height = (y.funded / top * 100) + '%'; c.append(f);
+      bars.append(c); yrs.append(el('span', '', String(y.year)));
+    });
+    const line = el('div', 'need'); line.style.bottom = (r.need / top * 100) + '%'; bars.append(line);
+    parts.push(bars, yrs);
+    const ends = r.awards.map((a) => `${a.label.replace(/\s*\(.*?\)\s*/g, ' ').replace(/^NIH Director's /, '').trim()} ends ${a.end}`);
+    if (ends.length) parts.push(el('p', 'muted', ends.join(' · ')));
+    if (r.missing) parts.push(el('p', 'muted', `${r.missing} current award${r.missing === 1 ? ' has' : 's have'} no amount yet, so the gaps may be smaller than shown.`));
+    parts.push(more('Open the Runway tab: gap years and grants that could fill them', S.sites.grants + '/?tab=runway'));
+    box.replaceChildren(...parts);
+  }
+
+  function drawCareer() {
+    const box = document.getElementById('c-career'); const c = S.career;
+    const parts = [el('h2', '', 'Career and promotion')];
+    if (!c) { parts.push(el('p', 'muted', "Couldn't read the career tracker this time.")); box.replaceChildren(...parts, more('Open the career tracker', S.sites.career)); return; }
+    const big = el('div', 'big');
+    c.countdowns.forEach((x) => { const d = el('div'); d.append(el('b', '', x.days < 0 ? 'Passed' : x.text), el('span', '', `to ${x.label.toLowerCase()} (${new Date(x.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })})`)); big.append(d); });
+    parts.push(big);
+    const m = c.metrics;
+    parts.push(el('p', 'muted', `${(m.cites || 0).toLocaleString('en-US')} citations${m.cites_week ? ` (+${m.cites_week} this week)` : ''} · ${m.senior_mit} senior-author papers since MIT (${m.senior_per_year} a year) · ${m.talks_12} invited talks in 12 months`));
+    if (c.info && c.info.length) { const ul = el('ul', 'list'); c.info.forEach((t) => ul.append(el('li', 'muted', t))); parts.push(ul); }
+    if (c.error) parts.push(el('p', 'muted', 'Paper check: ' + c.error));
+    parts.push(more('Open the career tracker', S.sites.career));
+    box.replaceChildren(...parts);
+  }
+
+  function drawRadar() {
+    const box = document.getElementById('c-radar'); const r = S.radar;
+    const parts = [el('h2', '', 'Literature this week')];
+    if (!r || !r.week) { parts.push(el('p', 'muted', r ? "This week's radar isn't built yet. It runs Monday morning, or press Refresh this week on the radar site." : "Couldn't read the radar this time.")); box.replaceChildren(...parts, more('Open the literature radar', S.sites.radar)); return; }
+    const c = r.counts || {};
+    parts.push(el('p', 'muted', `Week of ${r.week}: ${c.matched || 0} papers matched her topics${r.citing ? `; ${r.citing} new paper${r.citing === 1 ? '' : 's'} cite her work` : ''}.`));
+    const ul = el('ul', 'list');
+    r.top.forEach((p) => { const li = el('li'); li.append(link(p.title, p.link), el('span', 'muted', [p.journal, p.labs && p.labs.length ? p.labs.join(', ') + ' lab' : '', p.summary].filter(Boolean).join(' · '))); ul.append(li); });
+    parts.push(ul);
+    if (r.jc && r.jc.length) {
+      parts.push(el('h3', '', 'Journal club picks'));
+      const jl = el('ul', 'list'); r.jc.forEach((p) => { const li = el('li'); li.append(link(p.title, p.link), el('span', 'muted', p.why)); jl.append(li); }); parts.push(jl);
+    }
+    parts.push(more('Open the literature radar', S.sites.radar + '/?week=' + encodeURIComponent(r.week)));
+    box.replaceChildren(...parts);
+  }
+
+  function drawGrants() {
+    const box = document.getElementById('c-grants');
+    const parts = [el('h2', '', 'Grants and fellowships')];
+    const one = (name, w, href) => {
+      parts.push(el('h3', '', name));
+      const st = w.status || {};
+      const working = ['Planned', 'Drafting'].reduce((s, k) => s + (st[k] || 0), 0);
+      parts.push(el('p', 'muted', [`${working} being written`, `${st.Submitted || 0} waiting on an answer`, `${st.Awarded || 0} awarded`].join(' · ') + (w.week ? ` · Monday search, week of ${w.week}: ${w.new_count} new` : '')));
+      if (w.new.length) { const ul = el('ul', 'list'); w.new.slice(0, 3).forEach((x) => { const li = el('li'); li.append(link(x.title, x.link), el('span', 'muted', x.detail)); ul.append(li); }); parts.push(ul); }
+      parts.push(more('Open the ' + name.toLowerCase() + ' tracker', href));
+    };
+    one('Grants', S.grants, S.sites.grants);
+    one('Fellowships', S.fellowships, S.sites.fellowships);
+    box.replaceChildren(...parts);
+  }
+
+  function drawAll() {
+    drawTodos(); drawRunway(); drawCareer(); drawRadar(); drawGrants();
+    const errs = document.getElementById('errors');
+    if (S.errors && S.errors.length) { errs.hidden = false; errs.replaceChildren(el('p', 'muted', "Some parts couldn't load this time, so the list may be missing items: " + S.errors.join('; '))); }
+    else errs.hidden = true;
+    const d = new Date(S.today + 'T00:00:00Z');
+    document.getElementById('lede').textContent = `${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })}. What needs attention across grants, fellowships, the career tracker and the literature radar, in one place. Tick an item when it's handled; it stays ticked for both of you.`;
+  }
+
+  async function load() {
+    try {
+      const r = await fetch('/api/hub/state', { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      S = await r.json(); drawAll();
+    } catch (e) {
+      const box = document.getElementById('errors'); box.hidden = false;
+      box.replaceChildren(el('p', 'warn', "The hub couldn't load (" + (e && e.message ? e.message : e) + '). Reload the page to try again.'));
+    }
+  }
+  document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
+    filter = b.getAttribute('data-f');
+    document.querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (S) drawTodos();
+  }));
+  load();
+  // Pick up the other person's ticks every few minutes.
+  setInterval(() => { if (!document.hidden) load(); }, 5 * 60000);
+})();
+</script>

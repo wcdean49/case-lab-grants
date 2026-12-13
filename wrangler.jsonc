@@ -28,6 +28,7 @@
     { "pattern": "grants.williamdeanbtc.com", "custom_domain": true },
     { "pattern": "fellowships.williamdeanbtc.com", "custom_domain": true },
     { "pattern": "radar.williamdeanbtc.com", "custom_domain": true },
-    { "pattern": "career.williamdeanbtc.com", "custom_domain": true }
+    { "pattern": "career.williamdeanbtc.com", "custom_domain": true },
+    { "pattern": "hub.williamdeanbtc.com", "custom_domain": true }
   ]
 }

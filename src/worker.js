@@ -5,12 +5,15 @@
 //   fellowships.williamdeanbtc.com  -> public/fellowships/, KV keys fg:<id>, fc:<id>
 //   radar.williamdeanbtc.com        -> public/radar/, literature radar (src/radar.js)
 //   career.williamdeanbtc.com       -> public/career/, living CV and promotion tracker (src/career.js)
+//   hub.williamdeanbtc.com          -> public/hub/, this week across every site (src/hub.js)
 // Cloudflare Access sits in front of each hostname, so only people on that
 // hostname's Access list reach it. Each site sees only its own pages and data.
 import { rptDates } from './report-rules.js';
+import { rwRunway } from './runway.js';
 import * as radar from './radar.js';
 import * as career from './career.js';
 import { ncbiFetch, setNcbiKey } from './ncbi.js';
+import * as hub from './hub.js';
 
 const MAX = 20000;
 // requested_usd, submitted_on and decided_on feed the Progress tab; name,
@@ -21,7 +24,9 @@ const CUR_FIELDS = ['category', 'award', 'amount', 'length', 'dates', 'status', 
 const ROSTER_FIELDS = ['name', 'role', 'phd', 'start', 'us', 'holds', 'ends', 'f_usd', 'f_from', 'goal', 'topic', 'phd_from', 'visa', 'notes', 'removed', 'updated_at'];
 // Program officer contacts and honors/nominations (grants site): one record each.
 const LOG_FIELDS = ['type', 'date', 'who', 'funder', 'topic', 'said', 'next_on', 'name', 'deadline', 'link', 'nominator', 'ask_by', 'status', 'notes', 'reviewer', 'went_to', 'removed', 'updated_at'];
-const KIND = { grants: ['g:', GRANT_FIELDS], current: ['c:', CUR_FIELDS], roster: ['r:', ROSTER_FIELDS], log: ['l:', LOG_FIELDS] };
+// Page settings, one record each (grants site: s:runway = the Runway tab's yearly budget).
+const SETTING_FIELDS = ['need_usd', 'horizon', 'updated_at'];
+const KIND = { grants: ['g:', GRANT_FIELDS], current: ['c:', CUR_FIELDS], roster: ['r:', ROSTER_FIELDS], log: ['l:', LOG_FIELDS], settings: ['s:', SETTING_FIELDS] };
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -53,6 +58,7 @@ async function listAll(kv, prefix) {
 const FELLOWSHIPS_HOST = 'fellowships.williamdeanbtc.com';
 const RADAR_HOST = 'radar.williamdeanbtc.com';
 const CAREER_HOST = 'career.williamdeanbtc.com';
+const HUB_HOST = 'hub.williamdeanbtc.com';
 // The radar cron in wrangler.jsonc; every other cron is the weekly email.
 const RADAR_CRON = '*/10 9 * * 1';
 
@@ -312,11 +318,12 @@ async function actionItems(env, fel) {
         }
       }
     }
-    return items.sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 15);
+    // t (the date, ms) is for the hub page; the email ignores it.
+    return items.sort((a, b) => a[0] - b[0]).map((x) => ({ ...x[1], t: x[0] })).slice(0, 15);
   } catch (e) { return []; }
 }
 
-function buildEmail(g, f, todo = {}, rd = null, cs0 = null) {
+function buildEmail(g, f, todo = {}, rd = null, cs0 = null, rwl = '') {
   const parts = [
     { name: 'grants', w: g, site: SITE, link: 'Open the grant tracker', todo: todo.grants, lists: [['New grants found', 'new'], ['Changed', 'changed'], ['Deadlines moved to the next cycle', 'rolled_forward'], ['Removed', 'removed']] },
     { name: 'fellowships', w: f, site: FSITE, link: 'Open the fellowships tracker', todo: todo.fellowships, lists: [['New fellowships found', 'new'], ['Changed', 'changed'], ['Deadlines moved to the next cycle', 'rolled_forward'], ['Removed', 'removed']] },
@@ -330,6 +337,9 @@ function buildEmail(g, f, todo = {}, rd = null, cs0 = null) {
   const subject = bits.length ? `${bits.join(' and ')} for the Case Lab (week of ${week})` : `Case Lab grants and fellowships: weekly update (week of ${week})`;
   let html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.45;color:#1f1e1b">`;
   let text = '';
+  // The hub has this week's to-dos from every site on one page.
+  html += `<p style="margin:0 0 8px"><a href="${hub.HUB_SITE}">Open the lab hub</a>: this week's to-dos from every site on one page.</p>`;
+  text += `Open the lab hub (this week's to-dos from every site): ${hub.HUB_SITE}\n\n`;
   for (const p of parts) {
     const title = `Case Lab ${p.name}: week of ${p.w.week}`;
     html += `<h2 style="font-weight:600;margin-top:24px">${esc(title)}</h2>`;
@@ -347,6 +357,7 @@ function buildEmail(g, f, todo = {}, rd = null, cs0 = null) {
       }
       html += `</ul>`; text += '\n';
     }
+    if (p.name === 'grants' && rwl) { html += `<p><a href="${SITE}/?tab=runway">${esc(rwl)}</a></p>`; text += `${rwl} (${SITE}/?tab=runway)\n\n`; }
     html += `<p style="margin-top:14px"><a href="${p.site}">${p.link}</a></p>`;
     text += `${p.link}: ${p.site}\n\n`;
   }
@@ -371,6 +382,15 @@ function buildEmail(g, f, todo = {}, rd = null, cs0 = null) {
   return { subject, html, text };
 }
 
+// Funding runway for the email line (the hub computes the same, in src/hub.js).
+async function runwayNow(env) {
+  const r = await env.ASSETS.fetch(new Request(SITE + '/data/opportunities.csv'));
+  const opps = r.ok ? parseCsv(await r.text()) : [];
+  const [st, set, fh] = await Promise.all([listAll(env.STORE, 'g:'), env.STORE.get('s:runway', 'json'), careerFunding(env)]);
+  const m = rwRunway(fh.funding, { need: set && set.need_usd, horizon: set && set.horizon, opps, status: new Map(st.map((x) => [String(x.id), x])), group: funderGroup });
+  return { need: m.need, covered_through: m.coveredThrough, first_gap: m.firstGap && { year: m.firstGap.year, short: m.firstGap.short } };
+}
+
 async function sendWeekly(env, force) {
   const [g, f] = await Promise.all([readJson(env, '/data/weekly.json'), readJson(env, '/fellowships/data/weekly.json')]);
   const week = (g && g.week) || (f && f.week);
@@ -385,7 +405,9 @@ async function sendWeekly(env, force) {
   const rd = await env.STORE.get('radar:wk:' + week, 'json');
   let cs0 = null;
   try { cs0 = await careerSummary(env, true); } catch (e) { console.log('career summary failed', e && e.message); }
-  const msg = buildEmail(g && g.week === week ? g : null, f && f.week === week ? f : null, { grants: tg, fellowships: tf }, rd, cs0);
+  let rwl = '';
+  try { rwl = hub.runwayLine(await runwayNow(env)); } catch (e) { console.log('runway failed', e && e.message); }
+  const msg = buildEmail(g && g.week === week ? g : null, f && f.week === week ? f : null, { grants: tg, fellowships: tf }, rd, cs0, rwl);
   let sent = 0; const errors = [];
   for (const addr of to) {
     try { await env.EMAIL.send({ to: addr, from, subject: msg.subject, html: msg.html, text: msg.text }); sent++; }
@@ -595,6 +617,26 @@ async function careerFetch(request, env, url) {
   return json({ error: 'not found' }, 404);
 }
 
+// ---- Lab hub ----------------------------------------------------------------------
+// Private to its own Access list (William and Lindsay): it shows grant data. It reads
+// every site's data and stores only which to-dos were ticked off (KV hd:<key>).
+const hubDeps = { actionItems, careerSummary, careerFunding, parseCsv, listAll, funderGroup };
+async function hubFetch(request, env, url) {
+  if (!request.headers.get('cf-access-jwt-assertion')) return new Response('This site needs Cloudflare Access turned on first.', { status: 403 });
+  if (isServiceToken(request)) return new Response('Service tokens cannot use this site.', { status: 403 });
+  if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(fellowshipsAsset(request, url, '/hub'));
+  const p = url.pathname; const M = request.method;
+  if (p === '/api/hub/state' && M === 'GET') return json(await hub.hubState(env, hubDeps));
+  const m = p.match(/^\/api\/hub\/done\/([a-z0-9]{1,16})$/);
+  if (m && M === 'PUT') {
+    // Kept 120 days, long enough for any to-do to drop off the list by itself.
+    await env.STORE.put('hd:' + m[1], JSON.stringify({ at: new Date().toISOString(), by: request.headers.get('cf-access-authenticated-user-email') || '' }), { expirationTtl: 120 * 86400 });
+    return json({ ok: true });
+  }
+  if (m && M === 'DELETE') { await env.STORE.delete('hd:' + m[1]); return json({ ok: true }); }
+  return json({ error: 'not found' }, 404);
+}
+
 export default {
   async scheduled(event, env, ctx) {
     setNcbiKey(env.NCBI_API_KEY);
@@ -611,6 +653,7 @@ export default {
     const fellowships = url.hostname === FELLOWSHIPS_HOST;
     if (url.hostname === RADAR_HOST) return radarFetch(request, env, url);
     if (url.hostname === CAREER_HOST) return careerFetch(request, env, url);
+    if (url.hostname === HUB_HOST) return hubFetch(request, env, url);
     if (fellowships && !request.headers.get('cf-access-jwt-assertion')) {
       // Cloudflare Access adds this header; without it Access isn't set up yet.
       return new Response('This site needs Cloudflare Access turned on first.', { status: 403 });
@@ -622,7 +665,7 @@ export default {
     }
     if (!url.pathname.startsWith('/api/')) {
       if (fellowships) return env.ASSETS.fetch(fellowshipsAsset(request, url));
-      if (/^\/(fellowships|radar|career)(\/|$)/.test(url.pathname)) return new Response('Not found', { status: 404 });
+      if (/^\/(fellowships|radar|career|hub)(\/|$)/.test(url.pathname)) return new Response('Not found', { status: 404 });
       return env.ASSETS.fetch(request);
     }
     const pre = fellowships ? 'f' : '';
@@ -661,12 +704,12 @@ export default {
     }
 
     if (url.pathname === '/api/state' && request.method === 'GET') {
-      const [grants, current, roster, log] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:'), listAll(env.STORE, pre + 'r:'), listAll(env.STORE, pre + 'l:')]);
+      const [grants, current, roster, log, settings] = await Promise.all([listAll(env.STORE, pre + 'g:'), listAll(env.STORE, pre + 'c:'), listAll(env.STORE, pre + 'r:'), listAll(env.STORE, pre + 'l:'), listAll(env.STORE, pre + 's:')]);
       // The grants site gets lab member names (only names and roles) from the
       // fellowships roster, for the Team checkboxes.
       const lab = fellowships ? [] : await labNames(env);
       const fellow = fellowships ? null : await fellowSummary(env);
-      return json({ grants, current, roster, log, lab, fellow });
+      return json({ grants, current, roster, log, lab, fellow, settings });
     }
 
     // Send (or re-send) this week's email now; only signed-in users reach this.
@@ -675,7 +718,7 @@ export default {
       return json(url.searchParams.get('test') === '1' ? await sendTest(env, fellowships ? 'fellowships' : 'grants') : await sendWeekly(env, true));
     }
 
-    const m = url.pathname.match(/^\/api\/(grants|current|roster|log)\/([A-Za-z0-9_-]{1,64})$/);
+    const m = url.pathname.match(/^\/api\/(grants|current|roster|log|settings)\/([A-Za-z0-9_-]{1,64})$/);
     if (m && request.method === 'PUT') {
       const text = await request.text();
       if (text.length > MAX) return json({ error: 'too large' }, 413);
