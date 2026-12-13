@@ -3,6 +3,7 @@
   public/fellowships/index.html  fellowships tracker (fellowships.williamdeanbtc.com)
   public/radar/index.html        literature radar (radar.williamdeanbtc.com)
   public/career/index.html       living CV and promotion tracker (career.williamdeanbtc.com)
+  public/hub/index.html          lab hub: this week across all sites (case.williamdeanbtc.com)
 Run: python3 scripts/build.py"""
 import subprocess, sys
 from pathlib import Path
@@ -18,6 +19,10 @@ FIXES = [
 # Reporting rules, shared with the Worker (src/report-rules.js).
 RULES = (root / 'src/report-rules.js').read_text().replace('export { RPT_RULES, rptRule, rptDates };', '')
 assert 'export ' not in RULES, 'report-rules.js: only the last line may export'
+# Funding runway model, shared with the Worker (src/runway.js): the Runway tab.
+RUNWAY = (root / 'src/runway.js').read_text().replace('export { RW_START, rwYears, rwScore, rwAwards, rwRunway };', '')
+assert 'export ' not in RUNWAY, 'runway.js: only the last line may export'
+RULES += '\n' + RUNWAY
 
 def page(body_file, title, foot, out, strict=True, site='grants'):
     body = (root / 'scripts' / body_file).read_text()
@@ -110,3 +115,26 @@ career = f"""<!DOCTYPE html>
 (root / 'public/career').mkdir(parents=True, exist_ok=True)
 (root / 'public/career/index.html').write_text(career)
 print('wrote public/career/index.html', len(career))
+
+# Lab hub (case.williamdeanbtc.com): this week's to-dos from every site, its own page.
+hubp = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Case Lab this week</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%272%27 width=%2728%27 height=%2728%27 rx=%277%27 fill=%27%2324566e%27/%3E%3Cpath d=%27M9 16l5 5 9-10%27 stroke=%27%23fff%27 stroke-width=%273%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<style>
+{(root / 'scripts/theme.css').read_text()}
+</style>
+</head>
+<body class="site-hub">
+{(root / 'scripts/hub-body.html').read_text()}
+<p class="site-foot">Private page for Lindsay Case and William Dean. It reads the grants, fellowships, career and radar sites each time it opens; ticks are shared between you.</p>
+</body>
+</html>
+"""
+(root / 'public/hub').mkdir(parents=True, exist_ok=True)
+(root / 'public/hub/index.html').write_text(hubp)
+print('wrote public/hub/index.html', len(hubp))

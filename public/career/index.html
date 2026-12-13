@@ -145,6 +145,25 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt #letters tr.crowded td { color: var(--color-bad); }
 .gt #resub td.wide input { min-width: 16rem; }
 /* Reports tab (grants): report deadlines and PubMed Central check */
+/* Runway tab: gap years against a yearly budget (the funding table shows under it) */
+.gt[data-tab="runway"] > :not(header):not(nav):not(#runway):not(#current) { display: none !important; }
+.gt:not([data-tab="runway"]) > #runway { display: none; }
+.gt #runway { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #runway .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #runway .rw-fig { position: relative; margin-top: var(--cds-gap-md); }
+.gt #runway .rw-fig svg { display: block; width: 100%; }
+.gt #runway .rw-fig text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #runway .rw-fig text.rw-short { fill: var(--color-bad); font-weight: 600; }
+.gt #runway .rw-fig .tick line { stroke: var(--cds-chart-grid); }
+.gt #runway .rw-fig .domain { stroke: var(--cds-chart-axis); }
+.gt #runway .tip span { display: block; }
+.gt #runway .rw-gap { padding: var(--cds-gap-md) 0; border-top: 1px solid var(--color-border-line); display: flex; flex-direction: column; gap: 6px; }
+.gt #runway .rw-gap:first-child { border-top: 0; padding-top: var(--cds-gap-sm); }
+.gt #runway details.rw-later { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-md); }
+.gt #runway details.rw-later summary { cursor: pointer; }
+.gt #runway .rw-gap h3 { margin: 0; font-size: var(--cds-font-size-body); color: var(--color-bad); }
+.gt #runway button.linkish { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; cursor: pointer; }
+.gt #runway button.linkish:hover { text-decoration-color: currentColor; }
 .gt[data-tab="reports"] > :not(header):not(nav):not(#reports) { display: none !important; }
 .gt:not([data-tab="reports"]) > #reports { display: none; }
 .gt #reports { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
@@ -278,6 +297,14 @@ body .gt #scoreboard tr.total td { font-weight: 600; border-top: 2px solid var(-
 body .gt #score-fel h3 { margin: 18px 0 2px; font-size: 1rem; }
 body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
 @media (min-width: 1100px) { body .gt #summary.kpis { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); } }
+
+/* Funding table: Excel template upload preview (grants site) */
+.gt #current .imp-box { margin: var(--cds-gap-md) 0; border-left: 4px solid var(--accent-2); }
+.gt #current .imp-box h3 { margin: 0 0 4px; }
+.gt #current .imp-list { list-style: none; margin: 8px 0; padding: 0; max-height: 22rem; overflow: auto; }
+.gt #current .imp-list li { padding: 6px 0; border-bottom: 1px solid var(--color-border-line); }
+.gt #current .imp-warn { color: var(--color-warn, #a8741a); font-size: var(--cds-font-size-caption); margin: 8px 0; padding-left: 18px; }
+.gt .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 </style>
 </head>

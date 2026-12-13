@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Case Lab this week</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%272%27 width=%2728%27 height=%2728%27 rx=%277%27 fill=%27%2324566e%27/%3E%3Cpath d=%27M9 16l5 5 9-10%27 stroke=%27%23fff%27 stroke-width=%273%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<style>
+:root {
+  --font-anthropic-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-bg: #fbfaf7; --color-panel: #f2efe8; --color-fg: #1f1e1b; --color-fg-muted: #6b675f;
+  --color-border-line: #dcd7cc; --color-stripe: #f1ede4; --color-bad: #b3261e; --color-warn: #9a6200; --color-ok: #2f6f4f;
+  --cds-text-secondary: #6b675f; --cds-border: #dcd7cc; --cds-surface-popover: #ffffff;
+  --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
+  --cds-chart-grid: #e7e2d8; --cds-chart-axis: #b9b3a6; --cds-chart-muted: #b9b3a6; --cds-chart-reference: #b3261e;
+  --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 18px; --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px; --cds-radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1b1a18; --color-panel: #262421; --color-fg: #ece8e1; --color-fg-muted: #a39e94;
+    --color-border-line: #3a3733; --color-stripe: #23211e; --color-bad: #f08a80; --color-warn: #e3b45c; --color-ok: #7fc49d;
+    --cds-text-secondary: #a39e94; --cds-border: #3a3733; --cds-surface-popover: #2c2a26;
+    --cds-chart-grid: #34312d; --cds-chart-axis: #5a564f; --cds-chart-muted: #6b675f;
+  }
+}
+html { background: var(--color-bg); color: var(--color-fg); }
+body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; }
+.dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); }
+.dash-skeleton { color: transparent !important; background: var(--color-panel); border-radius: 4px; }
+.site-foot { margin-top: 40px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+@media print { body { padding: 0; } }
+
+/* ---- Color ------------------------------------------------------------------
+   Each site has its own accent: grants teal to blue, fellowships violet to rose. */
+body.site-grants { --accent: #1f6f5c; --accent-2: #2a7fb8; --accent-soft: #e4f1ec; }
+body.site-fellowships { --accent: #6a4bb0; --accent-2: #c2547f; --accent-soft: #eee8f8; }
+@media (prefers-color-scheme: dark) {
+  body.site-grants { --accent: #4fb397; --accent-2: #5aa7dc; --accent-soft: #1f2e2a; }
+  body.site-fellowships { --accent: #a58be0; --accent-2: #e07ea3; --accent-soft: #2a2436; }
+}
+body .gt header#top { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
+body .gt header#top .lede, body .gt header#top .muted { color: rgba(255,255,255,.88); }
+body .gt header#top .btn { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.45); color: #fff; }
+body .gt header#top .btn:hover { background: rgba(255,255,255,.28); }
+@media (prefers-color-scheme: dark) { body .gt header#top { color: #10100f; } body .gt header#top .lede, body .gt header#top .muted { color: rgba(16,16,15,.82); } body .gt header#top .btn { color: #10100f; border-color: rgba(16,16,15,.35); background: rgba(255,255,255,.22); } }
+body .gt h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
+body .gt .kpi { border-top: 4px solid var(--k, var(--accent)); }
+body .gt .kpis > .kpi:nth-child(7n+1) { --k: #1f6f5c; } body .gt .kpis > .kpi:nth-child(7n+2) { --k: #2a7fb8; }
+body .gt .kpis > .kpi:nth-child(7n+3) { --k: #c9962b; } body .gt .kpis > .kpi:nth-child(7n+4) { --k: #b25c8a; }
+body .gt .kpis > .kpi:nth-child(7n+5) { --k: #6a4bb0; } body .gt .kpis > .kpi:nth-child(7n+6) { --k: #d0643b; }
+body .gt .kpis > .kpi:nth-child(7n+7) { --k: #3c8d40; }
+body .gt th { background: var(--accent-soft); color: var(--color-fg); }
+body .gt #whatsnew { border-left: 4px solid var(--accent-2); }
+/* Status menus are tinted by their value. */
+body .gt select.dash-select[data-s] { border-left-width: 4px; }
+body .gt select[data-s="Considering"] { background: rgba(90,110,140,.14); border-color: #5a6e8c; }
+body .gt select[data-s="Planned"] { background: rgba(42,127,184,.14); border-color: #2a7fb8; }
+body .gt select[data-s="Drafting"] { background: rgba(201,150,43,.18); border-color: #c9962b; }
+body .gt select[data-s="Submitted"] { background: rgba(80,90,200,.16); border-color: #505ac8; }
+body .gt select[data-s="Awarded"] { background: rgba(47,140,80,.2); border-color: #2f8c50; }
+body .gt select[data-s="Rejected"] { background: rgba(179,38,30,.14); border-color: #b3261e; }
+body .gt select[data-s="Rejected, will try again"] { background: rgba(208,100,59,.16); border-color: #d0643b; }
+body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background: rgba(120,120,120,.12); border-color: #8a867e; }
+/* Tabs */
+.gt .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: calc(-1 * var(--cds-gap-md)); }
+.gt .tabs button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gt .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .gt .tabs button[aria-selected="true"] { color: #10100f; } }
+.gt[data-tab="progress"] > :not(header):not(nav):not(#progress) { display: none !important; }
+.gt:not([data-tab="progress"]) > #progress { display: none; }
+@media print { .gt .tabs { display: none; } }
+/* Progress tab */
+.gt #progress { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #progress .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #progress .chart svg { display: block; width: 100%; }
+.gt #progress .chart text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #progress .chart .tick line { stroke: var(--cds-chart-grid); }
+.gt #progress .chart .domain { stroke: var(--cds-chart-axis); }
+.gt #progress .bar-row { display: grid; grid-template-columns: 9rem 1fr 3.5rem; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--cds-font-size-caption); }
+.gt #progress .bar-row .bar { height: 18px; border-radius: 4px; min-width: 2px; }
+.gt #progress .bar-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+.gt #progress .rate { font-weight: 600; }
+.gt #progress .rate.good { color: var(--color-ok); } .gt #progress .rate.bad { color: var(--color-bad); }
+.gt #progress .two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .gt #progress .two { grid-template-columns: 1fr; } }
+.gt #whatif .wi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--cds-gap-md) var(--cds-gap-lg); margin: var(--cds-gap-md) 0; }
+.gt #whatif .wi-sl { display: flex; flex-direction: column; gap: 4px; }
+.gt #whatif .wi-top { display: flex; justify-content: space-between; gap: 8px; font-size: var(--cds-font-size-caption); }
+.gt #whatif .wi-top b { font-size: var(--cds-font-size-body); color: var(--accent); }
+.gt #whatif input[type=range] { width: 100%; accent-color: var(--accent); }
+.gt #whatif .wi-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--cds-gap-md); margin: var(--cds-gap-md) 0; }
+.gt #whatif .wi-out .kpi { background: var(--color-bg); }
+.gt #whatif .wi-chart svg { display: block; width: 100%; }
+.gt #whatif .wi-chart text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #whatif .wi-chart .tick line { stroke: var(--cds-chart-grid); }
+/* People tab (fellowships site); the roster table shows on this tab too. */
+.gt[data-tab="people"] > :not(header):not(nav):not(#people):not(#roster) { display: none !important; }
+.gt:not([data-tab="people"]) > #people, .gt:not([data-tab="people"]) > #roster { display: none; }
+.gt #people { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.gt .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+.gt .pp-card { border-top: 4px solid var(--accent); display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+.gt .pp-card h3 { margin: 0; font-size: var(--cds-font-size-heading); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.gt .pp-card h4 { margin: 0 0 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; }
+.gt .pp-role { font-size: var(--cds-font-size-caption); font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.gt .pp-snap { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .pp-alert { font-size: var(--cds-font-size-caption); padding: 6px 10px; border-radius: 6px; border-left: 4px solid; }
+.gt .pp-alert.bad { background: rgba(179,38,30,.1); border-color: #b3261e; }
+.gt .pp-alert.warn { background: rgba(201,150,43,.14); border-color: #c9962b; }
+.gt .pp-alert.info { background: rgba(42,127,184,.1); border-color: #2a7fb8; }
+.gt .pp-list { list-style: none; margin: 0; padding: 0; font-size: var(--cds-font-size-caption); }
+.gt .pp-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 0; border-bottom: 1px solid var(--color-border-line); }
+.gt .pp-list li:last-child { border-bottom: 0; }
+.gt .pp-list .d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gt .pp-list .s { grid-column: 1 / -1; color: var(--color-fg-muted); }
+.gt .pp-stats { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--cds-font-size-caption); }
+.gt .pp-stats b { font-size: var(--cds-font-size-body); }
+.gt .pp-st { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-border-line); margin-left: 4px; }
+/* Burn-down tab (both sites); the grants site shows its funding table here too. */
+.gt[data-tab="burn"] > :not(header):not(nav):not(#burn):not(#current) { display: none !important; }
+.gt:not([data-tab="burn"]) > #burn { display: none; }
+.gt #burn { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #burn .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #burn .burn-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); }
+.gt #burn .burn-head h2 { margin: 0; }
+.gt #burn .seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.gt #burn .seg .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gt #burn .burn-fig { position: relative; margin-top: var(--cds-gap-md); }
+.gt #burn .burn-fig svg { display: block; width: 100%; }
+.gt #burn .burn-fig text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #burn .burn-fig .tick line { stroke: var(--cds-chart-grid); }
+.gt #burn .burn-fig .domain { stroke: var(--cds-chart-axis); }
+.gt #burn .tip span { display: block; }
+.gt #burn-table th.num { white-space: normal; min-width: 7em; }
+/* Needs attention box, letter queue */
+.gt #todo h2 { margin-bottom: var(--cds-gap-xs); }
+.gt .todo li { border-left: 4px solid var(--color-border-line); padding-left: 10px; }
+.gt .todo li.lvl-bad { border-left-color: var(--color-bad); }
+.gt .todo li.lvl-warn { border-left-color: var(--color-warn); }
+.gt .todo li.lvl-info { border-left-color: var(--accent); }
+.gt #letters tr.crowded td { color: var(--color-bad); }
+.gt #resub td.wide input { min-width: 16rem; }
+/* Reports tab (grants): report deadlines and PubMed Central check */
+/* Runway tab: gap years against a yearly budget (the funding table shows under it) */
+.gt[data-tab="runway"] > :not(header):not(nav):not(#runway):not(#current) { display: none !important; }
+.gt:not([data-tab="runway"]) > #runway { display: none; }
+.gt #runway { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #runway .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #runway .rw-fig { position: relative; margin-top: var(--cds-gap-md); }
+.gt #runway .rw-fig svg { display: block; width: 100%; }
+.gt #runway .rw-fig text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #runway .rw-fig text.rw-short { fill: var(--color-bad); font-weight: 600; }
+.gt #runway .rw-fig .tick line { stroke: var(--cds-chart-grid); }
+.gt #runway .rw-fig .domain { stroke: var(--cds-chart-axis); }
+.gt #runway .tip span { display: block; }
+.gt #runway .rw-gap { padding: var(--cds-gap-md) 0; border-top: 1px solid var(--color-border-line); display: flex; flex-direction: column; gap: 6px; }
+.gt #runway .rw-gap:first-child { border-top: 0; padding-top: var(--cds-gap-sm); }
+.gt #runway details.rw-later { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-md); }
+.gt #runway details.rw-later summary { cursor: pointer; }
+.gt #runway .rw-gap h3 { margin: 0; font-size: var(--cds-font-size-body); color: var(--color-bad); }
+.gt #runway button.linkish { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; cursor: pointer; }
+.gt #runway button.linkish:hover { text-decoration-color: currentColor; }
+.gt[data-tab="reports"] > :not(header):not(nav):not(#reports) { display: none !important; }
+.gt:not([data-tab="reports"]) > #reports { display: none; }
+.gt #reports { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #reports .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #reports input.field.wide { min-width: 14rem; }
+.gt #reports input.field.dt { width: 7.5em; }
+.gt #reports select { font: inherit; font-size: var(--cds-font-size-caption); max-width: 20rem; }
+.gt .rp-pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; }
+.gt .rp-pill.ok { background: rgba(47,111,79,.12); border-color: #2f6f4f; }
+.gt .rp-pill.wait { background: rgba(201,150,43,.14); border-color: #c9962b; }
+.gt .rp-pill.bad { background: rgba(178,60,60,.12); border-color: var(--color-bad); color: var(--color-bad); }
+.gt #pmc td.ttl { min-width: 18em; max-width: 34em; }
+.gt #pmc td.ttl a { color: inherit; }
+.gt #pmc tr.off td { opacity: .6; }
+/* Contacts and honors tab (grants), funder mix, checklist */
+.gt[data-tab="outreach"] > :not(header):not(nav):not(#outreach) { display: none !important; }
+.gt:not([data-tab="outreach"]) > #outreach { display: none; }
+.gt #outreach { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #outreach input.field.wide { min-width: 14rem; }
+.gt[data-tab="materials"] > :not(header):not(nav):not(#materials) { display: none !important; }
+.gt:not([data-tab="materials"]) > #materials { display: none; }
+.gt #materials input.field.wide, .gt #swap input.field.wide, .gt #alumni input.field.wide { min-width: 14rem; }
+.gt .sw.dash { border-radius: 0; width: 1.2em; height: 3px; vertical-align: middle; }
+.gt .pend-toggle { display: block; margin-top: .5em; font-size: var(--cds-font-size-caption); }
+.gt .mixbar { display: flex; height: 18px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 6px 0; }
+.gt .mixbar i { display: block; min-width: 3px; }
+.gt .checklist label { display: block; font-size: var(--cds-font-size-caption); margin: 3px 0; cursor: pointer; }
+.gt .checklist input { accent-color: var(--accent); }
+.gt .newhire li .sub b { color: var(--color-fg); font-weight: 600; }
+
+/* Up and down arrows on each section */
+.gt .mv-item { position: relative; }
+.gt .mv-ctl { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; gap: 2px; opacity: .45; transition: opacity .15s; }
+.gt .mv-item:hover > .mv-ctl, .gt .mv-ctl:focus-within { opacity: 1; }
+.gt .mv-ctl button { font: inherit; font-size: 12px; line-height: 1; width: 24px; height: 22px; padding: 0; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+.gt .mv-ctl button:hover:not([disabled]) { border-color: var(--color-fg-muted); }
+.gt .mv-ctl button[disabled] { opacity: .3; cursor: default; }
+.gt .kpis.mv-item > .mv-ctl, .gt .two.mv-item > .mv-ctl, .gt .pp-grid.mv-item > .mv-ctl { top: -14px; }
+.gt #attn-row:has(> #todo[hidden]) { grid-template-columns: 1fr; }
+@media (hover: none) { .gt .mv-ctl { opacity: .8; } }
+@media print { .gt .mv-ctl { display: none; } }
+
+/* Phone only: table rows become cards. Nothing here applies above 640px. */
+@media (max-width: 640px) {
+  .gt table.cardify, .gt table.cardify tbody { display: block; width: 100%; min-width: 0; }
+  .gt table.cardify thead { display: none; }
+  .gt table.cardify tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--color-border-line); border-radius: 10px; background: var(--color-panel); }
+  .gt table.cardify tr.grp, .gt table.cardify tr.detail { display: block; border: 0; background: none; padding: 6px 0; }
+  .gt table.cardify td { display: block; padding: 0; border: 0; min-width: 0 !important; background: none !important; }
+  .gt table.cardify td::before { content: attr(data-label); display: block; font-size: 11px; color: var(--color-fg-muted); margin-bottom: 1px; }
+  .gt table.cardify td[data-label=""]::before, .gt table.cardify td:not([data-label])::before { display: none; }
+  .gt table.cardify td.nm, .gt table.cardify td.wide, .gt table.cardify td:has(input.wide) { grid-column: 1 / -1; }
+  .gt table.cardify td.nm::before { display: none; }
+  .gt table.cardify td.num { text-align: left; }
+  .gt table.cardify td input.field, .gt table.cardify td select.dash-select { width: 100%; min-width: 0; }
+  .gt table.cardify tr.detail td { display: block; }
+  .gt .scroll:has(> table.cardify) { overflow: visible; }
+  .gt .mv-ctl { top: 4px; right: 4px; }
+  .gt table.cardify td[data-label="Category"], .gt table.cardify td[data-label="Amount details"], .gt table.cardify td[data-label="Confidence"], .gt table.cardify td[data-label="Grant score"], .gt table.cardify td[data-label="Score"] { display: none; }
+}
+
+/* MIT logo, top right of the banner, on a white chip so it reads on both themes */
+body .gt header#top { position: relative; }
+body .gt header#top .inst-logo { position: absolute; top: 20px; right: 24px; height: 46px; width: auto; background: #fff; padding: 8px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+body .gt header#top h1, body .gt header#top .lede { padding-right: 230px; }
+@media (max-width: 760px) {
+  body .gt header#top .inst-logo { position: static; display: block; height: 34px; margin: 0 0 12px; }
+  body .gt header#top h1, body .gt header#top .lede { padding-right: 0; }
+}
+
+/* ---- Design polish (P1-P5) and funder logos ---- */
+/* P1 softer cards */
+body .gt .card { border-radius: 14px; border-color: color-mix(in srgb, var(--color-border-line) 70%, transparent); box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.05); padding: 20px 22px; }
+@media (prefers-color-scheme: dark) { body .gt .card { box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.25); } }
+body .gt .kpi.card { padding: 16px 18px; }
+body .gt { gap: 28px; }
+/* P2 one typeface for numbers, even digits */
+body .gt .kpi .val { font-family: var(--font-anthropic-sans); font-weight: 650; letter-spacing: -.01em; }
+body .gt table, body .gt .kpi, body .gt .up .dl { font-variant-numeric: tabular-nums; }
+/* P3 status pills */
+body .gt select.dash-select[data-s] { -webkit-appearance: none; appearance: none; border-radius: 999px; border-width: 1px !important; border-left-width: 1px !important; font-weight: 600; padding: 4px 28px 4px 12px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; cursor: pointer; }
+body .gt select[data-s="Considering"] { background-color: rgba(90,110,140,.16); color: #46597a; }
+body .gt select[data-s="Planned"] { background-color: rgba(42,127,184,.16); color: #1f6596; }
+body .gt select[data-s="Drafting"] { background-color: rgba(201,150,43,.2); color: #7d5c12; }
+body .gt select[data-s="Submitted"] { background-color: rgba(80,90,200,.16); color: #3d46a8; }
+body .gt select[data-s="Awarded"] { background-color: rgba(47,140,80,.2); color: #22693c; }
+body .gt select[data-s="Rejected"] { background-color: rgba(179,38,30,.14); color: #9a2019; }
+body .gt select[data-s="Rejected, will try again"] { background-color: rgba(208,100,59,.18); color: #9d4824; }
+body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background-color: rgba(120,120,120,.14); color: #5f5b54; }
+@media (prefers-color-scheme: dark) {
+  body .gt select[data-s="Considering"] { color: #a9bbd8; } body .gt select[data-s="Planned"] { color: #8cc4ec; } body .gt select[data-s="Drafting"] { color: #ecc56d; }
+  body .gt select[data-s="Submitted"] { color: #a9afff; } body .gt select[data-s="Awarded"] { color: #86d6a2; } body .gt select[data-s="Rejected"] { color: #f19a93; }
+  body .gt select[data-s="Rejected, will try again"] { color: #f2ab8a; } body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { color: #bdb8ae; }
+}
+body .gt select.dash-select[data-s] option { color: var(--color-fg); background: var(--color-bg); }
+/* P4 calmer tables: lighter lines, row hover, header stays put in the main table */
+body .gt td { border-bottom-color: color-mix(in srgb, var(--color-border-line) 55%, transparent); }
+body .gt tr.row:hover td, body .gt #inprog-table tbody tr:hover td, body .gt #expired-table tbody tr:hover td, body .gt #cur-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 8%, var(--color-bg)); }
+body .gt tr.row { transition: background-color .12s; }
+/* P5 section icons */
+body .gt h2 .h-ico { display: inline-flex; vertical-align: -3px; margin-right: 8px; color: var(--accent); }
+/* Funder logos */
+body .gt .flogo { display: inline-block; width: 20px; height: 20px; object-fit: contain; vertical-align: -5px; margin-right: 8px; border-radius: 5px; background: #fff; padding: 1px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); flex: none; }
+body .gt .flogo.wide { width: auto; height: 22px; padding: 0; }
+body .gt .flogo.mono { display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; letter-spacing: -.02em; color: var(--accent); background: var(--accent-soft); box-shadow: none; overflow: hidden; }
+body .gt td.with-logo { display: flex; align-items: center; gap: 0; }
+@media (max-width: 640px) { body .gt td.with-logo { display: block; } }
+@media print { body .gt .card { box-shadow: none; } }
+/* KPI cards keep their colored top edge and a light tint of the same color */
+body .gt .kpi.card { border-top: 4px solid var(--k, var(--accent)); background: color-mix(in srgb, var(--k, var(--accent)) 7%, var(--color-panel)); }
+@media (prefers-color-scheme: dark) { body .gt .kpi.card { background: color-mix(in srgb, var(--k, var(--accent)) 12%, var(--color-panel)); } }
+/* Congratulations bar above the header for recent awards */
+body .gt #congrats:empty { display: none; }
+body .gt #congrats { display: grid; gap: 8px; }
+body .gt .congrats-bar { display: flex; gap: 12px; align-items: center; padding: 12px 18px; border-radius: 12px; font-size: 1.05rem; color: #3d2c00; background: linear-gradient(90deg, #fff3c4, #ffe08a); border: 1px solid #e8c34a; }
+body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
+@media print { body .gt #congrats { display: none; } }
+/* B8 search across everything */
+body .gt .gsearch { position: relative; margin-top: 14px; max-width: 640px; }
+body .gt .gsearch input { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.95); color: #1d1d1b; }
+body .gt #gs-res { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: 60vh; overflow: auto; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 6px; }
+body .gt .gs-item { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+body .gt .gs-item .muted { grid-column: 2; font-size: .88em; }
+body .gt .gs-item:hover, body .gt .gs-item.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+body .gt .gs-tag { grid-row: span 2; align-self: start; font-size: .75em; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); white-space: nowrap; }
+body .gt .gs-none { padding: 8px 10px; }
+body .gt .gs-flash, body .gt .gs-flash td { outline: 3px solid #e8c34a; outline-offset: -3px; background: #fff3c4 !important; color: #1d1d1b; transition: background .4s; }
+/* B7 sub line, B4 total row */
+body .gt .kpi .sub { font-size: .85em; margin-top: 2px; }
+body .gt #scoreboard tr.total td { font-weight: 600; border-top: 2px solid var(--color-border-line); }
+body .gt #score-fel h3 { margin: 18px 0 2px; font-size: 1rem; }
+body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
+@media (min-width: 1100px) { body .gt #summary.kpis { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); } }
+
+/* Funding table: Excel template upload preview (grants site) */
+.gt #current .imp-box { margin: var(--cds-gap-md) 0; border-left: 4px solid var(--accent-2); }
+.gt #current .imp-box h3 { margin: 0 0 4px; }
+.gt #current .imp-list { list-style: none; margin: 8px 0; padding: 0; max-height: 22rem; overflow: auto; }
+.gt #current .imp-list li { padding: 6px 0; border-bottom: 1px solid var(--color-border-line); }
+.gt #current .imp-warn { color: var(--color-warn, #a8741a); font-size: var(--cds-font-size-caption); margin: 8px 0; padding-left: 18px; }
+.gt .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+</style>
+</head>
+<body class="site-hub">
+<style>
+body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; }
+@media (prefers-color-scheme: dark) { body.site-hub { --accent: #8cc3db; --accent-2: #7cc7ad; --accent-soft: #1f2d33; } }
+.gt { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: 24px; max-width: 1280px; margin: 0 auto; }
+.gt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.gt h2 { font-size: var(--cds-font-size-heading); font-weight: 600; margin: 0 0 var(--cds-gap-sm); border-left: 4px solid var(--accent); padding-left: 10px; }
+.gt h3 { font-size: 1rem; margin: 0 0 6px; }
+.gt .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gt .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 12px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); cursor: pointer; text-decoration: none; display: inline-block; }
+.gt .btn:hover { border-color: var(--color-fg-muted); }
+.gt .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .gt .btn[aria-pressed="true"] { color: #10100f; } }
+.gt .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.05); }
+.gt header#top { position: relative; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
+.gt header#top .lede { color: rgba(255,255,255,.9); margin: 8px 0 0; max-width: 60em; }
+.gt header#top .sites { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.gt header#top .sites a { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); color: #fff; font-size: var(--cds-font-size-caption); border-radius: 999px; padding: 5px 12px; text-decoration: none; }
+.gt header#top .sites a:hover { background: rgba(255,255,255,.28); }
+@media (prefers-color-scheme: dark) { .gt header#top { color: #10100f; } .gt header#top .lede { color: rgba(16,16,15,.85); } .gt header#top .sites a { color: #10100f; border-color: rgba(16,16,15,.35); } }
+.gt .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 12px; }
+.gt .count { padding: 14px 16px; border-top: 4px solid var(--k); background: color-mix(in srgb, var(--k) 7%, var(--color-panel)); }
+.gt .count .n { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gt .count .l { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gt .two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr); gap: 20px; align-items: start; }
+.gt .two > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (max-width: 960px) { .gt .two { grid-template-columns: 1fr; } }
+.gt .todo { list-style: none; margin: 0; padding: 0; }
+.gt .todo li { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 2px 10px; padding: 11px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); align-items: start; }
+.gt .todo li:last-child { border-bottom: 0; }
+.gt .todo input[type=checkbox] { width: 1.05rem; height: 1.05rem; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+.gt .todo .tt { font-weight: 600; line-height: 1.35; }
+.gt .todo .tt a { color: inherit; text-decoration: none; }
+.gt .todo .tt a:hover { text-decoration: underline; }
+.gt .todo .dt { text-align: right; white-space: nowrap; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+.gt .todo .dt.late { color: var(--color-bad); font-weight: 600; }
+.gt .todo .dt.soon { color: #a8741a; font-weight: 600; }
+.gt .todo .sub { grid-column: 2 / -1; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.gt .todo li.done .tt { text-decoration: line-through; color: var(--color-fg-muted); font-weight: 400; }
+.gt .chip { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+.gt .chip.grants { background: rgba(31,111,92,.14); color: #1f6f5c; }
+.gt .chip.fellowships { background: rgba(106,75,176,.14); color: #6a4bb0; }
+.gt .chip.career { background: rgba(122,62,157,.14); color: #7a3e9d; }
+.gt .chip.radar { background: rgba(45,79,158,.14); color: #2d4f9e; }
+.gt .chip.runway { background: rgba(179,38,30,.12); color: #b3261e; }
+.gt .chip.her { background: rgba(201,150,43,.2); color: #7d5c12; }
+@media (prefers-color-scheme: dark) { .gt .chip.grants { color: #7cc7ad; } .gt .chip.fellowships { color: #b9a2ec; } .gt .chip.career { color: #c9a3e3; } .gt .chip.radar { color: #9db5ef; } .gt .chip.runway { color: #f19b93; } .gt .chip.her { color: #ecc56d; } }
+.gt .bucket h2 { display: flex; align-items: baseline; gap: 8px; }
+.gt .bucket h2 .muted { font-weight: 400; }
+.gt .bucket.week { border-top: 4px solid var(--color-bad); }
+.gt details.done-list summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 8px; }
+.gt .big { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+.gt .big div { min-width: 7rem; }
+.gt .big b { display: block; font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gt .big span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .bars { display: flex; align-items: flex-end; gap: 6px; height: 92px; margin: 14px 0 4px; position: relative; }
+.gt .bars .yr { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; height: 100%; position: relative; }
+.gt .bars .f { background: var(--accent-2); border-radius: 3px 3px 0 0; }
+.gt .bars .s { background: repeating-linear-gradient(45deg, rgba(179,38,30,.55) 0 3px, transparent 3px 6px); border: 1px solid #b3261e; border-bottom: 0; border-radius: 3px 3px 0 0; }
+.gt .bars .need { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--color-fg); }
+.gt .yrs { display: flex; gap: 6px; font-size: 11px; color: var(--color-fg-muted); }
+.gt .yrs span { flex: 1; text-align: center; }
+.gt .list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.gt .list li { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border-line) 60%, transparent); }
+.gt .list li:last-child { border-bottom: 0; }
+.gt .list a { color: inherit; }
+.gt .list .muted { display: block; }
+.gt .more { margin-top: 10px; font-size: var(--cds-font-size-caption); }
+.gt .more a { color: var(--accent); }
+.gt .warn { color: var(--color-bad); }
+.gt .err { border-left: 4px solid #c9962b; }
+</style>
+
+<div class="gt">
+  <header id="top">
+    <h1>Case Lab this week</h1>
+    <p class="lede" id="lede">What needs attention across grants, fellowships, the career tracker and the literature radar, in one place. Tick an item when it's handled; it stays ticked for both of you.</p>
+    <nav class="sites" aria-label="Sites">
+      <a href="https://grants.williamdeanbtc.com/">Grants</a>
+      <a href="https://fellowships.williamdeanbtc.com/">Fellowships</a>
+      <a href="https://career.williamdeanbtc.com/">Career and promotion</a>
+      <a href="https://radar.williamdeanbtc.com/">Literature radar</a>
+      <a href="https://grants.williamdeanbtc.com/?tab=runway">Funding runway</a>
+      <a href="https://grants.williamdeanbtc.com/claude-science/">Claude Science starter sheet</a>
+    </nav>
+  </header>
+
+  <div class="counts" id="counts"></div>
+
+  <div class="card err" id="errors" hidden></div>
+
+  <div class="filters" role="group" aria-label="Show">
+    <span class="muted">Show:</span>
+    <button type="button" class="btn" data-f="" aria-pressed="true">Everything</button>
+    <button type="button" class="btn" data-f="her" aria-pressed="false">Needs Lindsay</button>
+    <button type="button" class="btn" data-f="grants" aria-pressed="false">Grants</button>
+    <button type="button" class="btn" data-f="fellowships" aria-pressed="false">Fellowships</button>
+    <button type="button" class="btn" data-f="career" aria-pressed="false">Career</button>
+    <button type="button" class="btn" data-f="radar" aria-pressed="false">Radar</button>
+    <button type="button" class="btn" data-f="runway" aria-pressed="false">Runway</button>
+  </div>
+
+  <div class="two">
+    <div>
+      <section class="card bucket week" id="b-week"></section>
+      <section class="card bucket" id="b-month"></section>
+      <section class="card bucket" id="b-later"></section>
+    </div>
+    <div>
+      <section class="card" id="c-runway"><h2>Funding runway</h2><p class="muted">Loading…</p></section>
+      <section class="card" id="c-career"><h2>Career and promotion</h2><p class="muted">Loading…</p></section>
+      <section class="card" id="c-radar"><h2>Literature this week</h2><p class="muted">Loading…</p></section>
+      <section class="card" id="c-grants"><h2>Grants and fellowships</h2><p class="muted">Loading…</p></section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DAY = 864e5;
+  const SITE_NAME = { grants: 'Grants', fellowships: 'Fellowships', career: 'Career', radar: 'Radar', runway: 'Runway' };
+  let S = null; let filter = '';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const safe = (u) => (/^https?:\/\//.test(u || '') ? u : null);
+  const link = (text, href) => { const u = safe(href); if (!u) return document.createTextNode(text); const a = el('a', '', text); a.href = u; a.target = '_blank'; a.rel = 'noopener'; return a; };
+  const money = (v) => { v = Math.max(0, Math.round(v || 0)); return v >= 1e6 ? '$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '$' + Math.round(v / 1e3) + 'K'; };
+  const fmt = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: new Date(t).getUTCFullYear() === new Date().getFullYear() ? undefined : 'numeric', timeZone: 'UTC' });
+  const todayT = () => Date.parse(S.today + 'T00:00:00Z');
+  const when = (t) => {
+    if (t == null) return ['', ''];
+    const d = Math.round((t - todayT()) / DAY);
+    if (d < 0) return [d === -1 ? 'yesterday' : `${-d} days ago`, 'late'];
+    if (d === 0) return ['today', 'soon'];
+    if (d === 1) return ['tomorrow', 'soon'];
+    if (d <= 7) return [`in ${d} days`, 'soon'];
+    return [fmt(t), ''];
+  };
+  const bucketOf = (it) => { if (it.t == null) return 'later'; const d = (it.t - todayT()) / DAY; return d <= 7 ? 'week' : d <= 30 ? 'month' : 'later'; };
+  const shown = (it) => !filter || (filter === 'her' ? it.lindsay : it.site === filter);
+
+  async function toggle(it, on) {
+    const prev = S.done[it.key];
+    if (on) S.done[it.key] = { at: new Date().toISOString() }; else delete S.done[it.key];
+    drawTodos();
+    try {
+      const r = await fetch('/api/hub/done/' + it.key, { method: on ? 'PUT' : 'DELETE', credentials: 'same-origin' });
+      if (!r.ok) throw new Error(r.status);
+    } catch (e) {
+      if (prev) S.done[it.key] = prev; else delete S.done[it.key];
+      drawTodos(); alertSave();
+    }
+  }
+  function alertSave() { const box = document.getElementById('errors'); box.hidden = false; box.replaceChildren(el('p', 'warn', "That tick wasn't saved. Check your connection and try again.")); }
+
+  function itemLi(it) {
+    const li = el('li'); const isDone = !!S.done[it.key]; if (isDone) li.className = 'done';
+    const cb = el('input'); cb.type = 'checkbox'; cb.checked = isDone; cb.setAttribute('aria-label', 'Done: ' + it.title);
+    cb.onchange = () => toggle(it, cb.checked);
+    const tt = el('div', 'tt'); tt.append(link(it.title, it.link));
+    const [w, cls] = it.kind === 'check' ? ['check now', 'soon'] : when(it.t); const dt = el('div', 'dt' + (cls ? ' ' + cls : ''), w);
+    if (it.t != null) dt.title = fmt(it.t);
+    const sub = el('div', 'sub');
+    sub.append(el('span', 'chip ' + it.site, SITE_NAME[it.site] || it.site));
+    if (it.lindsay) sub.append(el('span', 'chip her', 'Lindsay'));
+    if (it.detail) sub.append(el('span', '', it.detail));
+    li.append(cb, tt, dt, sub);
+    return li;
+  }
+
+  function drawBucket(id, title, note, list, emptyText) {
+    const box = document.getElementById(id);
+    const open = list.filter((it) => !S.done[it.key]); const done = list.filter((it) => S.done[it.key]);
+    const h = el('h2', '', title); h.append(el('span', 'muted', open.length ? `${open.length}` : ''));
+    const parts = [h];
+    if (note) parts.push(el('p', 'muted', note));
+    if (!open.length) parts.push(el('p', 'muted', emptyText));
+    else { const ul = el('ul', 'todo'); open.forEach((it) => ul.append(itemLi(it))); parts.push(ul); }
+    if (done.length) {
+      const d = el('details', 'done-list'); d.append(el('summary', '', `Done (${done.length})`));
+      const ul = el('ul', 'todo'); done.forEach((it) => ul.append(itemLi(it))); d.append(ul); parts.push(d);
+    }
+    box.replaceChildren(...parts);
+  }
+
+  function drawTodos() {
+    const list = S.items.filter(shown);
+    const by = { week: [], month: [], later: [] };
+    list.forEach((it) => by[bucketOf(it)].push(it));
+    drawBucket('b-week', 'This week', 'Due in the next 7 days, or past due and not ticked.', by.week, filter ? 'Nothing here this week for this filter.' : 'Nothing due this week.');
+    drawBucket('b-month', 'Next 30 days', '', by.month, 'Nothing else in the next 30 days.');
+    drawBucket('b-later', 'Can wait', 'Later dates, and gaps to work on over time.', by.later, 'Nothing here.');
+    const open = S.items.filter((it) => !S.done[it.key]);
+    const cnt = [
+      ['This week', open.filter((it) => bucketOf(it) === 'week').length, '#b3261e'],
+      ['Next 30 days', open.filter((it) => bucketOf(it) === 'month').length, '#c9962b'],
+      ['Need Lindsay', open.filter((it) => it.lindsay).length, '#7a3e9d'],
+      ['Ticked off', Object.keys(S.done).filter((k) => S.items.some((it) => it.key === k)).length, '#1f6f5c'],
+    ];
+    document.getElementById('counts').replaceChildren(...cnt.map(([l, n, k]) => { const c = el('div', 'card count'); c.style.setProperty('--k', k); c.append(el('div', 'n', String(n)), el('div', 'l', l)); return c; }));
+  }
+
+  function more(text, href) { const p = el('p', 'more'); p.append(link(text, href)); return p; }
+
+  function drawRunway() {
+    const box = document.getElementById('c-runway'); const r = S.runway;
+    const parts = [el('h2', '', 'Funding runway')];
+    if (!r || !r.need) { parts.push(el('p', 'muted', r ? 'No award has a Total $, Start and End yet. Fill them in on the grants site.' : "Couldn't work out the runway this time.")); box.replaceChildren(...parts, more('Open the Runway tab', S.sites.grants + '/?tab=runway')); return; }
+    const fg = r.first_gap;
+    const big = el('div', 'big');
+    const stat = (v, l) => { const d = el('div'); d.append(el('b', '', v), el('span', '', l)); return d; };
+    big.append(stat(r.covered_through == null ? 'Gap now' : String(r.covered_through), 'funded at the budget through'), stat(fg ? String(fg.year) : 'None', fg ? `first gap, ${money(fg.short)} short` : 'gap years shown'), stat(money(r.need), r.typed ? 'yearly budget' : "yearly budget (today's level)"));
+    parts.push(big);
+    const top = Math.max(...r.years.map((y) => Math.max(y.funded, y.need))) || 1;
+    const bars = el('div', 'bars'); const yrs = el('div', 'yrs');
+    r.years.forEach((y) => {
+      const c = el('div', 'yr'); c.title = `${y.year}: ${money(y.funded)} of ${money(y.need)}${y.gap ? `, ${money(y.short)} short` : ''}`;
+      if (y.gap) { const s = el('div', 's'); s.style.height = (y.short / top * 100) + '%'; c.append(s); }
+      const f = el('div', 'f'); f.style.height = (y.funded / top * 100) + '%'; c.append(f);
+      bars.append(c); yrs.append(el('span', '', String(y.year)));
+    });
+    const line = el('div', 'need'); line.style.bottom = (r.need / top * 100) + '%'; bars.append(line);
+    parts.push(bars, yrs);
+    const ends = r.awards.map((a) => `${a.label.replace(/\s*\(.*?\)\s*/g, ' ').replace(/^NIH Director's /, '').trim()} ends ${a.end}`);
+    if (ends.length) parts.push(el('p', 'muted', ends.join(' · ')));
+    if (r.missing) parts.push(el('p', 'muted', `${r.missing} current award${r.missing === 1 ? ' has' : 's have'} no amount yet, so the gaps may be smaller than shown.`));
+    parts.push(more('Open the Runway tab: gap years and grants that could fill them', S.sites.grants + '/?tab=runway'));
+    box.replaceChildren(...parts);
+  }
+
+  function drawCareer() {
+    const box = document.getElementById('c-career'); const c = S.career;
+    const parts = [el('h2', '', 'Career and promotion')];
+    if (!c) { parts.push(el('p', 'muted', "Couldn't read the career tracker this time.")); box.replaceChildren(...parts, more('Open the career tracker', S.sites.career)); return; }
+    const big = el('div', 'big');
+    c.countdowns.forEach((x) => { const d = el('div'); d.append(el('b', '', x.days < 0 ? 'Passed' : x.text), el('span', '', `to ${x.label.toLowerCase()} (${new Date(x.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })})`)); big.append(d); });
+    parts.push(big);
+    const m = c.metrics;
+    parts.push(el('p', 'muted', `${(m.cites || 0).toLocaleString('en-US')} citations${m.cites_week ? ` (+${m.cites_week} this week)` : ''} · ${m.senior_mit} senior-author papers since MIT (${m.senior_per_year} a year) · ${m.talks_12} invited talks in 12 months`));
+    if (c.info && c.info.length) { const ul = el('ul', 'list'); c.info.forEach((t) => ul.append(el('li', 'muted', t))); parts.push(ul); }
+    if (c.error) parts.push(el('p', 'muted', 'Paper check: ' + c.error));
+    parts.push(more('Open the career tracker', S.sites.career));
+    box.replaceChildren(...parts);
+  }
+
+  function drawRadar() {
+    const box = document.getElementById('c-radar'); const r = S.radar;
+    const parts = [el('h2', '', 'Literature this week')];
+    if (!r || !r.week) { parts.push(el('p', 'muted', r ? "This week's radar isn't built yet. It runs Monday morning, or press Refresh this week on the radar site." : "Couldn't read the radar this time.")); box.replaceChildren(...parts, more('Open the literature radar', S.sites.radar)); return; }
+    const c = r.counts || {};
+    parts.push(el('p', 'muted', `Week of ${r.week}: ${c.matched || 0} papers matched her topics${r.citing ? `; ${r.citing} new paper${r.citing === 1 ? '' : 's'} cite her work` : ''}.`));
+    const ul = el('ul', 'list');
+    r.top.forEach((p) => { const li = el('li'); li.append(link(p.title, p.link), el('span', 'muted', [p.journal, p.labs && p.labs.length ? p.labs.join(', ') + ' lab' : '', p.summary].filter(Boolean).join(' · '))); ul.append(li); });
+    parts.push(ul);
+    if (r.jc && r.jc.length) {
+      parts.push(el('h3', '', 'Journal club picks'));
+      const jl = el('ul', 'list'); r.jc.forEach((p) => { const li = el('li'); li.append(link(p.title, p.link), el('span', 'muted', p.why)); jl.append(li); }); parts.push(jl);
+    }
+    parts.push(more('Open the literature radar', S.sites.radar + '/?week=' + encodeURIComponent(r.week)));
+    box.replaceChildren(...parts);
+  }
+
+  function drawGrants() {
+    const box = document.getElementById('c-grants');
+    const parts = [el('h2', '', 'Grants and fellowships')];
+    const one = (name, w, href) => {
+      parts.push(el('h3', '', name));
+      const st = w.status || {};
+      const working = ['Planned', 'Drafting'].reduce((s, k) => s + (st[k] || 0), 0);
+      parts.push(el('p', 'muted', [`${working} being written`, `${st.Submitted || 0} waiting on an answer`, `${st.Awarded || 0} awarded`].join(' · ') + (w.week ? ` · Monday search, week of ${w.week}: ${w.new_count} new` : '')));
+      if (w.new.length) { const ul = el('ul', 'list'); w.new.slice(0, 3).forEach((x) => { const li = el('li'); li.append(link(x.title, x.link), el('span', 'muted', x.detail)); ul.append(li); }); parts.push(ul); }
+      parts.push(more('Open the ' + name.toLowerCase() + ' tracker', href));
+    };
+    one('Grants', S.grants, S.sites.grants);
+    one('Fellowships', S.fellowships, S.sites.fellowships);
+    box.replaceChildren(...parts);
+  }
+
+  function drawAll() {
+    drawTodos(); drawRunway(); drawCareer(); drawRadar(); drawGrants();
+    const errs = document.getElementById('errors');
+    if (S.errors && S.errors.length) { errs.hidden = false; errs.replaceChildren(el('p', 'muted', "Some parts couldn't load this time, so the list may be missing items: " + S.errors.join('; '))); }
+    else errs.hidden = true;
+    const d = new Date(S.today + 'T00:00:00Z');
+    document.getElementById('lede').textContent = `${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })}. What needs attention across grants, fellowships, the career tracker and the literature radar, in one place. Tick an item when it's handled; it stays ticked for both of you.`;
+  }
+
+  async function load() {
+    try {
+      const r = await fetch('/api/hub/state', { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      S = await r.json(); drawAll();
+    } catch (e) {
+      const box = document.getElementById('errors'); box.hidden = false;
+      box.replaceChildren(el('p', 'warn', "The hub couldn't load (" + (e && e.message ? e.message : e) + '). Reload the page to try again.'));
+    }
+  }
+  document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
+    filter = b.getAttribute('data-f');
+    document.querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (S) drawTodos();
+  }));
+  load();
+  // Pick up the other person's ticks every few minutes.
+  setInterval(() => { if (!document.hidden) load(); }, 5 * 60000);
+})();
+</script>
+
+<p class="site-foot">Private page for Lindsay Case and William Dean. It reads the grants, fellowships, career and radar sites each time it opens; ticks are shared between you.</p>
+</body>
+</html>

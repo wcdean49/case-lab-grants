@@ -10,6 +10,7 @@
     roster: { status: 'loading', data: null },
     roster_edits: { status: 'loading', data: null },
     log_edits: { status: 'loading', data: null },
+    settings: { status: 'loading', data: null },
     honors: { status: 'ok', data: [] },
     lab: { status: 'ok', data: [] },
     fellow: { status: 'ok', data: null },
@@ -83,6 +84,7 @@
       sources.current_edits = { status: 'ok', data: s.current || [] };
       sources.roster_edits = { status: 'ok', data: s.roster || [] };
       sources.log_edits = { status: 'ok', data: s.log || [] };
+      sources.settings = { status: 'ok', data: s.settings || [] };
       sources.lab = { status: 'ok', data: s.lab || [] };
       sources.fellow = { status: 'ok', data: s.fellow || null };
     } catch (e) {
@@ -91,6 +93,7 @@
       if (sources.current_edits.status !== 'ok') sources.current_edits = { status: 'ok', data: [] };
       if (sources.roster_edits.status !== 'ok') sources.roster_edits = { status: 'ok', data: [] };
       if (sources.log_edits.status !== 'ok') sources.log_edits = { status: 'ok', data: [] };
+      if (sources.settings.status !== 'ok') sources.settings = { status: 'ok', data: [] };
     }
   }
   async function loadCsv(name, url) {
@@ -110,7 +113,7 @@
     doc(path) {
       return {
         async set(row) {
-          const m = path.match(/^data\/tracker\/(grants|current|roster|log)\/([^/]+)$/);
+          const m = path.match(/^data\/tracker\/(grants|current|roster|log|settings)\/([^/]+)$/);
           if (!m) throw new Error('bad path');
           const [, kind, id] = m;
           const r = await fetch(`/api/${kind}/${encodeURIComponent(id)}`, {
@@ -118,7 +121,7 @@
             headers: { 'content-type': 'application/json' }, body: JSON.stringify(row),
           });
           if (!r.ok) throw new Error('save failed ' + r.status);
-          const key = { grants: 'grant_status', current: 'current_edits', roster: 'roster_edits', log: 'log_edits' }[kind];
+          const key = { grants: 'grant_status', current: 'current_edits', roster: 'roster_edits', log: 'log_edits', settings: 'settings' }[kind];
           sources[key] = { status: 'ok', data: upsert(sources[key].data, id, row) };
           render();
         },

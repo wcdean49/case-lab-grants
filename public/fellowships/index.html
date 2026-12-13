@@ -145,6 +145,25 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
 .gt #letters tr.crowded td { color: var(--color-bad); }
 .gt #resub td.wide input { min-width: 16rem; }
 /* Reports tab (grants): report deadlines and PubMed Central check */
+/* Runway tab: gap years against a yearly budget (the funding table shows under it) */
+.gt[data-tab="runway"] > :not(header):not(nav):not(#runway):not(#current) { display: none !important; }
+.gt:not([data-tab="runway"]) > #runway { display: none; }
+.gt #runway { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gt #runway .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.gt #runway .rw-fig { position: relative; margin-top: var(--cds-gap-md); }
+.gt #runway .rw-fig svg { display: block; width: 100%; }
+.gt #runway .rw-fig text { fill: var(--cds-text-secondary); font-size: 12px; }
+.gt #runway .rw-fig text.rw-short { fill: var(--color-bad); font-weight: 600; }
+.gt #runway .rw-fig .tick line { stroke: var(--cds-chart-grid); }
+.gt #runway .rw-fig .domain { stroke: var(--cds-chart-axis); }
+.gt #runway .tip span { display: block; }
+.gt #runway .rw-gap { padding: var(--cds-gap-md) 0; border-top: 1px solid var(--color-border-line); display: flex; flex-direction: column; gap: 6px; }
+.gt #runway .rw-gap:first-child { border-top: 0; padding-top: var(--cds-gap-sm); }
+.gt #runway details.rw-later { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-md); }
+.gt #runway details.rw-later summary { cursor: pointer; }
+.gt #runway .rw-gap h3 { margin: 0; font-size: var(--cds-font-size-body); color: var(--color-bad); }
+.gt #runway button.linkish { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; cursor: pointer; }
+.gt #runway button.linkish:hover { text-decoration-color: currentColor; }
 .gt[data-tab="reports"] > :not(header):not(nav):not(#reports) { display: none !important; }
 .gt:not([data-tab="reports"]) > #reports { display: none; }
 .gt #reports { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
@@ -279,6 +298,14 @@ body .gt #score-fel h3 { margin: 18px 0 2px; font-size: 1rem; }
 body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
 @media (min-width: 1100px) { body .gt #summary.kpis { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); } }
 
+/* Funding table: Excel template upload preview (grants site) */
+.gt #current .imp-box { margin: var(--cds-gap-md) 0; border-left: 4px solid var(--accent-2); }
+.gt #current .imp-box h3 { margin: 0 0 4px; }
+.gt #current .imp-list { list-style: none; margin: 8px 0; padding: 0; max-height: 22rem; overflow: auto; }
+.gt #current .imp-list li { padding: 6px 0; border-bottom: 1px solid var(--color-border-line); }
+.gt #current .imp-warn { color: var(--color-warn, #a8741a); font-size: var(--cds-font-size-caption); margin: 8px 0; padding-left: 18px; }
+.gt .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
 </style>
 <script src="/vendor/d3.min.js"></script>
 <script>
@@ -294,6 +321,7 @@ body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
     roster: { status: 'loading', data: null },
     roster_edits: { status: 'loading', data: null },
     log_edits: { status: 'loading', data: null },
+    settings: { status: 'loading', data: null },
     honors: { status: 'ok', data: [] },
     lab: { status: 'ok', data: [] },
     fellow: { status: 'ok', data: null },
@@ -367,6 +395,7 @@ body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
       sources.current_edits = { status: 'ok', data: s.current || [] };
       sources.roster_edits = { status: 'ok', data: s.roster || [] };
       sources.log_edits = { status: 'ok', data: s.log || [] };
+      sources.settings = { status: 'ok', data: s.settings || [] };
       sources.lab = { status: 'ok', data: s.lab || [] };
       sources.fellow = { status: 'ok', data: s.fellow || null };
     } catch (e) {
@@ -375,6 +404,7 @@ body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
       if (sources.current_edits.status !== 'ok') sources.current_edits = { status: 'ok', data: [] };
       if (sources.roster_edits.status !== 'ok') sources.roster_edits = { status: 'ok', data: [] };
       if (sources.log_edits.status !== 'ok') sources.log_edits = { status: 'ok', data: [] };
+      if (sources.settings.status !== 'ok') sources.settings = { status: 'ok', data: [] };
     }
   }
   async function loadCsv(name, url) {
@@ -394,7 +424,7 @@ body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
     doc(path) {
       return {
         async set(row) {
-          const m = path.match(/^data\/tracker\/(grants|current|roster|log)\/([^/]+)$/);
+          const m = path.match(/^data\/tracker\/(grants|current|roster|log|settings)\/([^/]+)$/);
           if (!m) throw new Error('bad path');
           const [, kind, id] = m;
           const r = await fetch(`/api/${kind}/${encodeURIComponent(id)}`, {
@@ -402,7 +432,7 @@ body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
             headers: { 'content-type': 'application/json' }, body: JSON.stringify(row),
           });
           if (!r.ok) throw new Error('save failed ' + r.status);
-          const key = { grants: 'grant_status', current: 'current_edits', roster: 'roster_edits', log: 'log_edits' }[kind];
+          const key = { grants: 'grant_status', current: 'current_edits', roster: 'roster_edits', log: 'log_edits', settings: 'settings' }[kind];
           sources[key] = { status: 'ok', data: upsert(sources[key].data, id, row) };
           render();
         },
@@ -519,6 +549,141 @@ function rptDates(r, group) {
   else if (fed) add('final', end + 120 * DAY, 'Final report', 'Federal final reports are usually due 120 days after the end date. Check the award terms.');
   else add('final', end + 90 * DAY, 'Final report', 'Most foundations want a final report within about 90 days of the end date.');
   return out.sort((a, b) => a.t - b.t);
+}
+
+
+
+// Funding runway: how long her current awards keep the lab funded at its yearly
+// budget, which years fall short (gap years), and which open grants could fill
+// each gap. Shared: the Worker imports it (hub page, Monday email) and
+// scripts/build.py inlines it into the grants page (Runway tab), so keep it free
+// of imports; only the last line exports.
+//
+// Model (same as the Burn-down tab): each award is spent evenly from its start
+// month to its end month. Amounts are whatever the funding table's Total $ holds
+// (total costs for NIH, as NIH reports them), so the yearly budget should be in
+// the same terms.
+
+const RW_DAY = 864e5;
+// Typical months from an application deadline to the money starting.
+const RW_START = { NIH: 10, NSF: 8, Defense: 8, 'Other federal': 8, Foundation: 6, Industry: 4, MIT: 3 };
+// Typical months from submission to the start date, for applications waiting on an answer.
+const RW_PENDING_START = 9;
+const RW_CLOSED = ['Submitted', 'Awarded', 'Rejected', 'Declined', 'Not pursuing'];
+
+const rwYm = (v) => { const m = /^(\d{4})-(\d{1,2})/.exec(String(v || '').trim()); return m ? Date.UTC(+m[1], +m[2] - 1, 1) : null; };
+const rwAddMonths = (t, n) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1); };
+const rwUsd = (v) => { const n = Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
+// Years an award runs, from text like "5 yrs", "R01 up to 5 yrs; R21 2 yrs", "18 months".
+function rwYears(text, dflt = 3) {
+  const m = /(\d+(?:\.\d+)?)\s*(?:-|to)?\s*(\d+(?:\.\d+)?)?\s*(yr|year|month|mo)/i.exec(String(text || ''));
+  if (!m) return dflt;
+  const n = Number(m[2] || m[1]);
+  return Math.max(0.5, /^mo/i.test(m[3]) ? n / 12 : n);
+}
+// Same 0-100 score as the grant list (amount 35 on a log scale, fit 35, confidence 20, effort 10).
+function rwScore(r) {
+  const usd = Number(r.total_usd) || 0;
+  const amt = usd > 0 ? Math.max(0, Math.min(1, Math.log(usd / 25e3) / Math.log(3.5e6 / 25e3))) : 0;
+  const fit = { Strong: 1, Good: 0.75, Medium: 0.5, 'Needs an angle': 0.25, Low: 0 }[r.fit_level] ?? 0;
+  const conf = r.confidence === '' || r.confidence == null ? 0 : Number(r.confidence) / 100;
+  const eff = { Low: 1, Medium: 0.5, High: 0, Varies: 0.5 }[r.effort_level] ?? 0.5;
+  return Math.round(35 * amt + 35 * fit + 20 * conf + 10 * eff);
+}
+// Money an item spends inside [a, b).
+const rwIn = (it, a, b) => { const lo = Math.max(a, it.start); const hi = Math.min(b, it.end); return hi > lo ? it.total * (hi - lo) / (it.end - it.start) : 0; };
+
+// rows: the funding table (CSV merged with saved edits, removed rows left out).
+// Returns awards that count (total, start, end), awards with dates but no amount
+// (shown on the timeline only) and active rows missing details.
+function rwAwards(rows, now = Date.now()) {
+  const y0 = Date.UTC(new Date(now).getUTCFullYear(), 0, 1);
+  const list = []; const dated = []; const miss = [];
+  for (const r of rows || []) {
+    const label = String(r.award || '').trim(); if (!label) continue;
+    if (/honor|chair/i.test(r.category || '')) continue;
+    const total = rwUsd(r.total_usd); const st = rwYm(r.start); const en = rwYm(r.end);
+    const active = /active|applying/i.test(r.status || '') && !/ended|past/i.test(r.status || '');
+    if (st != null && en != null) {
+      const end = rwAddMonths(en, 1);
+      if (end <= st) { miss.push({ id: String(r.id), label, why: 'End is before start' }); continue; }
+      const it = { id: String(r.id), label, start: st, end, category: r.category || '' };
+      if (total) { if (end > y0) list.push({ ...it, total, perYear: total / ((end - st) / (365.25 * RW_DAY)) }); }
+      else { if (end > y0) dated.push(it); if (end > now && active) miss.push({ id: String(r.id), label, why: 'Add Total $ so it counts' }); }
+      continue;
+    }
+    if (!active || /^applying/i.test(r.status || '')) continue;
+    const need = [!total && 'Total $', st == null && 'Start', en == null && 'End'].filter(Boolean);
+    miss.push({ id: String(r.id), label, why: 'Add ' + need.join(', ').replace(/, ([^,]*)$/, ' and $1') });
+  }
+  list.sort((a, b) => a.end - b.end); dated.sort((a, b) => a.end - b.end);
+  return { list, dated, miss };
+}
+
+// The whole picture. opts: { need (typed yearly budget, $), horizon (years),
+// opps (grant list rows), status (Map id -> saved record), group (name, cat) -> funder group,
+// score (row) -> 0-100 }.
+function rwRunway(rows, opts = {}) {
+  const now = opts.now || Date.now();
+  const nowM = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1);
+  const aw = rwAwards(rows, now);
+  const horizon = Math.max(3, Math.min(10, Number(opts.horizon) || 6));
+  // From October on, the current year is nearly spent: start the view next year.
+  const yFirst = new Date(now).getUTCFullYear() + (new Date(now).getUTCMonth() >= 9 ? 1 : 0);
+  const typed = rwUsd(opts.need);
+  // Today's level: the yearly rate of every award running this month.
+  const todayLevel = aw.list.filter((it) => it.start <= now && it.end > now).reduce((s, it) => s + it.perYear, 0);
+  const need = typed || todayLevel;
+  const status = opts.status || new Map();
+  const group = opts.group || (() => 'Foundation');
+  const score = opts.score || rwScore;
+
+  // Applications waiting on an answer: start ~9 months after submission.
+  const pending = [];
+  const oppById = new Map((opts.opps || []).map((o) => [String(o.id), o]));
+  for (const [id, s] of status) {
+    if (!s || s.removed || s.status !== 'Submitted') continue;
+    const o = oppById.get(String(id)) || {};
+    const total = rwUsd(s.requested_usd) || rwUsd(o.total_usd); if (!total) continue;
+    const sub = rwYm(s.submitted_on) ?? rwYm(o.deadline_date) ?? nowM;
+    let start = rwAddMonths(sub, RW_PENDING_START); if (start <= nowM) start = rwAddMonths(nowM, 1);
+    const yrs = rwYears(o.length, 3);
+    pending.push({ id: String(id), label: o.opportunity || s.name || 'Application', start, end: rwAddMonths(start, Math.round(yrs * 12)), total, perYear: total / yrs });
+  }
+
+  const years = [];
+  for (let y = yFirst; y < yFirst + horizon; y++) {
+    const a = Date.UTC(y, 0, 1); const b = Date.UTC(y + 1, 0, 1);
+    const by = {}; let funded = 0;
+    for (const it of aw.list) { const v = rwIn(it, a, b); if (v) { by[it.id] = v; funded += v; } }
+    const pend = pending.reduce((s, it) => s + rwIn(it, a, b), 0);
+    const short = need ? Math.max(0, need - funded) : 0;
+    years.push({ year: y, funded, by, pending: pend, need, short, gap: need > 0 && funded < need * 0.95 });
+  }
+  const firstGap = years.find((y) => y.gap) || null;
+  const coveredThrough = firstGap ? firstGap.year - 1 : years[years.length - 1].year;
+
+  // Open grants that could start in time for each gap year.
+  const today = new Date(now).toISOString().slice(0, 10);
+  const cands = [];
+  for (const o of opts.opps || []) {
+    const s = status.get(String(o.id)) || {};
+    if (s.removed || RW_CLOSED.includes(s.status)) continue;
+    const total = rwUsd(o.total_usd);
+    if (!total || !/^\d{4}-\d{2}-\d{2}$/.test(o.deadline_date || '') || o.deadline_date < today) continue;
+    const g = group(o.opportunity, o.category);
+    const start = rwAddMonths(rwYm(o.deadline_date), RW_START[g] ?? 6);
+    const yrs = rwYears(o.length, 3);
+    cands.push({ id: String(o.id), name: o.opportunity, link: o.link || '', deadline: o.deadline_date, date_status: o.date_status || '', group: g, start, end: rwAddMonths(start, Math.round(yrs * 12)), years: yrs, total, perYear: total / yrs, score: score(o), status: s.status || 'Not started', fit: o.fit_level || '', limited: o.limited === 'yes' });
+  }
+  const fill = {};
+  for (const y of years.filter((x) => x.gap)) {
+    const a = Date.UTC(y.year, 0, 1); const b = Date.UTC(y.year + 1, 0, 1);
+    fill[y.year] = cands.filter((c) => c.start < b && c.end > a)
+      .sort((p, q) => (q.status !== 'Not started') - (p.status !== 'Not started') || q.score - p.score || p.deadline.localeCompare(q.deadline))
+      .slice(0, 8).map((c) => ({ ...c, inYear: rwIn(c, a, b) }));
+  }
+  return { now, need, typed: !!typed, todayLevel, horizon, yFirst, years, firstGap, coveredThrough, pending, fill, ...aw };
 }
 
 
@@ -701,6 +866,7 @@ function rptDates(r, group) {
     <div class="card"><h2>Left at the start of each year</h2><div class="muted">Money left on January 1, and how much is spent during that year.</div><div class="scroll"><table id="burn-table"><thead data-draw="burn-thead"></thead><tbody data-draw="burn-tbody"></tbody></table></div></div>
     <div class="card" data-draw="burn-missing"></div>
   </section>
+
 
 
 
@@ -2241,6 +2407,454 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('data-tab') === 'burn') setTimeout(() => dash.draw('burn-chart'), 0); }));
 })();
 </script>
+<script>
+// ---- Funding table: Excel template download and upload (grants site) -------------
+// One-time mass update of "Current and past funding". The download is a real .xlsx
+// prefilled with every row; the upload reads it back (or a .csv), shows what will
+// change, and saves only after "Apply". Each change is a normal edit (KV c:<id>),
+// so it overrides the CSV the same way a typed cell does. No outside library: the
+// file is a small zip written and read here (DecompressionStream inflates it).
+(function () {
+  if (!document.body.classList.contains('site-grants')) return;
+  const actions = document.querySelector('#current .actions'); if (!actions) return;
+  const enc = new TextEncoder();
+  const COLS = [
+    ['id', 'ID (leave as is)', 10], ['award', 'Award', 46], ['category', 'Category', 20], ['status', 'Status', 18],
+    ['total_usd', 'Total $ (whole award)', 18], ['start', 'Start (yyyy-mm)', 15], ['end', 'End (yyyy-mm)', 15],
+    ['amount', 'Amount (as written)', 30], ['length', 'Length', 18], ['dates', 'Dates (as written)', 20], ['notes', 'Notes', 40],
+  ];
+  const LABEL = Object.fromEntries(COLS.map(([k, h]) => [k, h.replace(/ \(.*\)$/, '')]));
+
+  // ---- zip (stored, no compression) and the workbook XML ----
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const parts = []; const cen = []; let off = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name); const data = enc.encode(f.data); const crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    }
+    const size = cen.reduce((s, a) => s + a.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  const x = (v) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const colL = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const strCell = (ref, v, s) => `<c r="${ref}" t="inlineStr"${s ? ` s="${s}"` : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  function sheetXml(rows, widths, styleOf, frozen) {
+    const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${styleOf(-1, i) ? ` style="${styleOf(-1, i)}"` : ''}/>`).join('');
+    const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
+      const ref = colL(ci) + (ri + 1); const s = styleOf(ri, ci, v);
+      return typeof v === 'number' ? `<c r="${ref}"${s ? ` s="${s}"` : ''}><v>${v}</v></c>` : strCell(ref, v, s);
+    }).join('') + '</row>').join('');
+    const view = frozen ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${view}<cols>${cols}</cols><sheetData>${body}</sheetData></worksheet>`;
+  }
+  // Styles: 1 header, 2 text (keeps 2022-09 from turning into a date), 3 whole dollars, 4 grey ID, 5 needs filling (yellow, text), 6 needs filling (yellow, dollars), 7 wrapped text.
+  const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts>'
+    + '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F6F5C"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2B3"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>'
+    + '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+    + '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+    + '<xf numFmtId="49" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/>'
+    + '<xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1"/>'
+    + '<xf numFmtId="3" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1"/>'
+    + '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const needsFill = (r) => /active/i.test(r.status || '') && !/honor|chair/i.test(r.category || '');
+
+  function template() {
+    const rows = GT.curRows() || [];
+    const data = [COLS.map((c) => c[1])].concat(rows.map((r) => COLS.map(([k]) => {
+      if (k === 'total_usd') { const n = GT.usd(r[k]); return n ? n : ''; }
+      return r[k] || '';
+    })));
+    for (let i = 0; i < 15; i++) data.push(COLS.map(() => ''));
+    const ti = COLS.findIndex((c) => c[0] === 'total_usd');
+    const s1 = sheetXml(data, COLS.map((c) => c[2]), (ri, ci, v) => {
+      if (ri === -1) return ci === ti ? 3 : 2;
+      if (ri === 0) return 1;
+      if (ci === 0) return 4;
+      const r = rows[ri - 1]; const k = COLS[ci][0];
+      const blank = v === '' || v == null;
+      if (r && blank && needsFill(r) && ['total_usd', 'start', 'end'].includes(k)) return ci === ti ? 6 : 5;
+      return ci === ti ? 3 : 2;
+    }, true);
+    const help = [
+      'How to fill in this sheet',
+      '',
+      'Each row is one award in "Current and past funding" on grants.williamdeanbtc.com. Yellow cells are missing details on active awards; those three columns (Total $, Start, End) drive the Burn-down and Runway tabs.',
+      'Total $ (whole award): the total for the award\'s whole length, in dollars, in the same terms as the award notice (for NIH, total costs including indirect). Numbers only, for example 1500000.',
+      'Start and End: year and month, for example 2025-02 and 2030-01. End is the last month of the award (including a no-cost extension if one is approved).',
+      'Status: write Active for awards running now; Ended for finished ones. Only active awards count toward the runway.',
+      'New award: fill in an empty row at the bottom and leave the ID blank.',
+      'Leave the ID column as it is; it is how the site matches each row. Rows you delete from this sheet are not removed from the site (use the × on the site for that).',
+      'When done: save as .xlsx (or .csv), then on the grants site click "Upload filled template". The site shows every change first and saves only when you click Apply.',
+    ];
+    const s2 = sheetXml(help.map((t) => [t]), [120], (ri) => (ri === 0 ? 1 : ri === -1 ? 7 : 7), false);
+    const files = [
+      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Current funding" sheetId="1" r:id="rId1"/><sheet name="How to fill in" sheetId="2" r:id="rId2"/></sheets></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'xl/styles.xml', data: STYLES },
+      { name: 'xl/worksheets/sheet1.xml', data: s1 },
+      { name: 'xl/worksheets/sheet2.xml', data: s2 },
+    ];
+    return zip(files);
+  }
+
+  // ---- reading an .xlsx (any writer: Excel, Numbers, Google Sheets) or .csv ----
+  async function unzip(buf) {
+    const dv = new DataView(buf); const u8 = new Uint8Array(buf); const dec = new TextDecoder();
+    let eo = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+    if (eo < 0) throw new Error('This is not an .xlsx file.');
+    const n = dv.getUint16(eo + 10, true); let p = dv.getUint32(eo + 16, true); const out = new Map();
+    for (let k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('The .xlsx file looks damaged.');
+      const method = dv.getUint16(p + 10, true); const csize = dv.getUint32(p + 20, true);
+      const nl = dv.getUint16(p + 28, true); const xl = dv.getUint16(p + 30, true); const cl = dv.getUint16(p + 32, true); const lo = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+      if (!/\.(xml|rels)$/.test(name)) continue;
+      const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+      const raw = u8.subarray(start, start + csize);
+      let bytes;
+      if (method === 0) bytes = raw;
+      else if (method === 8) bytes = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      else continue;
+      out.set(name.replace(/^\//, ''), dec.decode(bytes));
+    }
+    return out;
+  }
+  const xml = (s) => new DOMParser().parseFromString(s, 'application/xml');
+  const tags = (node, t) => [...node.getElementsByTagNameNS('*', t)];
+  const text = (node) => tags(node, 't').map((t) => t.textContent).join('');
+  async function readXlsx(buf) {
+    const files = await unzip(buf);
+    const wb = xml(files.get('xl/workbook.xml') || '');
+    const sheets = tags(wb, 'sheet'); if (!sheets.length) throw new Error('No sheets found in the file.');
+    const sh = sheets.find((s) => /current funding/i.test(s.getAttribute('name') || '')) || sheets[0];
+    const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const rels = xml(files.get('xl/_rels/workbook.xml.rels') || '');
+    let target = (tags(rels, 'Relationship').find((r) => r.getAttribute('Id') === rid) || {}).getAttribute?.('Target') || 'worksheets/sheet1.xml';
+    target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
+    const shared = files.has('xl/sharedStrings.xml') ? tags(xml(files.get('xl/sharedStrings.xml')), 'si').map(text) : [];
+    const ws = xml(files.get('xl/' + target) || ''); const rows = [];
+    tags(ws, 'row').forEach((row) => {
+      const ri = Number(row.getAttribute('r')) - 1 || rows.length; const out = [];
+      tags(row, 'c').forEach((c, j) => {
+        const ref = c.getAttribute('r') || ''; const letters = (/^[A-Z]+/.exec(ref) || [''])[0];
+        const ci = letters ? [...letters].reduce((s, ch) => s * 26 + ch.charCodeAt(0) - 64, 0) - 1 : j;
+        const t = c.getAttribute('t'); const v = (tags(c, 'v')[0] || {}).textContent;
+        out[ci] = t === 's' ? shared[Number(v)] ?? '' : t === 'inlineStr' ? text(c) : t === 'str' || t === 'e' ? (v || '') : v == null ? '' : Number(v);
+      });
+      rows[ri] = out;
+    });
+    return rows.filter(Boolean);
+  }
+
+  // ---- matching the sheet to the table ----
+  // Order matters: "Total $ (whole award)" is the total, not the award name.
+  const FIELD_BY = [[/^id\b/i, 'id'], [/^total|\btotal \$/i, 'total_usd'], [/^start/i, 'start'], [/^end\b/i, 'end'], [/^amount/i, 'amount'], [/^dates?\b/i, 'dates'], [/^length/i, 'length'], [/^status/i, 'status'], [/^categor/i, 'category'], [/^notes?\b/i, 'notes'], [/award|name/i, 'award']];
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  // Year-month from whatever Excel or a person made of it: 2022-09, 2022-09-01, 9/2022, 9/1/2022, Sep 2022, or a date serial.
+  function ym(v) {
+    if (v === '' || v == null) return '';
+    if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5); return d.toISOString().slice(0, 7); }
+    const s = String(v).trim(); let m;
+    if ((m = /^(\d{4})[-/.](\d{1,2})(?:[-/.]\d{1,2})?(?:[ T].*)?$/.exec(s))) return `${m[1]}-${m[2].padStart(2, '0')}`;
+    if ((m = /^(\d{1,2})[/.-](?:\d{1,2}[/.-])?(\d{4})$/.exec(s))) return `${m[2]}-${m[1].padStart(2, '0')}`;
+    if ((m = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/.exec(s)) && MON[m[1].toLowerCase()]) return `${m[2]}-${String(MON[m[1].toLowerCase()]).padStart(2, '0')}`;
+    return null;
+  }
+  function money(v) {
+    if (v === '' || v == null) return '';
+    if (typeof v === 'number') return v > 0 ? String(Math.round(v)) : null;
+    let s = String(v).trim().replace(/[$,\s]/g, ''); let mult = 1;
+    if (/[mM]$/.test(s)) { mult = 1e6; s = s.slice(0, -1); } else if (/[kK]$/.test(s)) { mult = 1e3; s = s.slice(0, -1); }
+    const n = Number(s); return Number.isFinite(n) && n > 0 ? String(Math.round(n * mult)) : null;
+  }
+  function plan(grid) {
+    const head = (grid[0] || []).map((h) => { const t = String(h || '').trim(); const f = FIELD_BY.find(([re]) => re.test(t)); return f ? f[1] : null; });
+    if (!head.includes('award')) throw new Error('No "Award" column found. Use the downloaded template, keeping its header row.');
+    const cur = GT.curRows() || []; const byId = new Map(cur.map((r) => [String(r.id), r]));
+    const changes = []; const problems = []; const seen = new Set();
+    grid.slice(1).forEach((row, i) => {
+      const rec = {}; head.forEach((f, j) => { if (f) rec[f] = row[j]; });
+      const id = String(rec.id == null ? '' : rec.id).trim(); const award = String(rec.award == null ? '' : rec.award).trim();
+      if (!id && !award) return;
+      const line = i + 2; const patch = {};
+      for (const f of GT.CUR_FIELDS) {
+        if (!(f in rec) || f === 'report_rule') continue;
+        let v = rec[f];
+        if (f === 'total_usd') { const m = money(v); if (m === null) { problems.push(`Row ${line} (${award || id}): Total $ "${v}" isn't a dollar amount, so it was left out.`); continue; } v = m; }
+        else if (f === 'start' || f === 'end') { const m = ym(v); if (m === null) { problems.push(`Row ${line} (${award || id}): ${LABEL[f]} "${v}" isn't a year and month like 2025-02, so it was left out.`); continue; } v = m; }
+        else v = typeof v === 'number' ? String(v) : String(v == null ? '' : v).trim();
+        patch[f] = v;
+      }
+      const old = byId.get(id);
+      if (old) {
+        if (seen.has(id)) { problems.push(`Row ${line}: ID ${id} appears twice; only the first was used.`); return; }
+        seen.add(id);
+        const diff = Object.entries(patch).filter(([k, v]) => String(old[k] || '').trim() !== v);
+        if (diff.length) changes.push({ row: old, patch: Object.fromEntries(diff), diff: diff.map(([k, v]) => [k, old[k] || '', v]), label: old.award || award });
+      } else {
+        if (!award) { problems.push(`Row ${line}: no award name, so it was skipped.`); return; }
+        if (id) problems.push(`Row ${line} (${award}): ID ${id} isn't in the table, so it will be added as a new row.`);
+        const fresh = { id: 'n' + Date.now().toString(36) + changes.length };
+        if (!patch.status) patch.status = 'Active';
+        changes.push({ row: fresh, patch, diff: Object.entries(patch).filter(([, v]) => v !== '').map(([k, v]) => [k, '', v]), label: award, added: true });
+      }
+    });
+    return { changes, problems };
+  }
+
+  // ---- buttons and the preview ----
+  const el = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; };
+  const dl = el('button', 'btn', 'Download Excel template'); dl.type = 'button';
+  dl.title = 'Every row of this table in an Excel file, with missing amounts and dates highlighted, to fill in and upload once';
+  const up = el('button', 'btn', 'Upload filled template'); up.type = 'button';
+  const file = el('input'); file.type = 'file'; file.accept = '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'; file.hidden = true;
+  actions.insertBefore(file, actions.children[1] || null); actions.insertBefore(up, file); actions.insertBefore(dl, up);
+  const box = el('div', 'card imp-box'); box.hidden = true; actions.after(box);
+  dl.onclick = () => {
+    if (!GT.curRows()) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(template());
+    a.download = `case-lab-current-funding-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  up.onclick = () => { file.value = ''; file.click(); };
+  const fmtV = (k, v) => (v === '' ? '(blank)' : k === 'total_usd' && Number(v) ? '$' + d3.format(',')(Number(v)) : v);
+  function show(p, name) {
+    box.hidden = false;
+    const parts = [el('h3', '', `From ${name}: ${p.changes.length ? `${p.changes.length} row${p.changes.length === 1 ? '' : 's'} to change` : 'nothing to change'}`)];
+    if (!p.changes.length) parts.push(el('p', 'muted', 'Every row in the file already matches the table.'));
+    else {
+      parts.push(el('p', 'muted', 'Nothing is saved until you click Apply. Rows not in the file stay as they are.'));
+      const ul = el('ul', 'imp-list');
+      p.changes.forEach((c) => {
+        const li = el('li'); li.append(el('b', '', (c.added ? 'New: ' : '') + c.label));
+        const d = el('div', 'muted'); d.textContent = c.diff.map(([k, o, n]) => c.added ? `${LABEL[k]}: ${fmtV(k, n)}` : `${LABEL[k]}: ${fmtV(k, o)} → ${fmtV(k, n)}`).join(' · ');
+        li.append(d); ul.append(li);
+      });
+      parts.push(ul);
+    }
+    if (p.problems.length) { const w = el('ul', 'imp-warn'); p.problems.forEach((t) => w.append(el('li', '', t))); parts.push(w); }
+    const row = el('div', 'actions');
+    if (p.changes.length) {
+      const ok = el('button', 'btn primary', `Apply ${p.changes.length} change${p.changes.length === 1 ? '' : 's'}`); ok.type = 'button';
+      ok.onclick = async () => {
+        ok.disabled = true; let done = 0;
+        for (const c of p.changes) { ok.textContent = `Saving ${done + 1} of ${p.changes.length}…`; await GT.saveCurrent(c.row, c.patch); done++; }
+        const bad = !document.getElementById('cur-unsaved').hidden;
+        box.replaceChildren(el('p', bad ? 'warn' : '', bad ? "Some changes weren't saved. Check your connection and upload the file again; rows already saved will show as unchanged." : `Saved ${done} change${done === 1 ? '' : 's'}. The Burn-down and Runway tabs use them now.`));
+        setTimeout(() => { if (!bad) box.hidden = true; }, 8000);
+      };
+      row.append(ok);
+    }
+    const no = el('button', 'btn', p.changes.length ? 'Cancel' : 'Close'); no.type = 'button'; no.onclick = () => { box.hidden = true; };
+    row.append(no); parts.push(row);
+    box.replaceChildren(...parts);
+  }
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    try {
+      const grid = /\.csv$/i.test(f.name) ? d3.csvParseRows(await f.text()) : await readXlsx(await f.arrayBuffer());
+      show(plan(grid), f.name);
+    } catch (e) {
+      box.hidden = false; box.replaceChildren(el('p', 'warn', `Couldn't read ${f.name}: ${e && e.message ? e.message : e}`));
+    }
+  };
+  GT.fundingTemplate = { template, readXlsx, plan, ym, money };
+})();
+</script>
+
+<script>
+// ---- Runway tab ---------------------------------------------------------------
+// Gap years and what could fill them. The model is src/runway.js (rwRunway),
+// inlined by build.py and shared with the Worker's hub page and Monday email.
+(function () {
+  if (!document.getElementById('runway')) return;
+  const PAL = ['#2f6f4f', '#4f8fbf', '#c9962b', '#b25c8a', '#6a4bb0', '#d0643b', '#3f9c9c', '#8a8a3a', '#7a5c3e', '#5d6f8f'];
+  const DAY = 864e5;
+  const money = (v) => GT.money(Math.max(0, Math.round(v)));
+  const mon = d3.utcFormat('%b %Y');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const setting = () => { const s = dash.data('settings'); return s.status === 'ok' ? (s.data || []).find((x) => String(x.id) === 'runway') || {} : null; };
+  const model = () => {
+    const rows = GT.curRows ? GT.curRows() : null; const o = dash.data('opportunities'); const s = dash.data('grant_status'); const set = setting();
+    if (!rows || o.status !== 'ok' || s.status !== 'ok' || !set) return null;
+    const m = rwRunway(rows, { need: set.need_usd, horizon: set.horizon, opps: o.data, status: new Map((s.data || []).map((x) => [String(x.id), x])), group: (n, c) => (GT.funderGroup ? GT.funderGroup(n, c) : 'Foundation'), score: GT.score });
+    m.list.forEach((it, i) => { it.color = PAL[i % PAL.length]; });
+    return m;
+  };
+  const shortName = (t) => String(t || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/^NIH Director's /, '').trim();
+
+  dash.draw('rw-kpis', (box) => {
+    const m = model(); if (!m) { box.textContent = ''; return; }
+    const fg = m.firstGap; const gaps = m.years.filter((y) => y.gap);
+    const cards = [
+      ['Funded at the budget through', !m.need ? '—' : m.coveredThrough == null ? 'Gap now' : String(m.coveredThrough), !m.need ? 'Add Total $, Start and End to an award' : fg ? (fg.year === m.yFirst ? `Short from ${fg.year}, the first year shown` : fg.year - 1 === m.yFirst ? `${m.yFirst} is covered` : `${m.yFirst} to ${fg.year - 1} are covered`) : 'Every year shown is covered'],
+      ['First gap year', fg ? String(fg.year) : 'None', fg ? `${money(fg.short)} short of ${money(m.need)}` : `None in the next ${m.horizon} years`],
+      ['Yearly budget', m.need ? money(m.need) : '—', m.typed ? 'Typed on this tab' : "Today's level (yearly rate of awards running now)"],
+      [`Short over ${m.horizon} years`, gaps.length ? money(d3.sum(gaps, (y) => y.short)) : '$0', gaps.length ? `${gaps.length} gap year${gaps.length === 1 ? '' : 's'}: ${gaps.map((y) => y.year).join(', ')}` : 'No gap years'],
+      ['Pending could add', fg && fg.pending ? money(fg.pending) : m.pending.length ? '$0' : '—', fg ? (m.pending.length ? `in ${fg.year}, if all ${m.pending.length} pending application${m.pending.length === 1 ? ' is' : 's are'} funded` : 'No applications waiting on an answer') : `${m.pending.length} waiting on an answer`],
+    ];
+    box.replaceChildren(...cards.map(([lab, val, sub]) => { const c = el('div', 'card kpi'); c.append(el('div', 'lab', lab), el('div', 'val', val), el('div', 'sub', sub)); return c; }));
+  });
+
+  dash.draw('rw-chart', (box) => {
+    const m = model(); if (!m) return;
+    if (!m.list.length) { box.replaceChildren(el('p', 'muted', 'No award has a Total $, Start and End yet. Fill them in the "Current and past funding" table below and the chart appears.')); return; }
+    const W = Math.max(320, box.clientWidth || 720), H = W < 560 ? 260 : 320, mg = { t: 20, r: 14, b: 28, l: 58 };
+    const ys = m.years;
+    const x = d3.scaleBand().domain(ys.map((y) => y.year)).range([mg.l, W - mg.r]).padding(0.28);
+    const top = d3.max(ys, (y) => Math.max(y.funded + y.pending, y.need)) || 1;
+    const yS = d3.scaleLinear().domain([0, top * 1.08]).nice().range([H - mg.b, mg.t]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Funding each year against the yearly budget');
+    svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickSizeOuter(0));
+    svg.append('g').attr('transform', `translate(${mg.l},0)`).call(d3.axisLeft(yS).ticks(5).tickFormat((v) => (v ? GT.money(v) : '$0')).tickSize(-(W - mg.l - mg.r))).call((g) => g.select('.domain').remove());
+    const defs = svg.append('defs');
+    defs.append('pattern').attr('id', 'rw-hatch').attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6).attr('patternTransform', 'rotate(45)')
+      .append('rect').attr('width', 3).attr('height', 6).style('fill', 'var(--color-bad)').style('opacity', 0.55);
+    ys.forEach((y) => {
+      let base = 0; const g = svg.append('g');
+      m.list.forEach((it) => { const v = y.by[it.id] || 0; if (!v) return; g.append('rect').attr('x', x(y.year)).attr('width', x.bandwidth()).attr('y', yS(base + v)).attr('height', Math.max(0, yS(base) - yS(base + v))).style('fill', it.color).style('opacity', 0.88); base += v; });
+      if (y.gap) {
+        g.append('rect').attr('x', x(y.year)).attr('width', x.bandwidth()).attr('y', yS(y.need)).attr('height', Math.max(0, yS(y.funded) - yS(y.need))).style('fill', 'url(#rw-hatch)').style('stroke', 'var(--color-bad)').attr('stroke-width', 1);
+        g.append('text').attr('x', x(y.year) + x.bandwidth() / 2).attr('y', yS(y.need) - 6).attr('text-anchor', 'middle').attr('class', 'rw-short').text('−' + money(y.short));
+      }
+      if (y.pending) g.append('rect').attr('x', x(y.year) + 2).attr('width', x.bandwidth() - 4).attr('y', yS(y.funded + y.pending)).attr('height', Math.max(0, yS(y.funded) - yS(y.funded + y.pending))).attr('fill', 'none').style('stroke', 'var(--accent-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '2 3');
+    });
+    if (m.need) {
+      svg.append('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', yS(m.need)).attr('y2', yS(m.need)).style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5).attr('stroke-dasharray', '6 4');
+      svg.append('text').attr('x', W - mg.r).attr('y', yS(m.need) - 6).attr('text-anchor', 'end').text('Budget ' + money(m.need));
+    }
+    const tip = el('div', 'tip'); tip.hidden = true;
+    ys.forEach((y) => {
+      svg.append('rect').attr('x', x(y.year) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', mg.t).attr('height', H - mg.t - mg.b).attr('fill', 'transparent')
+        .on('mousemove click', () => {
+          const lines = m.list.filter((it) => y.by[it.id]).map((it) => { const sp = el('span'); const sw = el('i', 'sw'); sw.style.background = it.color; sp.append(sw, `${shortName(it.label)}: ${money(y.by[it.id])}`); return sp; });
+          if (y.gap) lines.push(el('span', '', `Short: ${money(y.short)}`));
+          if (y.pending) lines.push(el('span', '', `Pending, if funded: +${money(y.pending)}`));
+          tip.replaceChildren(el('b', '', `${y.year}: ${money(y.funded)} of ${money(y.need)}`), ...lines); tip.hidden = false;
+          const bw = box.clientWidth; const fx = (x(y.year) + x.bandwidth()) / W * bw;
+          tip.style.left = (fx > bw * 0.6 ? fx - x.bandwidth() / W * bw - 12 - Math.min(256, bw * 0.6) : fx + 8) + 'px'; tip.style.top = '8px';
+        })
+        .on('mouseleave', () => { tip.hidden = true; });
+    });
+    const legend = el('div', 'legend');
+    m.list.forEach((it) => { const sp = el('span'); const i = el('i', 'sw'); i.style.background = it.color; sp.append(i, `${shortName(it.label)} (ends ${mon(new Date(it.end - DAY))})`); legend.append(sp); });
+    box.replaceChildren(svg.node(), tip, legend);
+  });
+
+  dash.draw('rw-gantt', (box) => {
+    const m = model(); if (!m) return;
+    const rows = m.list.map((it) => ({ ...it, kind: 'award' })).concat(m.dated.map((it) => ({ ...it, kind: 'dated' })), m.pending.map((it) => ({ ...it, kind: 'pending' })));
+    if (!rows.length) { box.replaceChildren(el('p', 'muted', 'No award has a Start and End yet.')); return; }
+    const nowT = Date.now();
+    const x0 = Math.min(d3.min(rows, (r) => r.start), Date.UTC(m.yFirst - 1, 0, 1));
+    const x1 = Math.max(Date.UTC(m.yFirst + m.horizon, 0, 1), Math.min(d3.max(rows, (r) => r.end), Date.UTC(m.yFirst + 12, 0, 1)));
+    const W = Math.max(320, box.clientWidth || 720), RH = 38, mg = { t: 10, r: 14, b: 26, l: 10 }, H = mg.t + rows.length * RH + mg.b;
+    const x = d3.scaleUtc().domain([x0, x1]).range([mg.l, W - mg.r]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'When each award starts and ends');
+    m.years.filter((y) => y.gap).forEach((y) => svg.append('rect').attr('x', x(Date.UTC(y.year, 0, 1))).attr('width', x(Date.UTC(y.year + 1, 0, 1)) - x(Date.UTC(y.year, 0, 1))).attr('y', mg.t).attr('height', H - mg.t - mg.b).style('fill', 'var(--color-bad)').style('opacity', 0.08));
+    const yrs = d3.utcYear.range(d3.utcYear.ceil(x0), x1 + 1);
+    svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickValues(W < 560 ? yrs.filter((_, i) => i % 2 === 0) : yrs).tickFormat(d3.utcFormat('%Y')).tickSize(-(H - mg.t - mg.b))).call((g) => g.select('.domain').remove());
+    const defs = svg.append('defs');
+    defs.append('pattern').attr('id', 'rw-stripe').attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6).attr('patternTransform', 'rotate(45)')
+      .append('rect').attr('width', 3).attr('height', 6).style('fill', '#8a867e').style('opacity', 0.5);
+    rows.forEach((r, i) => {
+      const y = mg.t + i * RH; const a = x(Math.max(r.start, x0)); const b = x(Math.min(r.end, x1));
+      const bar = svg.append('rect').attr('x', a).attr('y', y + 18).attr('width', Math.max(2, b - a)).attr('height', 12).attr('rx', 3);
+      if (r.kind === 'award') bar.style('fill', r.color);
+      else if (r.kind === 'dated') bar.style('fill', 'url(#rw-stripe)').style('stroke', '#8a867e');
+      else bar.attr('fill', 'none').style('stroke', 'var(--accent-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 3');
+      const lab = `${shortName(r.label)} · ${r.kind === 'pending' ? 'if funded, about ' + mon(new Date(r.start)) + ' to ' : r.end > nowT ? 'ends ' : 'ended '}${mon(new Date(r.end - DAY))}${r.kind === 'dated' ? ' · no Total $ yet' : r.kind === 'award' ? ' · ' + money(r.perYear) + '/yr' : ' · ' + money(r.perYear) + '/yr requested'}`;
+      svg.append('text').attr('x', Math.min(a, W * 0.45)).attr('y', y + 13).attr('class', 'rw-lab').text(lab);
+    });
+    if (nowT > x0 && nowT < x1) {
+      svg.append('line').attr('x1', x(nowT)).attr('x2', x(nowT)).attr('y1', mg.t).attr('y2', H - mg.b).style('stroke', 'var(--color-fg)').attr('stroke-dasharray', '3 3');
+      svg.append('text').attr('x', x(nowT) - 4).attr('y', mg.t + 10).attr('text-anchor', 'end').attr('class', 'rw-lab').text('Today');
+    }
+    box.replaceChildren(svg.node());
+  });
+
+  dash.draw('rw-fill', (box) => {
+    const m = model(); if (!m) return;
+    const gaps = m.years.filter((y) => y.gap);
+    if (!m.need) { box.replaceChildren(el('p', 'muted', 'Fill in Total $, Start and End for current awards first.')); return; }
+    if (!gaps.length) { box.replaceChildren(el('p', 'muted', `No gap years in the next ${m.horizon} years at a budget of ${money(m.need)}.`)); return; }
+    const out = [];
+    const later = el('details', 'rw-later');
+    gaps.forEach((y, gi) => {
+      const wrap = el('div', 'rw-gap');
+      wrap.append(el('h3', '', `${y.year}: ${money(y.short)} short`), el('div', 'muted', `Current awards cover ${money(y.funded)} of ${money(y.need)}${y.pending ? `; pending applications would add up to ${money(y.pending)}` : ''}.`));
+      const list = m.fill[y.year] || [];
+      if (!list.length) { wrap.append(el('p', 'muted', 'No open grant in the list could start in time for this year. The Monday search adds new ones as funders post them.')); out.push(wrap); return; }
+      let sum = 0; const tbl = el('table'); const thead = el('thead'); const tr0 = el('tr');
+      [['Grant'], ['Deadline'], ['Money could start'], ['Per year (est.)', 'num'], [`In ${y.year} (est.)`, 'num'], ['Score', 'num'], ['Status']].forEach(([t, c]) => tr0.append(el('th', c, t)));
+      thead.append(tr0); const tb = el('tbody');
+      list.forEach((c) => {
+        sum += c.inYear; const tr = el('tr');
+        const nm = el('td'); const b = el('button', 'linkish', c.name); b.type = 'button'; b.title = 'Open this grant in the list'; b.onclick = () => GT.findRow(c.id); nm.append(b);
+        if (c.limited) nm.append(' ', el('span', 'tag', 'MIT nomination'));
+        tr.append(nm, el('td', '', GT.fmt(GT.parse(c.deadline)) + (c.date_status && c.date_status !== 'confirmed' ? ' (est.)' : '')), el('td', '', mon(new Date(c.start))), el('td', 'num', money(c.perYear)), el('td', 'num', money(c.inYear)), el('td', 'num', String(c.score)), el('td', '', c.status));
+        tb.append(tr);
+      });
+      tbl.append(thead, tb); const sc = el('div', 'scroll'); sc.append(tbl);
+      wrap.append(sc, el('div', 'muted', sum >= y.short ? `Winning about ${Math.max(1, Math.ceil(y.short / (sum / list.length)))} of these would close the gap.` : `Even all of these together (${money(sum)} in ${y.year}) wouldn't close it; look for larger awards or a renewal.`));
+      if (gi < 2) out.push(wrap); else later.append(wrap);
+    });
+    // The first two gap years in full; later ones (mostly the same grants) folded away.
+    if (later.children.length) { const sm = el('summary', 'muted', `Later gap years: ${gaps.slice(2).map((y) => `${y.year} (${money(y.short)} short)`).join(', ')}`); later.prepend(sm); out.push(later); }
+    box.replaceChildren(...out);
+  });
+
+  dash.draw('rw-missing', (box) => {
+    const m = model(); if (!m) return;
+    const h = el('h2', '', m.miss.length ? 'Not counted yet' : 'Every current award is counted');
+    const p = el('p', 'muted', m.miss.length ? 'These current awards need details in the funding table below before they count. Until then the gap years look bigger than they are.' : 'Add a row to the funding table when a new award starts.');
+    const ul = el('ul', 'up');
+    m.miss.forEach((x) => { const li = el('li'); li.append(el('span', 'nm', x.label), el('span', 'dl muted', x.why)); ul.append(li); });
+    box.replaceChildren(h, p, ul);
+  });
+
+  // Budget and years shown: one shared record (KV s:runway).
+  const need = document.getElementById('rw-need'); const hz = document.getElementById('rw-horizon');
+  let filled = false;
+  dash.onData(() => {
+    const s = setting(); if (!s || filled) return; filled = true;
+    need.value = s.need_usd ? d3.format(',')(Number(s.need_usd)) : '';
+    if (s.horizon) hz.value = String(s.horizon);
+  });
+  document.getElementById('rw-save').addEventListener('click', async () => {
+    const v = GT.usd(need.value); const ok = document.getElementById('rw-saved'); const bad = document.getElementById('rw-unsaved');
+    try {
+      const db = await claude.use('db'); if (!db) throw new Error('no db');
+      await db.doc('data/tracker/settings/runway').set({ need_usd: v ? String(Math.round(v)) : '', horizon: hz.value, updated_at: new Date().toISOString() });
+      need.value = v ? d3.format(',')(Math.round(v)) : ''; ok.hidden = false; bad.hidden = true; setTimeout(() => { ok.hidden = true; }, 2500);
+    } catch (e) { bad.hidden = false; }
+  });
+  let w = window.innerWidth;
+  const redraw = () => { dash.draw('rw-chart'); dash.draw('rw-gantt'); };
+  window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; redraw(); } });
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('data-tab') === 'runway') setTimeout(redraw, 0); }));
+})();
+</script>
 
 <script>
 // ---- Needs attention, NIH counter, resubmission plan --------------------------
@@ -2700,7 +3314,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
 (function () {
   const gt = document.querySelector('.gt'); if (!gt) return;
   const SITE = document.body.classList.contains('site-fellowships') ? 'fellowships' : 'grants';
-  const TABS = ['progress', 'burn', 'reports', 'outreach', 'materials', 'people'];
+  const TABS = ['progress', 'burn', 'runway', 'reports', 'outreach', 'materials', 'people'];
   // On the People tab, the roster sits with the rest so it can move too.
   const people = document.getElementById('people'); const roster = document.getElementById('roster');
   if (people && roster) people.append(roster);
