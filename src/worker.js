@@ -617,6 +617,30 @@ async function careerFetch(request, env, url) {
   return json({ error: 'not found' }, 404);
 }
 
+// Funder logo: the funder site's icon (Google's icon service, else the site's own
+// favicon), cached at the edge for 30 days. Used by the grants and hub sites.
+async function logoFetch(dom) {
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom)) return new Response('bad domain', { status: 400 });
+  const cache = caches.default; const key = new Request('https://logo-cache.invalid/' + dom);
+  let res = await cache.match(key);
+  if (!res) {
+    // Google's icon service first; some sites (nih.gov) aren't in it, so then
+    // try the site's own favicon.
+    let up = null;
+    for (const src of ['https://www.google.com/s2/favicons?sz=64&domain=' + dom, 'https://www.' + dom + '/favicon.ico', 'https://' + dom + '/favicon.ico']) {
+      try {
+        const r = await fetch(src, { cf: { cacheTtl: 2592000, cacheEverything: true }, headers: { 'user-agent': 'Mozilla/5.0 (compatible; CaseLabTracker/1.0)' } });
+        const type = r.headers.get('content-type') || '';
+        if (r.ok && /^image\//.test(type)) { up = r; break; }
+      } catch (e) { /* try the next source */ }
+    }
+    if (!up) return new Response('no icon', { status: 404, headers: { 'cache-control': 'public, max-age=86400' } });
+    res = new Response(up.body, { headers: { 'content-type': up.headers.get('content-type') || 'image/png', 'cache-control': 'private, max-age=2592000' } });
+    await cache.put(key, res.clone());
+  }
+  return res;
+}
+
 // ---- Lab hub ----------------------------------------------------------------------
 // Private to its own Access list (William and Lindsay): it shows grant data. It reads
 // every site's data and stores only which to-dos were ticked off (KV hd:<key>).
@@ -627,6 +651,8 @@ async function hubFetch(request, env, url) {
   if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(fellowshipsAsset(request, url, '/hub'));
   const p = url.pathname; const M = request.method;
   if (p === '/api/hub/state' && M === 'GET') return json(await hub.hubState(env, hubDeps));
+  const lg = p.match(/^\/api\/logo\/([a-z0-9.-]{3,80})$/);
+  if (lg && M === 'GET') return logoFetch(lg[1]);
   const m = p.match(/^\/api\/hub\/done\/([a-z0-9]{1,16})$/);
   if (m && M === 'PUT') {
     // Kept 120 days, long enough for any to-do to drop off the list by itself.
@@ -676,28 +702,7 @@ export default {
 
     // Funder logo: the funder site's icon, fetched once and cached for 30 days.
     const lg = url.pathname.match(/^\/api\/logo\/([a-z0-9.-]{3,80})$/);
-    if (lg && request.method === 'GET') {
-      const dom = lg[1];
-      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom)) return new Response('bad domain', { status: 400 });
-      const cache = caches.default; const key = new Request('https://logo-cache.invalid/' + dom);
-      let res = await cache.match(key);
-      if (!res) {
-        // Google's icon service first; some sites (nih.gov) aren't in it, so then
-        // try the site's own favicon.
-        let up = null;
-        for (const src of ['https://www.google.com/s2/favicons?sz=64&domain=' + dom, 'https://www.' + dom + '/favicon.ico', 'https://' + dom + '/favicon.ico']) {
-          try {
-            const r = await fetch(src, { cf: { cacheTtl: 2592000, cacheEverything: true }, headers: { 'user-agent': 'Mozilla/5.0 (compatible; CaseLabTracker/1.0)' } });
-            const type = r.headers.get('content-type') || '';
-            if (r.ok && /^image\//.test(type)) { up = r; break; }
-          } catch (e) { /* try the next source */ }
-        }
-        if (!up) return new Response('no icon', { status: 404, headers: { 'cache-control': 'public, max-age=86400' } });
-        res = new Response(up.body, { headers: { 'content-type': up.headers.get('content-type') || 'image/png', 'cache-control': 'private, max-age=2592000' } });
-        await cache.put(key, res.clone());
-      }
-      return res;
-    }
+    if (lg && request.method === 'GET') return logoFetch(lg[1]);
 
     if (!fellowships && url.pathname === '/api/nih' && request.method === 'GET') {
       return json(await nihData(env, url.searchParams.get('refresh') === '1'));

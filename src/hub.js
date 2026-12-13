@@ -87,6 +87,8 @@ export async function hubState(env, d) {
       awards: m.list.map((a) => ({ label: a.label, end: new Date(a.end - DAY).toISOString().slice(0, 7), per_year: a.perYear })),
       dated: m.dated.map((a) => ({ label: a.label, end: new Date(a.end - DAY).toISOString().slice(0, 7) })),
       missing: m.miss.length, pending: m.pending.length,
+      // Awards running now, for the logo strip.
+      funders: funding.filter((f) => /active/i.test(f.status || '') && !/ended|past/i.test(f.status || '')).map((f) => ({ award: f.award, category: f.category || '' })),
     };
   });
 
