@@ -97,7 +97,7 @@ export async function hubState(env, d) {
     const c = await d.careerSummary(env, false);
     for (const g of c.gaps.filter((x) => x.level === 'warn')) push('career', { t: null, title: g.title, detail: g.detail, link: abs(CSITE, g.link), lindsay: true, kind: 'gap' });
     const m = c.metrics;
-    return { countdowns: c.countdowns, metrics: { cites: m.cites, cites_week: m.cites_week, cites_year: m.cites_year, senior_mit: m.senior_mit, senior_per_year: m.senior_per_year, talks_12: m.talks_12, h: m.h }, info: c.gaps.filter((x) => x.level !== 'warn').map((g) => g.title).slice(0, 3), error: c.pubs_error || '' };
+    return { countdowns: c.countdowns.filter((x) => x.key !== 'packet'), metrics: { cites: m.cites, cites_week: m.cites_week, cites_year: m.cites_year, senior_mit: m.senior_mit, senior_per_year: m.senior_per_year, talks_12: m.talks_12, h: m.h }, info: c.gaps.filter((x) => x.level !== 'warn').map((g) => g.title).slice(0, 3), error: c.pubs_error || '' };
   });
 
   // Literature radar: this week's top papers and journal club.

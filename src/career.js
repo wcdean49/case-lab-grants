@@ -31,16 +31,18 @@ export const TALK_KINDS = ['Invited seminar', 'Keynote or plenary', 'Invited con
 const INVITED = new Set(['Invited seminar', 'Keynote or plenary', 'Invited conference talk', 'Named lecture']);
 
 // ---- Settings ---------------------------------------------------------------
-// Dates per William (Dec 2026): promotion to associate rank expected 2027,
-// tenure review 2028 or 2029. Month and day are placeholders until confirmed.
+// Dates confirmed by William on Dec 13, 2026: associate professor promotion
+// decision July 2027; tenure packet due July 2028; MIT's tenure decision May 2029.
 export const DEFAULTS = {
   mit_start: '2021-01-01',
   promo_date: '2027-07-01',
-  promo_label: 'Promotion to associate professor',
-  tenure_date: '2028-07-01',
-  tenure_label: 'Tenure review',
-  tenure_note: '2028 or 2029; change the date once the department confirms it',
-  packet_months: 12,
+  promo_label: 'Associate professor promotion decision',
+  packet_due: '2028-07-01',
+  packet_label: 'Tenure packet due',
+  tenure_date: '2029-05-01',
+  tenure_label: 'MIT tenure decision',
+  tenure_note: 'MIT decides on tenure in May 2029',
+  packet_months: 6,
   senior_goal: 2,
   talks_goal: 4,
   paper_gap_months: 12,
@@ -50,11 +52,16 @@ const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
 const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 export function cleanSettings(s) {
   s = s && typeof s === 'object' ? s : {};
+  // Settings saved before the packet due date existed had placeholder tenure
+  // dates: drop those so the confirmed dates apply.
+  if (!isDay(s.packet_due)) { s = { ...s }; for (const k of ['promo_label', 'tenure_date', 'tenure_label', 'tenure_note', 'packet_months']) delete s[k]; }
   const d = DEFAULTS; const str = (v, dv, n = 120) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : dv);
   return {
     mit_start: isDay(s.mit_start) ? s.mit_start : d.mit_start,
     promo_date: isDay(s.promo_date) ? s.promo_date : d.promo_date,
     promo_label: str(s.promo_label, d.promo_label),
+    packet_due: isDay(s.packet_due) ? s.packet_due : d.packet_due,
+    packet_label: str(s.packet_label, d.packet_label),
     tenure_date: isDay(s.tenure_date) ? s.tenure_date : d.tenure_date,
     tenure_label: str(s.tenure_label, d.tenure_label),
     tenure_note: typeof s.tenure_note === 'string' ? s.tenure_note.trim().slice(0, 200) : d.tenure_note,
@@ -257,10 +264,11 @@ export function summarize({ pubs, edits, talks, settings, snaps, funding = [], h
     by_year: byYear, pubs_by_year: pubsByYear, source: (pubs && pubs.source) || '',
   };
 
-  const packet = addMonths(S.tenure_date, S.packet_months);
+  const packet = addMonths(S.packet_due, S.packet_months);
   const countdowns = [
     { key: 'promo', label: S.promo_label, date: S.promo_date, ...until(S.promo_date, now) },
-    { key: 'packet', label: 'Tenure packet work starts', date: packet, note: `${S.packet_months} months before the review (Settings)`, ...until(packet, now) },
+    { key: 'packet', label: 'Tenure packet work starts', date: packet, note: `${S.packet_months} months before the packet is due (Settings)`, ...until(packet, now) },
+    { key: 'due', label: S.packet_label, date: S.packet_due, ...until(S.packet_due, now) },
     { key: 'tenure', label: S.tenure_label, date: S.tenure_date, note: S.tenure_note, ...until(S.tenure_date, now) },
   ].filter((c) => c.key !== 'packet' || S.packet_months > 0);
 
@@ -281,14 +289,14 @@ export function summarize({ pubs, edits, talks, settings, snaps, funding = [], h
   const pastReview = awards.filter((f) => endOf(f) && endOf(f) >= S.tenure_date);
   for (const f of awards) {
     const e = endOf(f);
-    if (e && e >= today && e < S.tenure_date) add('warn', `${shortAward(f.award)} ends ${fmtMonth(e)}, before the tenure review`, `Funding in place at review time counts. See the grant tracker for what could replace it.`, 'https://grants.williamdeanbtc.com/');
+    if (e && e >= today && e < S.packet_due) add('warn', `${shortAward(f.award)} ends ${fmtMonth(e)}, before the tenure packet is due`, `The packet goes in ${fmtMonth(S.packet_due)} and MIT decides ${fmtMonth(S.tenure_date)}; funding in place then counts. See the grant tracker for what could replace it.`, 'https://grants.williamdeanbtc.com/');
   }
-  if (awards.length && !pastReview.length) add('warn', 'No award with a known end date runs past the tenure review', 'Type the end dates on the grants site (Current funding) if some are missing.', 'https://grants.williamdeanbtc.com/');
+  if (awards.length && !pastReview.length) add('warn', 'No award with a known end date runs past the tenure decision', 'Type the end dates on the grants site (Current funding) if some are missing.', 'https://grants.williamdeanbtc.com/');
   const honorYears = honors.map((h) => yearOf(h.year || h.date)).filter(Boolean);
   if (!honorYears.some((y) => y >= year - 2)) add('info', 'No honor or named award in the last two years', 'The grants site lists prizes she could be nominated for (Honors and nominations).', 'https://grants.williamdeanbtc.com/');
   const stale = shown.filter((p) => p.kind === 'preprint' && !p.superseded && p.date < yearAgo(12));
   if (stale.length) add('info', `${stale.length} preprint${stale.length === 1 ? '' : 's'} not yet in a journal after a year`, stale.slice(0, 3).map((p) => p.title).join('; '), '?tab=papers');
-  if (S.packet_months && today >= packet && today < S.tenure_date) add('warn', 'Tenure packet window is open', `The review is ${fmtMonth(S.tenure_date)}. Start the research statement and the list of possible letter writers with the department.`);
+  if (S.packet_months && today >= packet && today < S.packet_due) add('warn', `Tenure packet due ${fmtMonth(S.packet_due)}`, `MIT decides ${fmtMonth(S.tenure_date)}. Start the research statement and the list of possible letter writers with the department.`);
   if (metrics.cites_last_year && year > 2000 && new Date(now).getUTCMonth() >= 9 && metrics.cites_year < metrics.cites_last_year * 0.7) add('info', `Citations in ${year} are behind ${year - 1}`, `${metrics.cites_year} so far vs ${metrics.cites_last_year} last year (iCite lags a few weeks).`);
   return { today, metrics, countdowns, gaps, papers };
 }

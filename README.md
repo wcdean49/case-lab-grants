@@ -7,7 +7,7 @@ Four private sites from this one repo and one Cloudflare Worker:
 
 - **https://radar.williamdeanbtc.com**: the literature radar. Every Monday morning it pulls new PubMed papers and bioRxiv preprints on Lindsay's topics and from the labs she follows, ranks a top ten with one-line summaries, picks three for journal club, lists new papers citing her work and her own new papers, and follows preprints until a journal publishes them. A shared reading list keeps journal club picks and presenters. The Monday email gets a radar section.
 
-- **https://career.williamdeanbtc.com**: Lindsay's living CV and promotion tracker. Her papers (PubMed) and citations (NIH iCite) update by themselves; countdowns to promotion and tenure review; alerts such as no senior-author paper or no invited talk in a year, or an award ending before the review; a CV ready to print. Only William and Lindsay should be on its Access list (it shows her funding and promotion dates).
+- **https://career.williamdeanbtc.com**: Lindsay's living CV and promotion tracker. Her papers (PubMed) and citations (NIH iCite) update by themselves; countdowns to promotion, the tenure packet (due July 2028) and MIT's tenure decision (May 2029); alerts such as no senior-author paper or no invited talk in a year, or an award ending before the review; a CV ready to print. Only William and Lindsay should be on its Access list (it shows her funding and promotion dates).
 
 Each site has its own Cloudflare Access list, its own pages and its own saved edits; neither can see the other's.
 
