@@ -5,7 +5,7 @@
 //   fellowships.williamdeanbtc.com  -> public/fellowships/, KV keys fg:<id>, fc:<id>
 //   radar.williamdeanbtc.com        -> public/radar/, literature radar (src/radar.js)
 //   career.williamdeanbtc.com       -> public/career/, living CV and promotion tracker (src/career.js)
-//   hub.williamdeanbtc.com          -> public/hub/, this week across every site (src/hub.js)
+//   case.williamdeanbtc.com          -> public/hub/, this week across every site (src/hub.js)
 // Cloudflare Access sits in front of each hostname, so only people on that
 // hostname's Access list reach it. Each site sees only its own pages and data.
 import { rptDates } from './report-rules.js';
@@ -58,7 +58,7 @@ async function listAll(kv, prefix) {
 const FELLOWSHIPS_HOST = 'fellowships.williamdeanbtc.com';
 const RADAR_HOST = 'radar.williamdeanbtc.com';
 const CAREER_HOST = 'career.williamdeanbtc.com';
-const HUB_HOST = 'hub.williamdeanbtc.com';
+const HUB_HOST = 'case.williamdeanbtc.com';
 // The radar cron in wrangler.jsonc; every other cron is the weekly email.
 const RADAR_CRON = '*/10 9 * * 1';
 

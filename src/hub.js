@@ -1,11 +1,11 @@
-// Lab hub (hub.williamdeanbtc.com): one page with this week's to-dos from the
+// Lab hub (case.williamdeanbtc.com): one page with this week's to-dos from the
 // grants, fellowships, career and radar sites, plus a snapshot of each and the
 // funding runway. Private to the people on its own Access list (William and
 // Lindsay), because it shows grant data. It only reads other sites' data; the
 // one thing it stores is which to-dos someone ticked off (KV hd:<key>).
 import { rwRunway } from './runway.js';
 
-export const HUB_SITE = 'https://hub.williamdeanbtc.com';
+export const HUB_SITE = 'https://case.williamdeanbtc.com';
 const SITE = 'https://grants.williamdeanbtc.com';
 const FSITE = 'https://fellowships.williamdeanbtc.com';
 const CSITE = 'https://career.williamdeanbtc.com';

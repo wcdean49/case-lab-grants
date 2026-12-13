@@ -3,7 +3,7 @@
   public/fellowships/index.html  fellowships tracker (fellowships.williamdeanbtc.com)
   public/radar/index.html        literature radar (radar.williamdeanbtc.com)
   public/career/index.html       living CV and promotion tracker (career.williamdeanbtc.com)
-  public/hub/index.html          lab hub: this week across all sites (hub.williamdeanbtc.com)
+  public/hub/index.html          lab hub: this week across all sites (case.williamdeanbtc.com)
 Run: python3 scripts/build.py"""
 import subprocess, sys
 from pathlib import Path
@@ -116,7 +116,7 @@ career = f"""<!DOCTYPE html>
 (root / 'public/career/index.html').write_text(career)
 print('wrote public/career/index.html', len(career))
 
-# Lab hub (hub.williamdeanbtc.com): this week's to-dos from every site, its own page.
+# Lab hub (case.williamdeanbtc.com): this week's to-dos from every site, its own page.
 hubp = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
