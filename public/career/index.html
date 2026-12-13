@@ -526,7 +526,8 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
 
   <section data-tab="papers">
     <div class="card"><h2>Her papers</h2>
-      <p class="muted">Found in PubMed by her name and past institutions (the name settings are on the radar's Settings tab). Citations and the Relative Citation Ratio (RCR: 1.0 is the field average for NIH-funded papers) come from NIH iCite, which counts more journals than PubMed Central but still runs lower than Google Scholar. Tick "Not hers" for a paper by someone else with the same name, and change "Counts as senior" for co-senior papers. Edits save for both of you.</p>
+      <p class="muted">Found in PubMed by her name and past institutions (the name settings are on the radar's Settings tab). Preprints come from Europe PMC, which lists new bioRxiv and medRxiv posts within a day or two; paste a link below for anything still missing, such as an arXiv preprint. Citations and the Relative Citation Ratio (RCR: 1.0 is the field average for NIH-funded papers) come from NIH iCite, which counts more journals than PubMed Central but still runs lower than Google Scholar. Tick "Not hers" for a paper by someone else with the same name, and change "Counts as senior" for co-senior papers. Edits save for both of you.</p>
+      <div class="actions" style="margin:0 0 10px"><input class="field" id="add-link" placeholder="Missing one? Paste its DOI, or a bioRxiv, medRxiv or arXiv link" style="min-width:26rem"><button type="button" class="btn" id="add-paper" style="font-weight:600">Add paper</button><span class="muted" id="add-msg"></span></div>
       <div class="actions" style="margin:0 0 10px"><label class="muted"><input type="checkbox" id="show-hidden"> Show papers marked "Not hers"</label><input class="field" id="p-filter" placeholder="Filter by title or journal" style="min-width:16rem"></div>
       <div class="scroll"><table id="p-table"><thead><tr><th class="num">Year</th><th>Paper</th><th>Her position</th><th>Counts as senior</th><th>Type</th><th class="num">Citations</th><th class="num">RCR</th><th>Not hers</th></tr></thead><tbody></tbody></table></div>
     </div>
@@ -589,7 +590,7 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
   showTab(new URL(location.href).searchParams.get('tab') || 'overview');
 
   function kpi(lab, val, sub) { return h('div', { class: 'kpi card' }, h('div', { class: 'lab' }, lab), h('div', { class: 'val' }, String(val)), sub ? h('div', { class: 'sub' }, sub) : null); }
-  const link = (p) => 'https://pubmed.ncbi.nlm.nih.gov/' + p.pmid + '/';
+  const link = (p) => p.link || 'https://pubmed.ncbi.nlm.nih.gov/' + p.pmid + '/';
   const shown = () => D.papers.filter((p) => !p.hidden);
 
   // ---- Overview ----
@@ -738,7 +739,7 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
   // ---- Papers ----
   async function savePaper(p, patch) {
     const row = { hide: p.hidden, senior: p.senior_set ? (p.senior ? 'yes' : 'no') : '', note: p.note || '', ...patch, updated_at: new Date().toISOString() };
-    await api('/api/career/paper/' + p.pmid, { method: 'PUT', body: JSON.stringify(row) });
+    await api('/api/career/paper/' + (p.id || p.pmid), { method: 'PUT', body: JSON.stringify(row) });
     await load(false);
   }
   function drawPapers() {
@@ -753,11 +754,21 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
       const cb = h('input', { type: 'checkbox', 'aria-label': 'Not her paper' }); cb.checked = p.hidden;
       cb.addEventListener('change', () => savePaper(p, { hide: cb.checked }));
       return h('tr', { class: p.hidden ? 'hid' : '' }, h('td', { class: 'num' }, p.date.slice(0, 4)),
-        h('td', {}, h('a', { href: link(p), target: '_blank', rel: 'noopener' }, p.title), h('div', { class: 'muted' }, `${p.journal}${p.superseded ? ' · later published' : ''}${p.mit ? '' : ' · before MIT'}`)),
-        h('td', {}, `${POS[p.pos] || p.pos}${p.n_auth ? ` (${p.idx + 1} of ${p.n_auth})` : ''}`), h('td', {}, p.kind === 'research' || p.kind === 'review' ? sel : ''), h('td', {}, KIND[p.kind] || p.kind),
+        h('td', {}, h('a', { href: link(p), target: '_blank', rel: 'noopener' }, p.title), h('div', { class: 'muted' }, `${p.journal}${p.kind === 'preprint' ? ' · posted ' + fmt(p.date) : ''}${p.superseded ? ' · later published' : ''}${p.mit ? '' : ' · before MIT'}${p.source === 'Added by hand' ? ' · added by hand' : p.source && p.source !== 'PubMed' ? ' · from ' + p.source : ''}`)),
+        h('td', {}, `${POS[p.pos] || p.pos}${p.n_auth && p.idx >= 0 ? ` (${p.idx + 1} of ${p.n_auth})` : ''}`), h('td', {}, p.kind === 'research' || p.kind === 'review' ? sel : ''), h('td', {}, KIND[p.kind] || p.kind),
         h('td', { class: 'num' }, p.kind === 'preprint' ? '' : n0(p.cites)), h('td', { class: 'num' }, p.rcr == null ? '' : p.rcr + (p.provisional ? '*' : '')), h('td', {}, cb));
     }));
   }
+  $('#add-paper').addEventListener('click', async () => {
+    const v = $('#add-link').value.trim(); if (!v) { $('#add-link').focus(); return; }
+    $('#add-msg').textContent = 'Looking it up…';
+    try {
+      const r = await fetch('/api/career/add-paper', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ link: v }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      $('#add-msg').textContent = 'Added: ' + j.paper.title; $('#add-link').value = ''; await load(false);
+    } catch (e) { $('#add-msg').textContent = 'Could not add it: ' + e.message; }
+  });
   $('#show-hidden').addEventListener('change', drawPapers); $('#p-filter').addEventListener('input', drawPapers);
 
   // ---- Talks ----

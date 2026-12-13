@@ -3,6 +3,10 @@
 // No one has to type anything for the main parts:
 //   papers      her PubMed papers (same name search as the radar's Settings tab),
 //               with author position, from NCBI E-utilities
+//   preprints   bioRxiv, medRxiv and other preprints from Europe PMC, which lists
+//               preprints within a day or two of posting (PubMed only has some);
+//               the radar's bioRxiv list is the backup. Anything still missing
+//               (an arXiv preprint, a brand-new post) can be added by DOI or link
 //   citations   NIH iCite (citation counts, Relative Citation Ratio, citations by
 //               year); if iCite is down, the radar's PubMed "cited in" counts
 //   funding     her awards and honors, read from the grants site's list and edits
@@ -13,7 +17,9 @@
 //   career:settings   dates and goals (Settings tab)
 //   career:pubs       papers and citation data, refreshed at most once a day
 //   career:snaps      [{week, cites, papers, senior}] one per Monday, for the trend
-//   cx:<pmid>         per-paper edits: hide (not her), senior (true/false override)
+//   cx:<id>           per-paper edits: hide (not her), senior (true/false override);
+//                     id is the PMID, or d<DOI with _ for symbols> for preprints
+//   cp:<id>           papers added by hand (DOI, bioRxiv or arXiv link)
 //   ct:<id>           talks log
 
 import { personQuery, getSettings as radarSettings, mondayOf, normTitle } from './radar.js';
@@ -26,6 +32,10 @@ const DAY = 864e5;
 export const CAREER_SITE = 'https://career.williamdeanbtc.com';
 export const TALK_FIELDS = ['date', 'kind', 'title', 'host', 'place', 'link', 'notes', 'removed', 'updated_at'];
 export const PAPER_FIELDS = ['hide', 'senior', 'note', 'updated_at'];
+export const ADDED_FIELDS = ['doi', 'title', 'authors', 'journal', 'date', 'kind', 'link', 'removed', 'updated_at'];
+const EPMC = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search';
+// A stable id for papers without a PMID (keys allow letters, digits, _ and -).
+export const paperId = (doi, title = '') => 'd' + String(doi || title).toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 62);
 export const TALK_KINDS = ['Invited seminar', 'Keynote or plenary', 'Invited conference talk', 'Selected conference talk', 'Named lecture', 'Panel or study section', 'Other'];
 // Kinds that count as "invited" for the gap alert.
 const INVITED = new Set(['Invited seminar', 'Keynote or plenary', 'Invited conference talk', 'Named lecture']);
@@ -179,7 +189,7 @@ export async function refreshPubs(env, force = false) {
       for (const m of (await env.STORE.get('radar:mine', 'json')) || []) cit.set(String(m.pmid), { cites: m.cited_by || 0, rcr: null, pct: null, provisional: false, by_year: {} });
     }
   }
-  const old = new Map(((prev && prev.papers) || []).map((p) => [p.pmid, p]));
+  const old = new Map(((prev && prev.papers) || []).filter((p) => p.pmid).map((p) => [p.pmid, p]));
   // PubMed summaries failed: use iCite's details for papers not seen before.
   let fromIcite = 0;
   for (const id of ids) if (!meta.has(id) && !old.has(id) && cit.get(id) && cit.get(id).meta && cit.get(id).meta.title) { meta.set(id, { pmid: id, journal_full: '', ...cit.get(id).meta }); fromIcite++; }
@@ -190,7 +200,20 @@ export async function refreshPubs(env, force = false) {
     const c = cit.get(id) || (old.get(id) ? { cites: old.get(id).cites, rcr: old.get(id).rcr, pct: old.get(id).pct, provisional: old.get(id).provisional, by_year: old.get(id).by_year } : { cites: 0, rcr: null, pct: null, provisional: false, by_year: {} });
     const { idx, pos } = authorPos(m.authors, me);
     const { meta: _m, ...c2 } = c;
-    out.papers.push({ ...m, ...c2, pos, idx, n_auth: m.authors.length, kind: m.kind || kindOf(m.types || []) });
+    out.papers.push({ ...m, ...c2, id, link: 'https://pubmed.ncbi.nlm.nih.gov/' + id + '/', source: 'PubMed', pos, idx, n_auth: m.authors.length, kind: m.kind || kindOf(m.types || []) });
+  }
+  // Preprints PubMed doesn't have: Europe PMC first, the radar's bioRxiv list if that fails.
+  const seen = new Set(out.papers.flatMap((p) => [p.doi, normTitle(p.title)]).filter(Boolean));
+  let pre = [];
+  try { pre = await europePmcPreprints(me); } catch (e) {
+    out.errors.push('Europe PMC preprints: ' + errMsg(e));
+    pre = ((await env.STORE.get('radar:pp', 'json')) || []).filter((x) => x.who === me.name && x.doi)
+      .map((x) => ({ title: x.title, doi: x.doi, date: x.posted || '', journal: 'bioRxiv', authors: [], link: 'https://doi.org/' + x.doi }));
+  }
+  for (const x of pre) {
+    if (seen.has(x.doi) || seen.has(normTitle(x.title))) continue;
+    seen.add(x.doi); seen.add(normTitle(x.title));
+    out.papers.push(asPaper(x, me, 'Europe PMC'));
   }
   // A preprint that later came out in a journal is listed once, as the journal paper.
   const pub = new Set(out.papers.filter((p) => p.kind !== 'preprint').map((p) => normTitle(p.title)));
@@ -201,6 +224,77 @@ export async function refreshPubs(env, force = false) {
   out.error = out.errors.join('; ');
   await env.STORE.put(KEY, JSON.stringify(out));
   return out;
+}
+
+// ---- Preprints and papers added by hand -----------------------------------------
+const initialsOk = (want, got) => { got = String(got || '').toUpperCase(); want = String(want || '').toUpperCase(); return !!got && !!want && (got.startsWith(want) || want.startsWith(got)); };
+const instRe = (inst) => { const w = String(inst || '').split('|').map((x) => x.trim()).filter(Boolean); return w.length ? new RegExp(w.map((x) => x.replace(/[.*+?^${}()[\]\\]/g, '\\$&')).join('|'), 'i') : null; };
+export function asPaper(x, me, source) {
+  const authors = x.authors || [];
+  const { idx, pos } = authorPos(authors, me);
+  const doi = String(x.doi || '').toLowerCase();
+  return {
+    id: paperId(doi, x.title), pmid: '', doi, title: String(x.title || '').replace(/\.$/, ''), journal: x.journal || 'Preprint', journal_full: '', date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : (String(x.date || '').slice(0, 4) || '1900') + '-01-01',
+    volume: '', issue: '', pages: '', authors, types: [], kind: x.kind || 'preprint', link: x.link || (doi ? 'https://doi.org/' + doi : ''), source,
+    cites: 0, rcr: null, pct: null, provisional: false, by_year: {}, pos: authors.length ? pos : 'unknown', idx, n_auth: authors.length,
+  };
+}
+
+// Europe PMC lists bioRxiv, medRxiv, Research Square and other preprints, usually
+// within a day or two of posting. Matched by her last name and initials; if
+// Europe PMC gives her affiliation, it must be one of her institutions.
+export async function europePmcPreprints(me) {
+  const q = `AUTH:"${me.last} ${me.initials}" AND SRC:PPR AND FIRST_PDATE:[${me.since || 2010}-01-01 TO 3000-12-31]`;
+  const r = await fetch(EPMC + '?' + new URLSearchParams({ query: q, resultType: 'core', format: 'json', pageSize: '100', sort: 'FIRST_PDATE_D desc' }), { headers: { ...UA, accept: 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' from Europe PMC');
+  const j = await r.json(); const re = instRe(me.inst);
+  const out = [];
+  for (const x of ((j.resultList || {}).result || [])) {
+    const au = ((x.authorList || {}).author || []);
+    const her = au.find((a) => String(a.lastName || '').toLowerCase() === me.last.toLowerCase() && initialsOk(me.initials, a.initials));
+    if (!her) continue;
+    const aff = (((her.authorAffiliationDetailsList || {}).authorAffiliation) || []).map((a) => a.affiliation || '').join(' ') || her.affiliation || '';
+    if (aff && re && !re.test(aff)) continue;
+    const doi = String(x.doi || '').toLowerCase();
+    out.push({
+      title: unxml(x.title), doi, date: x.firstPublicationDate || x.pubYear || '', journal: ((x.bookOrReportDetails || {}).publisher) || 'Preprint',
+      authors: au.map((a) => (a.lastName ? `${a.lastName} ${a.initials || ''}`.trim() : a.collectiveName || a.fullName || '')).filter(Boolean),
+      link: doi ? 'https://doi.org/' + doi : 'https://europepmc.org/article/PPR/' + x.id,
+    });
+  }
+  return out;
+}
+
+// "Add a paper": a DOI, a doi.org/bioRxiv/medRxiv link or an arXiv link or id.
+const nameToShort = (full) => { const p = String(full || '').trim().split(/\s+/); if (p.length < 2) return p[0] || ''; const last = p.pop(); return `${last} ${p.map((w) => w[0].toUpperCase()).join('')}`; };
+export async function resolvePaper(input) {
+  const s = String(input || '').trim();
+  const ax = /arxiv\.org\/(?:abs|pdf)\/(\d{4}\.\d{4,5})|^arxiv:\s*(\d{4}\.\d{4,5})|10\.48550\/arxiv\.(\d{4}\.\d{4,5})|^(\d{4}\.\d{4,5})(?:v\d+)?$/i.exec(s);
+  if (ax) {
+    const id = ax[1] || ax[2] || ax[3] || ax[4];
+    const r = await fetch('https://export.arxiv.org/api/query?id_list=' + id, { headers: UA });
+    if (!r.ok) throw new Error('arXiv answered HTTP ' + r.status);
+    const xml = await r.text(); const e = (xml.split('<entry>')[1] || '').split('</entry>')[0];
+    const t = unxml((/<title>([\s\S]*?)<\/title>/.exec(e) || [])[1]);
+    if (!t) throw new Error('arXiv has no paper ' + id);
+    return { title: t, doi: '10.48550/arxiv.' + id, date: ((/<published>(\d{4}-\d{2}-\d{2})/.exec(e) || [])[1]) || '', journal: 'arXiv', kind: 'preprint', link: 'https://arxiv.org/abs/' + id, authors: [...e.matchAll(/<name>([\s\S]*?)<\/name>/g)].map((m) => nameToShort(unxml(m[1]))) };
+  }
+  if (/pubmed\.ncbi\.nlm\.nih\.gov\/\d+/.test(s)) throw new Error('PubMed papers appear by themselves within a day; press "Check PubMed and iCite now"');
+  const dm = /(10\.\d{4,9}\/[^\s?#]+?)(?:v\d+)?(?:\.full(?:\.pdf)?|\.abstract)?\/?$/i.exec(s) || /(10\.\d{4,9}\/[^\s?#]+)/i.exec(s);
+  if (!dm) throw new Error('Paste a DOI, or a doi.org, bioRxiv, medRxiv or arXiv link');
+  const doi = dm[1].toLowerCase();
+  const r = await fetch('https://api.crossref.org/works/' + encodeURIComponent(doi), { headers: { ...UA, accept: 'application/json' } });
+  if (!r.ok) throw new Error(r.status === 404 ? 'Crossref doesn\'t know this DOI yet (new preprints can take a day); try again tomorrow' : 'Crossref answered HTTP ' + r.status);
+  const m = (await r.json()).message || {};
+  const dp = ((m.posted || m['published-online'] || m['published-print'] || m.issued || m.created || {})['date-parts'] || [[]])[0];
+  const date = dp && dp[0] ? `${dp[0]}-${String(dp[1] || 1).padStart(2, '0')}-${String(dp[2] || 1).padStart(2, '0')}` : '';
+  const pre = m.type === 'posted-content';
+  return {
+    title: unxml((m.title || [])[0] || ''), doi, date, kind: pre ? 'preprint' : 'research',
+    journal: pre ? ((m.institution || [])[0] || {}).name || m.publisher || 'Preprint' : (m['short-container-title'] || m['container-title'] || [])[0] || '',
+    link: 'https://doi.org/' + doi,
+    authors: (m.author || []).map((a) => (a.family ? `${a.family} ${String(a.given || '').split(/[\s.-]+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('')}`.trim() : a.name || '')).filter(Boolean),
+  };
 }
 
 // ---- Summary: metrics, countdowns and gap alerts ------------------------------
@@ -223,11 +317,20 @@ const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x,
 const yearOf = (v) => { const m = /\b(19|20)\d{2}\b/.exec(String(v || '')); return m ? +m[0] : null; };
 
 // funding: grants-site award rows; honors: honors marked Won on the grants site.
-export function summarize({ pubs, edits, talks, settings, snaps, funding = [], honors = [] }, now = Date.now()) {
+export function summarize({ pubs, edits, talks, settings, snaps, added = [], me = null, funding = [], honors = [] }, now = Date.now()) {
   const S = settings; const today = new Date(now).toISOString().slice(0, 10); const year = +today.slice(0, 4);
   const E = new Map((edits || []).map((e) => [String(e.id), e]));
-  const papers = ((pubs && pubs.papers) || []).map((p) => {
-    const e = E.get(p.pmid) || {};
+  const base = ((pubs && pubs.papers) || []).map((p) => ({ ...p, id: p.id || p.pmid }));
+  // Papers added by hand, unless the automatic check has found them since.
+  const have = new Set(base.flatMap((p) => [p.doi, normTitle(p.title)]).filter(Boolean));
+  for (const a of added || []) {
+    if (a.removed || !a.title || have.has(String(a.doi || '').toLowerCase()) || have.has(normTitle(a.title))) continue;
+    base.push({ ...asPaper({ ...a, authors: String(a.authors || '').split('|').filter(Boolean) }, me || { last: '', initials: '' }, 'Added by hand'), id: a.id, kind: a.kind === 'research' ? 'research' : 'preprint' });
+  }
+  const pub = new Set(base.filter((p) => p.kind !== 'preprint').map((p) => normTitle(p.title)));
+  for (const p of base) if (p.kind === 'preprint') p.superseded = pub.has(normTitle(p.title));
+  const papers = base.map((p) => {
+    const e = E.get(String(p.id)) || {};
     const senior = e.senior === true || e.senior === 'yes' ? true : e.senior === false || e.senior === 'no' ? false : p.pos === 'senior';
     return { ...p, hidden: !!e.hide && e.hide !== 'no', senior, senior_set: e.senior != null && e.senior !== '', note: e.note || '', mit: p.date >= S.mit_start };
   });
