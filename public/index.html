@@ -298,6 +298,14 @@ body .gt #score-fel h3 { margin: 18px 0 2px; font-size: 1rem; }
 body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
 @media (min-width: 1100px) { body .gt #summary.kpis { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); } }
 
+/* Funding table: Excel template upload preview (grants site) */
+.gt #current .imp-box { margin: var(--cds-gap-md) 0; border-left: 4px solid var(--accent-2); }
+.gt #current .imp-box h3 { margin: 0 0 4px; }
+.gt #current .imp-list { list-style: none; margin: 8px 0; padding: 0; max-height: 22rem; overflow: auto; }
+.gt #current .imp-list li { padding: 6px 0; border-bottom: 1px solid var(--color-border-line); }
+.gt #current .imp-warn { color: var(--color-warn, #a8741a); font-size: var(--cds-font-size-caption); margin: 8px 0; padding-left: 18px; }
+.gt .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
 </style>
 <script src="/vendor/d3.min.js"></script>
 <script>
@@ -2415,6 +2423,281 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
 })();
 </script>
 <script>
+// ---- Funding table: Excel template download and upload (grants site) -------------
+// One-time mass update of "Current and past funding". The download is a real .xlsx
+// prefilled with every row; the upload reads it back (or a .csv), shows what will
+// change, and saves only after "Apply". Each change is a normal edit (KV c:<id>),
+// so it overrides the CSV the same way a typed cell does. No outside library: the
+// file is a small zip written and read here (DecompressionStream inflates it).
+(function () {
+  if (!document.body.classList.contains('site-grants')) return;
+  const actions = document.querySelector('#current .actions'); if (!actions) return;
+  const enc = new TextEncoder();
+  const COLS = [
+    ['id', 'ID (leave as is)', 10], ['award', 'Award', 46], ['category', 'Category', 20], ['status', 'Status', 18],
+    ['total_usd', 'Total $ (whole award)', 18], ['start', 'Start (yyyy-mm)', 15], ['end', 'End (yyyy-mm)', 15],
+    ['amount', 'Amount (as written)', 30], ['length', 'Length', 18], ['dates', 'Dates (as written)', 20], ['notes', 'Notes', 40],
+  ];
+  const LABEL = Object.fromEntries(COLS.map(([k, h]) => [k, h.replace(/ \(.*\)$/, '')]));
+
+  // ---- zip (stored, no compression) and the workbook XML ----
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const parts = []; const cen = []; let off = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name); const data = enc.encode(f.data); const crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    }
+    const size = cen.reduce((s, a) => s + a.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  const x = (v) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const colL = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const strCell = (ref, v, s) => `<c r="${ref}" t="inlineStr"${s ? ` s="${s}"` : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  function sheetXml(rows, widths, styleOf, frozen) {
+    const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${styleOf(-1, i) ? ` style="${styleOf(-1, i)}"` : ''}/>`).join('');
+    const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
+      const ref = colL(ci) + (ri + 1); const s = styleOf(ri, ci, v);
+      return typeof v === 'number' ? `<c r="${ref}"${s ? ` s="${s}"` : ''}><v>${v}</v></c>` : strCell(ref, v, s);
+    }).join('') + '</row>').join('');
+    const view = frozen ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${view}<cols>${cols}</cols><sheetData>${body}</sheetData></worksheet>`;
+  }
+  // Styles: 1 header, 2 text (keeps 2022-09 from turning into a date), 3 whole dollars, 4 grey ID, 5 needs filling (yellow, text), 6 needs filling (yellow, dollars), 7 wrapped text.
+  const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts>'
+    + '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F6F5C"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2B3"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>'
+    + '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+    + '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+    + '<xf numFmtId="49" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/>'
+    + '<xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1"/>'
+    + '<xf numFmtId="3" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1"/>'
+    + '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const needsFill = (r) => /active/i.test(r.status || '') && !/honor|chair/i.test(r.category || '');
+
+  function template() {
+    const rows = GT.curRows() || [];
+    const data = [COLS.map((c) => c[1])].concat(rows.map((r) => COLS.map(([k]) => {
+      if (k === 'total_usd') { const n = GT.usd(r[k]); return n ? n : ''; }
+      return r[k] || '';
+    })));
+    for (let i = 0; i < 15; i++) data.push(COLS.map(() => ''));
+    const ti = COLS.findIndex((c) => c[0] === 'total_usd');
+    const s1 = sheetXml(data, COLS.map((c) => c[2]), (ri, ci, v) => {
+      if (ri === -1) return ci === ti ? 3 : 2;
+      if (ri === 0) return 1;
+      if (ci === 0) return 4;
+      const r = rows[ri - 1]; const k = COLS[ci][0];
+      const blank = v === '' || v == null;
+      if (r && blank && needsFill(r) && ['total_usd', 'start', 'end'].includes(k)) return ci === ti ? 6 : 5;
+      return ci === ti ? 3 : 2;
+    }, true);
+    const help = [
+      'How to fill in this sheet',
+      '',
+      'Each row is one award in "Current and past funding" on grants.williamdeanbtc.com. Yellow cells are missing details on active awards; those three columns (Total $, Start, End) drive the Burn-down and Runway tabs.',
+      'Total $ (whole award): the total for the award\'s whole length, in dollars, in the same terms as the award notice (for NIH, total costs including indirect). Numbers only, for example 1500000.',
+      'Start and End: year and month, for example 2025-02 and 2030-01. End is the last month of the award (including a no-cost extension if one is approved).',
+      'Status: write Active for awards running now; Ended for finished ones. Only active awards count toward the runway.',
+      'New award: fill in an empty row at the bottom and leave the ID blank.',
+      'Leave the ID column as it is; it is how the site matches each row. Rows you delete from this sheet are not removed from the site (use the × on the site for that).',
+      'When done: save as .xlsx (or .csv), then on the grants site click "Upload filled template". The site shows every change first and saves only when you click Apply.',
+    ];
+    const s2 = sheetXml(help.map((t) => [t]), [120], (ri) => (ri === 0 ? 1 : ri === -1 ? 7 : 7), false);
+    const files = [
+      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Current funding" sheetId="1" r:id="rId1"/><sheet name="How to fill in" sheetId="2" r:id="rId2"/></sheets></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'xl/styles.xml', data: STYLES },
+      { name: 'xl/worksheets/sheet1.xml', data: s1 },
+      { name: 'xl/worksheets/sheet2.xml', data: s2 },
+    ];
+    return zip(files);
+  }
+
+  // ---- reading an .xlsx (any writer: Excel, Numbers, Google Sheets) or .csv ----
+  async function unzip(buf) {
+    const dv = new DataView(buf); const u8 = new Uint8Array(buf); const dec = new TextDecoder();
+    let eo = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+    if (eo < 0) throw new Error('This is not an .xlsx file.');
+    const n = dv.getUint16(eo + 10, true); let p = dv.getUint32(eo + 16, true); const out = new Map();
+    for (let k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('The .xlsx file looks damaged.');
+      const method = dv.getUint16(p + 10, true); const csize = dv.getUint32(p + 20, true);
+      const nl = dv.getUint16(p + 28, true); const xl = dv.getUint16(p + 30, true); const cl = dv.getUint16(p + 32, true); const lo = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+      if (!/\.(xml|rels)$/.test(name)) continue;
+      const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+      const raw = u8.subarray(start, start + csize);
+      let bytes;
+      if (method === 0) bytes = raw;
+      else if (method === 8) bytes = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      else continue;
+      out.set(name.replace(/^\//, ''), dec.decode(bytes));
+    }
+    return out;
+  }
+  const xml = (s) => new DOMParser().parseFromString(s, 'application/xml');
+  const tags = (node, t) => [...node.getElementsByTagNameNS('*', t)];
+  const text = (node) => tags(node, 't').map((t) => t.textContent).join('');
+  async function readXlsx(buf) {
+    const files = await unzip(buf);
+    const wb = xml(files.get('xl/workbook.xml') || '');
+    const sheets = tags(wb, 'sheet'); if (!sheets.length) throw new Error('No sheets found in the file.');
+    const sh = sheets.find((s) => /current funding/i.test(s.getAttribute('name') || '')) || sheets[0];
+    const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const rels = xml(files.get('xl/_rels/workbook.xml.rels') || '');
+    let target = (tags(rels, 'Relationship').find((r) => r.getAttribute('Id') === rid) || {}).getAttribute?.('Target') || 'worksheets/sheet1.xml';
+    target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
+    const shared = files.has('xl/sharedStrings.xml') ? tags(xml(files.get('xl/sharedStrings.xml')), 'si').map(text) : [];
+    const ws = xml(files.get('xl/' + target) || ''); const rows = [];
+    tags(ws, 'row').forEach((row) => {
+      const ri = Number(row.getAttribute('r')) - 1 || rows.length; const out = [];
+      tags(row, 'c').forEach((c, j) => {
+        const ref = c.getAttribute('r') || ''; const letters = (/^[A-Z]+/.exec(ref) || [''])[0];
+        const ci = letters ? [...letters].reduce((s, ch) => s * 26 + ch.charCodeAt(0) - 64, 0) - 1 : j;
+        const t = c.getAttribute('t'); const v = (tags(c, 'v')[0] || {}).textContent;
+        out[ci] = t === 's' ? shared[Number(v)] ?? '' : t === 'inlineStr' ? text(c) : t === 'str' || t === 'e' ? (v || '') : v == null ? '' : Number(v);
+      });
+      rows[ri] = out;
+    });
+    return rows.filter(Boolean);
+  }
+
+  // ---- matching the sheet to the table ----
+  // Order matters: "Total $ (whole award)" is the total, not the award name.
+  const FIELD_BY = [[/^id\b/i, 'id'], [/^total|\btotal \$/i, 'total_usd'], [/^start/i, 'start'], [/^end\b/i, 'end'], [/^amount/i, 'amount'], [/^dates?\b/i, 'dates'], [/^length/i, 'length'], [/^status/i, 'status'], [/^categor/i, 'category'], [/^notes?\b/i, 'notes'], [/award|name/i, 'award']];
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  // Year-month from whatever Excel or a person made of it: 2022-09, 2022-09-01, 9/2022, 9/1/2022, Sep 2022, or a date serial.
+  function ym(v) {
+    if (v === '' || v == null) return '';
+    if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5); return d.toISOString().slice(0, 7); }
+    const s = String(v).trim(); let m;
+    if ((m = /^(\d{4})[-/.](\d{1,2})(?:[-/.]\d{1,2})?(?:[ T].*)?$/.exec(s))) return `${m[1]}-${m[2].padStart(2, '0')}`;
+    if ((m = /^(\d{1,2})[/.-](?:\d{1,2}[/.-])?(\d{4})$/.exec(s))) return `${m[2]}-${m[1].padStart(2, '0')}`;
+    if ((m = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/.exec(s)) && MON[m[1].toLowerCase()]) return `${m[2]}-${String(MON[m[1].toLowerCase()]).padStart(2, '0')}`;
+    return null;
+  }
+  function money(v) {
+    if (v === '' || v == null) return '';
+    if (typeof v === 'number') return v > 0 ? String(Math.round(v)) : null;
+    let s = String(v).trim().replace(/[$,\s]/g, ''); let mult = 1;
+    if (/[mM]$/.test(s)) { mult = 1e6; s = s.slice(0, -1); } else if (/[kK]$/.test(s)) { mult = 1e3; s = s.slice(0, -1); }
+    const n = Number(s); return Number.isFinite(n) && n > 0 ? String(Math.round(n * mult)) : null;
+  }
+  function plan(grid) {
+    const head = (grid[0] || []).map((h) => { const t = String(h || '').trim(); const f = FIELD_BY.find(([re]) => re.test(t)); return f ? f[1] : null; });
+    if (!head.includes('award')) throw new Error('No "Award" column found. Use the downloaded template, keeping its header row.');
+    const cur = GT.curRows() || []; const byId = new Map(cur.map((r) => [String(r.id), r]));
+    const changes = []; const problems = []; const seen = new Set();
+    grid.slice(1).forEach((row, i) => {
+      const rec = {}; head.forEach((f, j) => { if (f) rec[f] = row[j]; });
+      const id = String(rec.id == null ? '' : rec.id).trim(); const award = String(rec.award == null ? '' : rec.award).trim();
+      if (!id && !award) return;
+      const line = i + 2; const patch = {};
+      for (const f of GT.CUR_FIELDS) {
+        if (!(f in rec) || f === 'report_rule') continue;
+        let v = rec[f];
+        if (f === 'total_usd') { const m = money(v); if (m === null) { problems.push(`Row ${line} (${award || id}): Total $ "${v}" isn't a dollar amount, so it was left out.`); continue; } v = m; }
+        else if (f === 'start' || f === 'end') { const m = ym(v); if (m === null) { problems.push(`Row ${line} (${award || id}): ${LABEL[f]} "${v}" isn't a year and month like 2025-02, so it was left out.`); continue; } v = m; }
+        else v = typeof v === 'number' ? String(v) : String(v == null ? '' : v).trim();
+        patch[f] = v;
+      }
+      const old = byId.get(id);
+      if (old) {
+        if (seen.has(id)) { problems.push(`Row ${line}: ID ${id} appears twice; only the first was used.`); return; }
+        seen.add(id);
+        const diff = Object.entries(patch).filter(([k, v]) => String(old[k] || '').trim() !== v);
+        if (diff.length) changes.push({ row: old, patch: Object.fromEntries(diff), diff: diff.map(([k, v]) => [k, old[k] || '', v]), label: old.award || award });
+      } else {
+        if (!award) { problems.push(`Row ${line}: no award name, so it was skipped.`); return; }
+        if (id) problems.push(`Row ${line} (${award}): ID ${id} isn't in the table, so it will be added as a new row.`);
+        const fresh = { id: 'n' + Date.now().toString(36) + changes.length };
+        if (!patch.status) patch.status = 'Active';
+        changes.push({ row: fresh, patch, diff: Object.entries(patch).filter(([, v]) => v !== '').map(([k, v]) => [k, '', v]), label: award, added: true });
+      }
+    });
+    return { changes, problems };
+  }
+
+  // ---- buttons and the preview ----
+  const el = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; };
+  const dl = el('button', 'btn', 'Download Excel template'); dl.type = 'button';
+  dl.title = 'Every row of this table in an Excel file, with missing amounts and dates highlighted, to fill in and upload once';
+  const up = el('button', 'btn', 'Upload filled template'); up.type = 'button';
+  const file = el('input'); file.type = 'file'; file.accept = '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'; file.hidden = true;
+  actions.insertBefore(file, actions.children[1] || null); actions.insertBefore(up, file); actions.insertBefore(dl, up);
+  const box = el('div', 'card imp-box'); box.hidden = true; actions.after(box);
+  dl.onclick = () => {
+    if (!GT.curRows()) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(template());
+    a.download = `case-lab-current-funding-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  up.onclick = () => { file.value = ''; file.click(); };
+  const fmtV = (k, v) => (v === '' ? '(blank)' : k === 'total_usd' && Number(v) ? '$' + d3.format(',')(Number(v)) : v);
+  function show(p, name) {
+    box.hidden = false;
+    const parts = [el('h3', '', `From ${name}: ${p.changes.length ? `${p.changes.length} row${p.changes.length === 1 ? '' : 's'} to change` : 'nothing to change'}`)];
+    if (!p.changes.length) parts.push(el('p', 'muted', 'Every row in the file already matches the table.'));
+    else {
+      parts.push(el('p', 'muted', 'Nothing is saved until you click Apply. Rows not in the file stay as they are.'));
+      const ul = el('ul', 'imp-list');
+      p.changes.forEach((c) => {
+        const li = el('li'); li.append(el('b', '', (c.added ? 'New: ' : '') + c.label));
+        const d = el('div', 'muted'); d.textContent = c.diff.map(([k, o, n]) => c.added ? `${LABEL[k]}: ${fmtV(k, n)}` : `${LABEL[k]}: ${fmtV(k, o)} → ${fmtV(k, n)}`).join(' · ');
+        li.append(d); ul.append(li);
+      });
+      parts.push(ul);
+    }
+    if (p.problems.length) { const w = el('ul', 'imp-warn'); p.problems.forEach((t) => w.append(el('li', '', t))); parts.push(w); }
+    const row = el('div', 'actions');
+    if (p.changes.length) {
+      const ok = el('button', 'btn primary', `Apply ${p.changes.length} change${p.changes.length === 1 ? '' : 's'}`); ok.type = 'button';
+      ok.onclick = async () => {
+        ok.disabled = true; let done = 0;
+        for (const c of p.changes) { ok.textContent = `Saving ${done + 1} of ${p.changes.length}…`; await GT.saveCurrent(c.row, c.patch); done++; }
+        const bad = !document.getElementById('cur-unsaved').hidden;
+        box.replaceChildren(el('p', bad ? 'warn' : '', bad ? "Some changes weren't saved. Check your connection and upload the file again; rows already saved will show as unchanged." : `Saved ${done} change${done === 1 ? '' : 's'}. The Burn-down and Runway tabs use them now.`));
+        setTimeout(() => { if (!bad) box.hidden = true; }, 8000);
+      };
+      row.append(ok);
+    }
+    const no = el('button', 'btn', p.changes.length ? 'Cancel' : 'Close'); no.type = 'button'; no.onclick = () => { box.hidden = true; };
+    row.append(no); parts.push(row);
+    box.replaceChildren(...parts);
+  }
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    try {
+      const grid = /\.csv$/i.test(f.name) ? d3.csvParseRows(await f.text()) : await readXlsx(await f.arrayBuffer());
+      show(plan(grid), f.name);
+    } catch (e) {
+      box.hidden = false; box.replaceChildren(el('p', 'warn', `Couldn't read ${f.name}: ${e && e.message ? e.message : e}`));
+    }
+  };
+  GT.fundingTemplate = { template, readXlsx, plan, ym, money };
+})();
+</script>
+
+<script>
 // ---- Runway tab ---------------------------------------------------------------
 // Gap years and what could fill them. The model is src/runway.js (rwRunway),
 // inlined by build.py and shared with the Worker's hub page and Monday email.
@@ -2439,7 +2722,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     const m = model(); if (!m) { box.textContent = ''; return; }
     const fg = m.firstGap; const gaps = m.years.filter((y) => y.gap);
     const cards = [
-      ['Funded at the budget through', !m.need ? '—' : m.coveredThrough == null ? 'Gap now' : String(m.coveredThrough), !m.need ? 'Add Total $, Start and End to an award' : fg ? `Every year from ${m.yFirst} on is covered until ${fg.year}` : `Every year shown is covered`],
+      ['Funded at the budget through', !m.need ? '—' : m.coveredThrough == null ? 'Gap now' : String(m.coveredThrough), !m.need ? 'Add Total $, Start and End to an award' : fg ? (fg.year === m.yFirst ? `Short from ${fg.year}, the first year shown` : fg.year - 1 === m.yFirst ? `${m.yFirst} is covered` : `${m.yFirst} to ${fg.year - 1} are covered`) : 'Every year shown is covered'],
       ['First gap year', fg ? String(fg.year) : 'None', fg ? `${money(fg.short)} short of ${money(m.need)}` : `None in the next ${m.horizon} years`],
       ['Yearly budget', m.need ? money(m.need) : '—', m.typed ? 'Typed on this tab' : "Today's level (yearly rate of awards running now)"],
       [`Short over ${m.horizon} years`, gaps.length ? money(d3.sum(gaps, (y) => y.short)) : '$0', gaps.length ? `${gaps.length} gap year${gaps.length === 1 ? '' : 's'}: ${gaps.map((y) => y.year).join(', ')}` : 'No gap years'],
