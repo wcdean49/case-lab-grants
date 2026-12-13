@@ -31,13 +31,12 @@ export const TALK_KINDS = ['Invited seminar', 'Keynote or plenary', 'Invited con
 const INVITED = new Set(['Invited seminar', 'Keynote or plenary', 'Invited conference talk', 'Named lecture']);
 
 // ---- Settings ---------------------------------------------------------------
-// Dates per William: promotion to associate rank expected 2027 (month is a
-// placeholder); tenure packet due July 2028; MIT's tenure decision May 2029
-// (both confirmed Dec 13, 2026).
+// Dates confirmed by William on Dec 13, 2026: associate professor promotion
+// decision July 2027; tenure packet due July 2028; MIT's tenure decision May 2029.
 export const DEFAULTS = {
   mit_start: '2021-01-01',
   promo_date: '2027-07-01',
-  promo_label: 'Promotion to associate professor',
+  promo_label: 'Associate professor promotion decision',
   packet_due: '2028-07-01',
   packet_label: 'Tenure packet due',
   tenure_date: '2029-05-01',
@@ -55,7 +54,7 @@ export function cleanSettings(s) {
   s = s && typeof s === 'object' ? s : {};
   // Settings saved before the packet due date existed had placeholder tenure
   // dates: drop those so the confirmed dates apply.
-  if (!isDay(s.packet_due)) { s = { ...s }; for (const k of ['tenure_date', 'tenure_label', 'tenure_note', 'packet_months']) delete s[k]; }
+  if (!isDay(s.packet_due)) { s = { ...s }; for (const k of ['promo_label', 'tenure_date', 'tenure_label', 'tenure_note', 'packet_months']) delete s[k]; }
   const d = DEFAULTS; const str = (v, dv, n = 120) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : dv);
   return {
     mit_start: isDay(s.mit_start) ? s.mit_start : d.mit_start,
