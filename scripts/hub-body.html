@@ -11,16 +11,42 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
 .gt .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (prefers-color-scheme: dark) { .gt .btn[aria-pressed="true"] { color: #10100f; } }
 .gt .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.05); }
-.gt header#top { position: relative; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
-.gt header#top .lede { color: rgba(255,255,255,.9); margin: 8px 0 0; max-width: 60em; }
-.gt header#top .sites { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.gt header#top .sites a { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); color: #fff; font-size: var(--cds-font-size-caption); border-radius: 999px; padding: 5px 12px; text-decoration: none; }
-.gt header#top .sites a:hover { background: rgba(255,255,255,.28); }
-@media (prefers-color-scheme: dark) { .gt header#top { color: #10100f; } .gt header#top .lede { color: rgba(16,16,15,.85); } .gt header#top .sites a { color: #10100f; border-color: rgba(16,16,15,.35); } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.site-hub .gt header#top { position: relative; overflow: hidden; border-radius: 20px; padding: 0; color: #fff; background: radial-gradient(120% 140% at 85% 0%, #2f7d8f 0%, transparent 55%), linear-gradient(125deg, #12344a 0%, #1d5566 45%, #1f6f5c 100%); box-shadow: 0 18px 40px rgba(18,52,74,.25); }
+.gt header#top .hero-art { position: absolute; inset: auto 0 0 0; width: 100%; height: 75%; object-fit: cover; opacity: .55; pointer-events: none; }
+.gt header#top .hero-in { position: relative; padding: 30px 32px 26px; display: flex; flex-direction: column; gap: 26px; }
+.gt header#top .hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.gt header#top .kicker { font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; font-weight: 600; }
+.gt header#top h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; margin: 6px 0 0; letter-spacing: -.01em; }
+body.site-hub .gt header#top .lede { color: rgba(255,255,255,.88); margin: 10px 0 0; max-width: 44em; }
+body.site-hub .gt header#top h1, body.site-hub .gt header#top .lede { padding-right: 0; }
+body.site-hub .gt header#top .inst-logo { position: static; margin: 0; height: 52px; width: auto; background: #fff; padding: 10px 14px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); flex: none; }
+@media (max-width: 700px) { .gt header#top .hero-head { flex-direction: column-reverse; } body.site-hub .gt header#top .inst-logo { height: 36px; padding: 7px 10px; } .gt header#top .hero-in { padding: 22px 20px; } }
 .gt .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 12px; }
-.gt .count { padding: 14px 16px; border-top: 4px solid var(--k); background: color-mix(in srgb, var(--k) 7%, var(--color-panel)); }
-.gt .count .n { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.gt .count .l { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .count { padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.gt .count .n { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.gt .count .l { font-size: var(--cds-font-size-caption); opacity: .92; display: flex; align-items: center; gap: 7px; }
+.gt .count .l i { width: 9px; height: 9px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 2px rgba(255,255,255,.55); }
+.gt .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 900px) { .gt .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gt .tile { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(20,18,12,.04), 0 6px 18px rgba(20,18,12,.06); transition: transform .18s ease, box-shadow .18s ease; }
+.gt .tile:hover, .gt .tile:focus-visible { transform: translateY(-3px); box-shadow: 0 4px 10px rgba(20,18,12,.08), 0 16px 34px rgba(20,18,12,.14); }
+.gt .tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gt .tile .cover { aspect-ratio: 2 / 1; width: 100%; height: auto; flex: none; display: block; background: var(--accent-soft); object-fit: cover; }
+.gt .tile .tb { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 3px; border-top: 4px solid var(--t); flex: 1; }
+.gt .tile .nm { font-weight: 650; font-size: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gt .tile .nm .go { color: var(--t); font-size: 18px; transition: transform .18s ease; }
+.gt .tile:hover .nm .go { transform: translateX(3px); }
+.gt .tile .ds { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gt .tile .st { font-size: 13px; font-weight: 600; color: var(--t); margin-top: auto; padding-top: 6px; }
+@media (prefers-color-scheme: dark) { .gt .tile .st, .gt .tile .nm .go { filter: brightness(1.6); } }
+@media (prefers-reduced-motion: reduce) { .gt .tile, .gt .tile .nm .go { transition: none; } .gt .tile:hover { transform: none; } }
+.gt .funders { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.gt .funders h2 { margin: 0 8px 0 0; }
+.gt .funders .f { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); max-width: 19rem; }
+.gt .funders .f img { height: 34px; width: auto; max-width: 120px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px 6px; border: 1px solid var(--color-border-line); }
+.gt .funders .f .badge { height: 34px; min-width: 34px; padding: 0 6px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.gt .card h2 { font-family: var(--font-anthropic-sans); }
 .gt .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gt .two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr); gap: 20px; align-items: start; }
 .gt .two > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -69,23 +95,29 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
 .gt .more a { color: var(--accent); }
 .gt .warn { color: var(--color-bad); }
 .gt .err { border-left: 4px solid #c9962b; }
+@media (max-width: 560px) { .gt .tiles { grid-template-columns: 1fr; gap: 10px; } .gt .tile { flex-direction: row; } .gt .tile .cover { width: 112px; aspect-ratio: 1 / 1; } .gt .tile .tb { border-top: 0; border-left: 4px solid var(--t); padding: 10px 12px; } .gt .tile .ds { display: none; } .gt .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gt .count .n { font-size: 28px; } }
 </style>
 
 <div class="gt">
   <header id="top">
-    <h1>Case Lab this week</h1>
-    <p class="lede" id="lede">What needs attention across grants, fellowships, the career tracker and the literature radar, in one place. Tick an item when it's handled; it stays ticked for both of you.</p>
-    <nav class="sites" aria-label="Sites">
-      <a href="https://grants.williamdeanbtc.com/">Grants</a>
-      <a href="https://fellowships.williamdeanbtc.com/">Fellowships</a>
-      <a href="https://career.williamdeanbtc.com/">Career and promotion</a>
-      <a href="https://radar.williamdeanbtc.com/">Literature radar</a>
-      <a href="https://grants.williamdeanbtc.com/?tab=runway">Funding runway</a>
-      <a href="https://grants.williamdeanbtc.com/claude-science/">Claude Science starter sheet</a>
-    </nav>
+    <img class="hero-art" src="/img/hero.svg" alt="">
+    <div class="hero-in">
+      <div class="hero-head">
+        <div>
+          <div class="kicker">The Case Lab · MIT Biology</div>
+          <h1>This week</h1>
+          <p class="lede" id="lede">What needs attention across grants, fellowships, the career tracker and the literature radar, in one place.</p>
+        </div>
+        <img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99">
+      </div>
+      <div class="counts" id="counts"></div>
+    </div>
   </header>
 
-  <div class="counts" id="counts"></div>
+  <section aria-labelledby="sites-h">
+    <h2 id="sites-h" class="sr-only">Sites</h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
 
   <div class="card err" id="errors" hidden></div>
 
@@ -113,6 +145,8 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
       <section class="card" id="c-grants"><h2>Grants and fellowships</h2><p class="muted">Loading…</p></section>
     </div>
   </div>
+
+  <section class="card funders" id="funders" hidden></section>
 </div>
 
 <script>
@@ -141,7 +175,7 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
   async function toggle(it, on) {
     const prev = S.done[it.key];
     if (on) S.done[it.key] = { at: new Date().toISOString() }; else delete S.done[it.key];
-    drawTodos();
+    drawTodos(); drawTiles();
     try {
       const r = await fetch('/api/hub/done/' + it.key, { method: on ? 'PUT' : 'DELETE', credentials: 'same-origin' });
       if (!r.ok) throw new Error(r.status);
@@ -191,12 +225,12 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
     drawBucket('b-later', 'Can wait', 'Later dates, and gaps to work on over time.', by.later, 'Nothing here.');
     const open = S.items.filter((it) => !S.done[it.key]);
     const cnt = [
-      ['This week', open.filter((it) => bucketOf(it) === 'week').length, '#b3261e'],
-      ['Next 30 days', open.filter((it) => bucketOf(it) === 'month').length, '#c9962b'],
-      ['Need Lindsay', open.filter((it) => it.lindsay).length, '#7a3e9d'],
-      ['Ticked off', Object.keys(S.done).filter((k) => S.items.some((it) => it.key === k)).length, '#1f6f5c'],
+      ['Due this week', open.filter((it) => bucketOf(it) === 'week').length, '#ff7a6b'],
+      ['Next 30 days', open.filter((it) => bucketOf(it) === 'month').length, '#f6c453'],
+      ['Need Lindsay', open.filter((it) => it.lindsay).length, '#d8a8f5'],
+      ['Ticked off', Object.keys(S.done).filter((k) => S.items.some((it) => it.key === k)).length, '#7fe0c4'],
     ];
-    document.getElementById('counts').replaceChildren(...cnt.map(([l, n, k]) => { const c = el('div', 'card count'); c.style.setProperty('--k', k); c.append(el('div', 'n', String(n)), el('div', 'l', l)); return c; }));
+    document.getElementById('counts').replaceChildren(...cnt.map(([l, n, k]) => { const c = el('div', 'count'); c.style.setProperty('--k', k); const lab = el('div', 'l'); lab.append(el('i'), l); c.append(el('div', 'n', String(n)), lab); return c; }));
   }
 
   function more(text, href) { const p = el('p', 'more'); p.append(link(text, href)); return p; }
@@ -275,13 +309,70 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
     box.replaceChildren(...parts);
   }
 
+  // ---- Site tiles: cover art, what the site is for, and one live line each ----
+  function drawTiles() {
+    const s = S.sites; const open = S.items.filter((it) => !S.done[it.key]);
+    const n = (site) => open.filter((it) => it.site === site).length;
+    const next = (site) => { const d = open.filter((it) => it.site === site && it.kind === 'deadline' && it.t != null).sort((a, b) => a.t - b.t)[0]; return d ? `next deadline ${fmt(d.t)}` : ''; };
+    const cd = S.career && S.career.countdowns && S.career.countdowns.find((c) => c.key === 'promo' && c.days >= 0);
+    const rw = S.runway; const rd = S.radar;
+    const todo = (k) => (k ? `${k} to-do${k === 1 ? '' : 's'}` : 'Nothing to do');
+    const st = (w) => w.status || {};
+    const tiles = [
+      ['grants', 'Grants', 'Every grant she could apply for, scored and tracked', s.grants + '/', '#1f6f5c',
+        [todo(n('grants')), `${(st(S.grants).Planned || 0) + (st(S.grants).Drafting || 0)} being written`, next('grants')].filter(Boolean).join(' · ')],
+      ['fellowships', 'Fellowships', 'Fellowships for her postdocs, students and staff', s.fellowships + '/', '#6a4bb0',
+        [todo(n('fellowships')), `${st(S.fellowships).Submitted || 0} waiting on an answer`].join(' · ')],
+      ['career', 'Career and promotion', 'Living CV, citations and the road to tenure', s.career + '/', '#7a3e9d',
+        cd ? `${cd.text} to promotion` : todo(n('career'))],
+      ['radar', 'Literature radar', 'This week’s papers, preprints and citing work', s.radar + '/', '#2d4f9e',
+        rd && rd.week ? `${(rd.counts || {}).matched || 0} papers matched this week` : 'Builds Monday morning'],
+      ['runway', 'Funding runway', 'Gap years and the grants that could fill them', s.grants + '/?tab=runway', '#b3261e',
+        rw && rw.first_gap ? `First gap ${rw.first_gap.year}: ${money(rw.first_gap.short)} short` : rw && rw.need ? 'No gap years ahead' : 'Add award amounts to see it'],
+      ['science', 'Claude Science', 'Starter sheet and what’s new for the lab', s.grants + '/claude-science/', '#d0643b', 'Prompts, tips and setup'],
+    ];
+    document.getElementById('tiles').replaceChildren(...tiles.map(([key, name, desc, href, color, line]) => {
+      const a = el('a', 'tile'); a.href = href; a.style.setProperty('--t', color);
+      const img = el('img', 'cover'); img.src = `/img/${key}.svg`; img.alt = ''; img.loading = 'lazy'; img.width = 800; img.height = 450;
+      const tb = el('div', 'tb'); const nm = el('div', 'nm'); nm.append(el('span', '', name), el('span', 'go', '→'));
+      tb.append(nm, el('div', 'ds', desc), el('div', 'st', line));
+      a.append(img, tb); return a;
+    }));
+  }
+
+  // ---- Funded by: a logo for each award running now ----
+  const LOGOS = [
+    [/New Innovator/i, '/vendor/logos/nih-new-innovator.png'], [/\bNSF\b|National Science Foundation/, '/vendor/logos/nsf.png'],
+    [/AFOSR|Air Force/i, '/vendor/logos/afosr.png'],
+  ];
+  const DOMAINS = [
+    [/\bNIH\b|NIGMS|\bNCI\b|\bR01\b|\bR35\b|MIRA/, 'nih.gov'], [/ARPA-H/, 'arpa-h.gov'], [/HHMI|Howard Hughes|Hrabowski/, 'hhmi.org'],
+    [/Searle/, 'searlescholars.net'], [/Damon Runyon/, 'damonrunyon.org'], [/DoD|CDMRP/, 'cdmrp.health.mil'], [/DARPA/, 'darpa.mil'],
+    [/\bMIT\b|Bowman|Buchsbaum|MISTI|Sizer|Gillis/, 'mit.edu'], [/Pew/, 'pewtrusts.org'], [/Sloan/, 'sloan.org'],
+  ];
+  function drawFunders() {
+    const box = document.getElementById('funders'); const list = (S.runway && S.runway.funders) || [];
+    if (!list.length) { box.hidden = true; return; }
+    const parts = [el('h2', '', 'Funded by')];
+    list.forEach((f) => {
+      const t = f.award + ' ' + f.category; const d = el('div', 'f');
+      const local = LOGOS.find(([re]) => re.test(t)); const dom = (DOMAINS.find(([re]) => re.test(t)) || [])[1];
+      const badge = () => { const ac = /\b[A-Z][A-Z-]{1,6}\b/.exec(f.award); return el('span', 'badge', ac ? ac[0] : f.award[0]); };
+      if (local || dom) { const img = el('img'); img.src = local ? local[1] : '/api/logo/' + dom; img.alt = ''; img.onerror = () => img.replaceWith(badge()); d.append(img); }
+      else d.append(badge());
+      d.append(f.award.replace(/\s*\(.*?\)\s*/g, ' ').replace(/^NIH Director's /, 'NIH ').trim());
+      parts.push(d);
+    });
+    box.replaceChildren(...parts); box.hidden = false;
+  }
+
   function drawAll() {
-    drawTodos(); drawRunway(); drawCareer(); drawRadar(); drawGrants();
+    drawTodos(); drawTiles(); drawFunders(); drawRunway(); drawCareer(); drawRadar(); drawGrants();
     const errs = document.getElementById('errors');
     if (S.errors && S.errors.length) { errs.hidden = false; errs.replaceChildren(el('p', 'muted', "Some parts couldn't load this time, so the list may be missing items: " + S.errors.join('; '))); }
     else errs.hidden = true;
     const d = new Date(S.today + 'T00:00:00Z');
-    document.getElementById('lede').textContent = `${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })}. What needs attention across grants, fellowships, the career tracker and the literature radar, in one place. Tick an item when it's handled; it stays ticked for both of you.`;
+    document.getElementById('lede').textContent = `${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })}. Everything that needs attention across the lab's sites, in one place. Tick an item when it's handled; it stays ticked for both of you.`;
   }
 
   async function load() {
