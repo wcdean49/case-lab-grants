@@ -1,10 +1,39 @@
 {
-  "week": null,
-  "generated_at": null,
-  "summary": "",
-  "new": [],
-  "changed": [],
-  "rolled_forward": [],
+  "week": "2026-12-14",
+  "generated_at": "2026-12-14T10:49:34+00:00",
+  "summary": "One new possibility this week (a brain research seed grant that needs a glioblastoma angle), and two December deadlines rolled forward to their expected 2027 cycles. No grants were removed.",
+  "new": [
+    {
+      "opportunity": "Brain Research Foundation Seed Grant",
+      "link": "https://www.thebrf.org/seed-grants/",
+      "detail": "LOI expected early Nov 2027 \u00b7 $100K \u00b7 Needs an angle (MIT must be invited to nominate)"
+    }
+  ],
+  "changed": [
+    {
+      "opportunity": "Blavatnik National Awards for Young Scientists",
+      "link": "https://blavatnikawards.org/awards/national-awards/nomination-guidelines/",
+      "detail": "Finalist prize is now $75K (was listed as $15K); laureate stays $250K"
+    }
+  ],
+  "rolled_forward": [
+    {
+      "opportunity": "AHA Innovative Project Award",
+      "link": "https://professional.heart.org/en/research-programs/application-information/innovative-project-award",
+      "detail": "next pre-proposal expected early Dec 2027 (Dec 9, 2026 has passed)"
+    },
+    {
+      "opportunity": "Blavatnik National Awards for Young Scientists",
+      "link": "https://blavatnikawards.org/awards/national-awards/nomination-guidelines/",
+      "detail": "next MIT nomination expected early Dec 2027 (Dec 9, 2026 has passed)"
+    }
+  ],
   "removed": [],
-  "claude_science": []
+  "claude_science": [
+    {
+      "title": "Desktop app ends Dec 16",
+      "link": "https://claude.com/docs/claude-science/migration-faq",
+      "detail": "The standalone Claude Science app stops working on Dec 16, 2026; her work isn't deleted but won't move by itself, so add it to Claude at claude.ai/move-claude-science (and save any notebooks she wants as .ipynb first)."
+    }
+  ]
 }
