@@ -1,8 +1,24 @@
 {
-  "week": null,
-  "generated_at": null,
-  "summary": "",
-  "new": [],
+  "week": "2026-12-14",
+  "generated_at": "2026-12-14T09:16:31Z",
+  "summary": "Three fellowships added: the ABTA Basic Research Fellowship for a postdoc on the lab's brain tumor work, Schmidt Science Fellows for a PhD student finishing in the next window, and the Hertz Fellowship for technicians or the UROP student heading to a PhD. No deadlines had passed, so nothing rolled forward, and nothing changed or was removed. Coming up: HHMI Hanna Gray closes Dec 15 and the National Cancer Center fellowship Dec 22. The lab roster has no PhD dates or citizenship answers yet, so the search covered every stage. MIT's limited-submission calendar could not be reached, so no internal deadlines were added.",
+  "new": [
+    {
+      "opportunity": "ABTA Basic Research Fellowship (brain tumors)",
+      "link": "https://www.abta.org/basic-research-fellowships/",
+      "detail": "LOI due Dec 9, 2027 (estimated) \u00b7 $100K \u00b7 postdocs in brain tumor research, any citizenship"
+    },
+    {
+      "opportunity": "Schmidt Science Fellows",
+      "link": "https://research.mit.edu/research-development/postdoctoral-fellowships/schmidt-science-fellowship",
+      "detail": "Due Jul 12, 2027 (estimated; MIT nominates first) \u00b7 $220K \u00b7 PhD students finishing next year"
+    },
+    {
+      "opportunity": "Hertz Fellowship",
+      "link": "https://www.hertzfoundation.org/hertz-fellowship/application-help/faq/",
+      "detail": "Due Oct 29, 2027 (estimated) \u00b7 up to $250K \u00b7 seniors and grad-school applicants, US citizen or PR"
+    }
+  ],
   "changed": [],
   "rolled_forward": [],
   "removed": []
