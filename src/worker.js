@@ -61,6 +61,9 @@ const CAREER_HOST = 'career.williamdeanbtc.com';
 const HUB_HOST = 'case.williamdeanbtc.com';
 // The radar cron in wrangler.jsonc; every other cron is the weekly email.
 const RADAR_CRON = '*/10 9 * * 1';
+// The email cron runs daily; after a missed Monday it still sends that week's
+// email for this many days.
+const CATCH_UP_DAYS = 4;
 
 // Fellowships pages live under /fellowships/ in the assets; shared files
 // (/vendor/) are served as they are.
@@ -181,6 +184,9 @@ function parsePubmed(xml) {
 const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '');
 async function nihData(env, refresh) {
   const KEY = 'cache:nih';
+  // The scheduled email uses what's cached: a fresh check parses a lot of PubMed
+  // XML, which can run past a scheduled run's CPU limit and stop the email.
+  if (env.CACHE_ONLY) return (await env.STORE.get(KEY, 'json')) || { checked_at: '', projects: [], papers: [], errors: [], error: '' };
   if (!refresh) {
     const c = await env.STORE.get(KEY, 'json');
     if (c && Date.now() - Date.parse(c.checked_at) < DAY) return c;
@@ -397,6 +403,9 @@ async function sendWeekly(env, force) {
   if (!week) return { sent: 0, reason: 'no weekly update yet' };
   const mark = 'sent:' + week;
   if (!force && await env.STORE.get(mark)) return { sent: 0, reason: 'already sent for ' + week };
+  // The daily run is a catch-up for a missed Monday: it only sends while the
+  // week's update is fresh, so an old week is never mailed late.
+  if (!force && Date.now() - Date.parse(week + 'T00:00:00Z') > CATCH_UP_DAYS * DAY) return { sent: 0, reason: 'week ' + week + ' is too old to send late' };
   const to = String(env.ALERT_TO || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (!to.length) return { sent: 0, reason: 'ALERT_TO is not set' };
   const from = env.ALERT_FROM || 'grants@williamdeanbtc.com';
@@ -681,7 +690,15 @@ export default {
       ctx.waitUntil(radar.runStep(env).then((r) => console.log('radar step', JSON.stringify(r))));
       return;
     }
-    ctx.waitUntil(sendWeekly(env, false).then((r) => console.log('weekly email', JSON.stringify(r))));
+    // Cached data only (see nihData), and every outcome is saved in KV
+    // (email:last, shown by GET /api/email-status) so a miss can be explained.
+    const run = sendWeekly({ ...env, CACHE_ONLY: true }, false)
+      .catch((e) => ({ sent: 0, errors: ['crashed: ' + (e && e.stack ? e.stack : e)] }))
+      .then(async (r) => {
+        console.log('weekly email', JSON.stringify(r));
+        if (r.sent || (r.errors && r.errors.length) || !/^already sent/.test(r.reason || '')) await env.STORE.put('email:last', JSON.stringify({ at: new Date().toISOString(), cron: event.cron, ...r }));
+      });
+    ctx.waitUntil(run);
   },
 
   async fetch(request, env) {
@@ -726,6 +743,12 @@ export default {
       const lab = fellowships ? [] : await labNames(env);
       const fellow = fellowships ? null : await fellowSummary(env);
       return json({ grants, current, roster, log, lab, fellow, settings });
+    }
+
+    // The last scheduled email attempt and whether this week's email went out.
+    if (url.pathname === '/api/email-status' && request.method === 'GET') {
+      const w = await readJson(env, '/data/weekly.json');
+      return json({ last_run: await env.STORE.get('email:last', 'json'), week: w && w.week, sent_at: w && w.week ? await env.STORE.get('sent:' + w.week) : null });
     }
 
     // Send (or re-send) this week's email now; only signed-in users reach this.

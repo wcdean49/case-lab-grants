@@ -170,6 +170,8 @@ export async function refreshPubs(env, force = false) {
   const prev = await env.STORE.get(KEY, 'json');
   // A good check lasts a day; after a failed one, try again after an hour.
   if (!force && prev && Date.now() - Date.parse(prev.checked_at) < (prev.error ? 3600e3 : DAY)) return prev;
+  // The scheduled email uses the last check (a new one can pass its CPU limit).
+  if (env.CACHE_ONLY) return prev || { checked_at: '', source: '', papers: [], errors: [], error: 'not checked yet' };
   const rs = await radarSettings(env); const me = rs.me;
   const out = { checked_at: new Date().toISOString(), source: 'iCite', papers: [], errors: [], query: personQuery(me) + ` AND ${me.since}:3000[dp]` };
   let ids = [];
