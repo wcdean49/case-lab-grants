@@ -1,25 +1,42 @@
 {
-  "week": "2026-12-14",
-  "generated_at": "2026-12-14T09:16:31Z",
-  "summary": "Three fellowships added: the ABTA Basic Research Fellowship for a postdoc on the lab's brain tumor work, Schmidt Science Fellows for a PhD student finishing in the next window, and the Hertz Fellowship for technicians or the UROP student heading to a PhD. No deadlines had passed, so nothing rolled forward, and nothing changed or was removed. Coming up: HHMI Hanna Gray closes Dec 15 and the National Cancer Center fellowship Dec 22. The lab roster has no PhD dates or citizenship answers yet, so the search covered every stage. MIT's limited-submission calendar could not be reached, so no internal deadlines were added.",
+  "week": "2026-12-21",
+  "generated_at": "2026-12-21T09:40:00Z",
+  "summary": "Four fellowships added: the Burroughs Wellcome Postdoctoral Enrichment Program for an early postdoc who is a US or Canadian citizen (due Jan 12, so it needs a nomination letter soon), the MIT School of Science Postdoctoral Fellowship, which current MIT postdocs of any citizenship can apply to, the AAUW American Doctoral Fellowship for a PhD student in their final year, and the Churchill Scholarship for the UROP student or a recent-graduate technician. HHMI Hanna Gray closed Dec 15; HHMI says the next round opens in 2028 as one competition with Freeman Hrabowski, so its date is now an estimate. Nothing was removed. Coming up: the National Cancer Center fellowship closes tomorrow, Dec 22, and the PDEP Jan 12. The lab roster still has no PhD dates or citizenship answers, so the search covered every stage.",
   "new": [
     {
-      "opportunity": "ABTA Basic Research Fellowship (brain tumors)",
-      "link": "https://www.abta.org/basic-research-fellowships/",
-      "detail": "LOI due Dec 9, 2027 (estimated) \u00b7 $100K \u00b7 postdocs in brain tumor research, any citizenship"
+      "opportunity": "Burroughs Wellcome Postdoctoral Enrichment Program (PDEP)",
+      "link": "https://www.bwfund.org/upcoming-deadlines/",
+      "detail": "Due Jan 12, 2027 · $60K · postdocs up to 5 yrs from PhD, US or Canadian citizen"
     },
     {
-      "opportunity": "Schmidt Science Fellows",
-      "link": "https://research.mit.edu/research-development/postdoctoral-fellowships/schmidt-science-fellowship",
-      "detail": "Due Jul 12, 2027 (estimated; MIT nominates first) \u00b7 $220K \u00b7 PhD students finishing next year"
+      "opportunity": "MIT School of Science Postdoctoral Fellowship",
+      "link": "https://academicjobsonline.org/ajo/jobs/30590",
+      "detail": "Due Nov 12, 2027 (estimated) · $85K a year for 3 yrs · new and current MIT postdocs, any citizenship"
     },
     {
-      "opportunity": "Hertz Fellowship",
-      "link": "https://www.hertzfoundation.org/hertz-fellowship/application-help/faq/",
-      "detail": "Due Oct 29, 2027 (estimated) \u00b7 up to $250K \u00b7 seniors and grad-school applicants, US citizen or PR"
+      "opportunity": "AAUW American Doctoral Fellowship",
+      "link": "https://www.aauw.org/resources/programs/fellowships-grants/current-opportunities/american/",
+      "detail": "Due Sep 30, 2027 (estimated) · $25K · women PhD students in their final year, US citizen or PR"
+    },
+    {
+      "opportunity": "Churchill Scholarship (Cambridge master's)",
+      "link": "https://www.churchillscholarship.org/the-scholarship",
+      "detail": "Due Nov 1, 2027 (estimated; MIT nominates first) · over $80K · seniors and graduates within 12 months, US citizen"
     }
   ],
-  "changed": [],
-  "rolled_forward": [],
+  "changed": [
+    {
+      "opportunity": "HHMI Hanna H. Gray Fellows Program",
+      "link": "https://www.hhmi.org/hgf-mpd",
+      "detail": "2026 round closed Dec 15; next competition opens 2028, combined with Freeman Hrabowski Scholars. Date estimated as Dec 15, 2028"
+    }
+  ],
+  "rolled_forward": [
+    {
+      "opportunity": "HHMI Hanna H. Gray Fellows Program",
+      "link": "https://www.hhmi.org/hgf-mpd",
+      "detail": "Dec 15, 2026 → Dec 15, 2028 (estimated)"
+    }
+  ],
   "removed": []
 }
