@@ -20,15 +20,6 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
 .gt .kpi .lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .gt .kpi .val { font-weight: 650; font-size: 28px; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .gt .kpi .sub { font-size: 12px; color: var(--color-fg-muted); }
-.gt header#top { position: relative; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
-.gt header#top .lede, .gt header#top .muted { color: rgba(255,255,255,.9); }
-.gt header#top .btn, .gt header#top select { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); color: #fff; font: inherit; font-size: var(--cds-font-size-caption); border-radius: var(--cds-radius); padding: 5px 10px; }
-.gt header#top select option { color: #1f1e1b; }
-.gt header#top .btn:hover { background: rgba(255,255,255,.28); }
-@media (prefers-color-scheme: dark) { .gt header#top { color: #10100f; } .gt header#top .lede, .gt header#top .muted { color: rgba(16,16,15,.85); } .gt header#top .btn, .gt header#top select { color: #10100f; border-color: rgba(16,16,15,.35); } }
-.gt header#top .inst-logo { position: absolute; top: 20px; right: 24px; height: 46px; width: auto; background: #fff; padding: 8px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-.gt header#top h1, .gt header#top .lede { padding-right: 230px; }
-@media (max-width: 760px) { .gt header#top .inst-logo { position: static; display: block; height: 34px; margin: 0 0 12px; } .gt header#top h1, .gt header#top .lede { padding-right: 0; } }
 .gt h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
 .gt .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -12px; }
 .gt .tabs button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
@@ -104,9 +95,7 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
 </style>
 <div class="gt" id="app">
   <header id="top">
-    <img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99">
     <h1>Case Lab literature radar</h1>
-    <p class="lede">New papers and preprints on Lindsay Case's topics, from the labs she follows, and citing her work. Built by itself every Monday morning.</p>
     <div class="actions">
       <label class="muted" for="week-sel">Week of</label>
       <select id="week-sel" aria-label="Week"></select>
