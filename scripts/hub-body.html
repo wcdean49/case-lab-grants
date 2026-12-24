@@ -86,6 +86,9 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
 .gt .more a { color: var(--accent); }
 .gt .warn { color: var(--color-bad); }
 .gt .err { border-left: 4px solid #c9962b; }
+.gt .bucket h3.who { font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-fg-muted); margin: 14px 0 0; }
+.gt .bucket.confirm { border-style: dashed; box-shadow: none; }
+.gt .todo .dt.est { color: var(--color-fg-muted); font-weight: 400; }
 @media (max-width: 560px) { .gt .tiles { grid-template-columns: 1fr; gap: 10px; } .gt .tile { flex-direction: row; } .gt .tile .cover { width: 112px; aspect-ratio: 1 / 1; } .gt .tile .tb { border-top: 0; border-left: 4px solid var(--t); padding: 10px 12px; } .gt .tile .ds { display: none; } .gt .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gt .count .n { font-size: 28px; } }
 </style>
 
@@ -99,11 +102,6 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
       <div class="counts" id="counts"></div>
     </div>
   </header>
-
-  <section aria-labelledby="sites-h">
-    <h2 id="sites-h" class="sr-only">Sites</h2>
-    <div class="tiles" id="tiles"></div>
-  </section>
 
   <div class="card err" id="errors" hidden></div>
 
@@ -123,6 +121,7 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
       <section class="card bucket week" id="b-week"></section>
       <section class="card bucket" id="b-month"></section>
       <section class="card bucket" id="b-later"></section>
+      <section class="card bucket confirm" id="b-confirm"></section>
     </div>
     <div>
       <section class="card" id="c-runway"><h2>Funding runway</h2><p class="muted">Loading…</p></section>
@@ -131,6 +130,11 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
       <section class="card" id="c-grants"><h2>Grants and fellowships</h2><p class="muted">Loading…</p></section>
     </div>
   </div>
+
+  <section aria-labelledby="sites-h">
+    <h2 id="sites-h" class="sr-only">Sites</h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
 
   <section class="card funders" id="funders" hidden></section>
 </div>
@@ -155,7 +159,9 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
     if (d <= 7) return [`in ${d} days`, 'soon'];
     return [fmt(t), ''];
   };
-  const bucketOf = (it) => { if (it.t == null) return 'later'; const d = (it.t - todayT()) / DAY; return d <= 7 ? 'week' : d <= 30 ? 'month' : 'later'; };
+  // Dates worked out from a funder's usual rules, not typed in by anyone: shown apart, never as overdue.
+  const isEst = (it) => it.kind === 'check' || /\bestimate/i.test(it.detail || '');
+  const bucketOf = (it) => { if (isEst(it)) return 'confirm'; if (it.t == null) return 'later'; const d = (it.t - todayT()) / DAY; return d <= 7 ? 'week' : d <= 30 ? 'month' : 'later'; };
   const shown = (it) => !filter || (filter === 'her' ? it.lindsay : it.site === filter);
 
   async function toggle(it, on) {
@@ -177,7 +183,7 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
     const cb = el('input'); cb.type = 'checkbox'; cb.checked = isDone; cb.setAttribute('aria-label', 'Done: ' + it.title);
     cb.onchange = () => toggle(it, cb.checked);
     const tt = el('div', 'tt'); tt.append(link(it.title, it.link));
-    const [w, cls] = it.kind === 'check' ? ['check now', 'soon'] : when(it.t); const dt = el('div', 'dt' + (cls ? ' ' + cls : ''), w);
+    const [w, cls] = isEst(it) ? [it.kind === 'check' ? 'ask MIT' : it.t != null ? 'est. ' + fmt(it.t) : 'confirm', 'est'] : when(it.t); const dt = el('div', 'dt' + (cls ? ' ' + cls : ''), w);
     if (it.t != null) dt.title = fmt(it.t);
     const sub = el('div', 'sub');
     sub.append(el('span', 'chip ' + it.site, SITE_NAME[it.site] || it.site));
@@ -194,7 +200,11 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
     const parts = [h];
     if (note) parts.push(el('p', 'muted', note));
     if (!open.length) parts.push(el('p', 'muted', emptyText));
-    else { const ul = el('ul', 'todo'); open.forEach((it) => ul.append(itemLi(it))); parts.push(ul); }
+    else {
+      const hers = open.filter((it) => it.lindsay); const rest = open.filter((it) => !it.lindsay);
+      const group = (name, items) => { if (!items.length) return; if (hers.length && rest.length) parts.push(el('h3', 'who', `${name} (${items.length})`)); const ul = el('ul', 'todo'); items.forEach((it) => ul.append(itemLi(it))); parts.push(ul); };
+      group('Lindsay', hers); group('William', rest);
+    }
     if (done.length) {
       const d = el('details', 'done-list'); d.append(el('summary', '', `Done (${done.length})`));
       const ul = el('ul', 'todo'); done.forEach((it) => ul.append(itemLi(it))); d.append(ul); parts.push(d);
@@ -204,11 +214,13 @@ body.site-hub { --accent: #24566e; --accent-2: #1f6f5c; --accent-soft: #e3eef2; 
 
   function drawTodos() {
     const list = S.items.filter(shown);
-    const by = { week: [], month: [], later: [] };
+    const by = { week: [], month: [], later: [], confirm: [] };
     list.forEach((it) => by[bucketOf(it)].push(it));
     drawBucket('b-week', 'This week', 'Due in the next 7 days, or past due and not ticked.', by.week, filter ? 'Nothing here this week for this filter.' : 'Nothing due this week.');
     drawBucket('b-month', 'Next 30 days', '', by.month, 'Nothing else in the next 30 days.');
     drawBucket('b-later', 'Can wait', 'Later dates, and gaps to work on over time.', by.later, 'Nothing here.');
+    document.getElementById('b-confirm').hidden = !by.confirm.length;
+    drawBucket('b-confirm', 'Dates to confirm', "Estimated from each funder's usual rules, so they aren't counted as due or overdue. Open one to type the real date, or tick it if it doesn't apply.", by.confirm, 'Nothing to confirm.');
     const open = S.items.filter((it) => !S.done[it.key]);
     const cnt = [
       ['Due this week', open.filter((it) => bucketOf(it) === 'week').length, '#ff7a6b'],
