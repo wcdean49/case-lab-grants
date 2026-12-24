@@ -14,9 +14,11 @@
   // Only reachable at the custom domains, which Cloudflare Access protects.
   // Weekly email: 16:30 UTC (11:30 AM Eastern in winter, 12:30 PM in summer). It
   // runs daily: Monday sends, later days only catch up a missed Monday (src/worker.js).
-  // Literature radar: every 10 minutes from 09:00 to 09:50 UTC on Mondays, one build
-  // stage per run (src/radar.js). Keep RADAR_CRON in src/worker.js the same.
-  "triggers": { "crons": ["30 16 * * *", "*/10 9 * * 1"] },
+  // Literature radar: every 10 minutes from 09:00 to 09:50 UTC, one build stage per
+  // run (src/radar.js). Monday builds the new week; later days only finish a missed one.
+  // Keep RADAR_CRON in src/worker.js the same. Avoid weekday numbers in crons here:
+  // Cloudflare counts 1 as Sunday, not Monday.
+  "triggers": { "crons": ["30 16 * * *", "*/10 9 * * *"] },
   // Workers AI writes the radar's one-line summaries (free daily allowance is plenty).
   "ai": { "binding": "AI" },
   // Cloudflare Email Service. Free plan sends only to verified addresses.
