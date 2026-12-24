@@ -43,11 +43,12 @@ body.site-fellowships { --accent: #6a4bb0; --accent-2: #c2547f; --accent-soft: #
   body.site-grants { --accent: #4fb397; --accent-2: #5aa7dc; --accent-soft: #1f2e2a; }
   body.site-fellowships { --accent: #a58be0; --accent-2: #e07ea3; --accent-soft: #2a2436; }
 }
-body .gt header#top { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; padding: 24px 28px; border-radius: 14px; }
-body .gt header#top .lede, body .gt header#top .muted { color: rgba(255,255,255,.88); }
-body .gt header#top .btn { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.45); color: #fff; }
-body .gt header#top .btn:hover { background: rgba(255,255,255,.28); }
-@media (prefers-color-scheme: dark) { body .gt header#top { color: #10100f; } body .gt header#top .lede, body .gt header#top .muted { color: rgba(16,16,15,.82); } body .gt header#top .btn { color: #10100f; border-color: rgba(16,16,15,.35); background: rgba(255,255,255,.22); } }
+/* Page header: plain title and tools (the colored banner is gone; the site bar above links the sites) */
+body .gt header#top { background: none; color: inherit; padding: 0; border-radius: 0; position: relative; }
+body .gt header#top h1 { font-size: clamp(24px, 3vw, 30px); line-height: 1.2; }
+body .gt header#top .lede { margin-top: 4px; }
+body .gt header#top .actions { margin-top: 10px; }
+body .gt header#top select { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 10px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); }
 body .gt h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
 body .gt .kpi { border-top: 4px solid var(--k, var(--accent)); }
 body .gt .kpis > .kpi:nth-child(7n+1) { --k: #1f6f5c; } body .gt .kpis > .kpi:nth-child(7n+2) { --k: #2a7fb8; }
@@ -225,13 +226,6 @@ body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { bac
   .gt table.cardify td[data-label="Category"], .gt table.cardify td[data-label="Amount details"], .gt table.cardify td[data-label="Confidence"], .gt table.cardify td[data-label="Grant score"], .gt table.cardify td[data-label="Score"] { display: none; }
 }
 
-/* MIT logo, top right of the banner, on a white chip so it reads on both themes */
-body .gt header#top { position: relative; }
-body .gt header#top .inst-logo { position: absolute; top: 20px; right: 24px; height: 46px; width: auto; background: #fff; padding: 8px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-body .gt header#top h1, body .gt header#top .lede { padding-right: 230px; }
-@media (max-width: 760px) {
-  body .gt header#top .inst-logo { position: static; display: block; height: 34px; margin: 0 0 12px; }
-  body .gt header#top h1, body .gt header#top .lede { padding-right: 0; }
 }
 
 /* ---- Design polish (P1-P5) and funder logos ---- */
@@ -283,7 +277,7 @@ body .gt .congrats-bar .cg-ico { font-size: 1.5rem; }
 @media print { body .gt #congrats { display: none; } }
 /* B8 search across everything */
 body .gt .gsearch { position: relative; margin-top: 14px; max-width: 640px; }
-body .gt .gsearch input { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.95); color: #1d1d1b; }
+body .gt .gsearch input { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); }
 body .gt #gs-res { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: 60vh; overflow: auto; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 6px; }
 body .gt .gs-item { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
 body .gt .gs-item .muted { grid-column: 2; font-size: .88em; }
@@ -305,6 +299,19 @@ body .gt header#top #gs-res .muted { color: var(--color-fg-muted); }
 .gt #current .imp-list li { padding: 6px 0; border-bottom: 1px solid var(--color-border-line); }
 .gt #current .imp-warn { color: var(--color-warn, #a8741a); font-size: var(--cds-font-size-caption); margin: 8px 0; padding-left: 18px; }
 .gt .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Site bar: the same on every Case Lab site, links them together */
+.sitebar { max-width: 1280px; margin: -12px auto 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 0 0 10px; border-bottom: 1px solid var(--color-border-line); font-family: var(--font-anthropic-sans); }
+body.site-grants .sitebar, body.site-fellowships .sitebar { max-width: none; }
+.sitebar .brand { font-weight: 650; font-size: 16px; color: var(--color-fg); text-decoration: none; margin-right: 4px; }
+.sitebar nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 1 1 auto; }
+.sitebar nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--color-fg); text-decoration: none; font-weight: 500; font-size: 15px; }
+.sitebar nav a:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.sitebar nav a[aria-current="page"] { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 650; }
+.sitebar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sitebar .inst-logo { height: 22px; width: auto; background: #fff; padding: 5px 8px; border-radius: 6px; flex: none; }
+@media (max-width: 560px) { .sitebar .inst-logo { display: none; } .sitebar nav a { padding: 0 9px; } }
+@media print { .sitebar { display: none; } }
 
 </style>
 <script src="/vendor/d3.min.js"></script>
@@ -691,6 +698,7 @@ function rwRunway(rows, opts = {}) {
 </script>
 </head>
 <body class="site-fellowships">
+<div class="sitebar no-print"><a class="brand" href="https://case.williamdeanbtc.com/">Case Lab</a><nav aria-label="Case Lab sites"><a href="https://case.williamdeanbtc.com/">Home</a><a href="https://grants.williamdeanbtc.com/">Grants</a><a href="/" aria-current="page">Fellowships</a><a href="https://radar.williamdeanbtc.com/">Radar</a><a href="https://career.williamdeanbtc.com/">Career</a></nav><img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99"></div>
 <meta name="dash-one-writer">
 <meta name="dash-form" content="dashboard">
 <style>
@@ -797,7 +805,6 @@ function rwRunway(rows, opts = {}) {
 <div class="gt">
   <div id="congrats" data-draw="congrats" role="status" aria-live="polite"></div>
   <header id="top">
-    <img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99">
     <h1>Case Lab fellowships tracker</h1>
     <p class="lede">Fellowships and awards that Case Lab postdocs, grad students, technicians and undergrads could apply for. Each row says who it is for and whether non-US citizens can apply; most need a letter from Lindsay, so tell her early. Next deadline: <b data-draw="next-name" data-source="upcoming" data-row="0" data-field="opportunity" class="dash-skeleton">—</b> on <b data-draw="next-date" data-source="upcoming" data-row="0" data-field="deadline_date" class="dash-skeleton">—</b>, <span data-draw="next-days" class="dash-skeleton">—</span>.</p>
     <div class="actions no-print">

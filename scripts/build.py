@@ -24,6 +24,16 @@ RUNWAY = (root / 'src/runway.js').read_text().replace('export { RW_START, rwYear
 assert 'export ' not in RUNWAY, 'runway.js: only the last line may export'
 RULES += '\n' + RUNWAY
 
+# The slim bar at the top of every site: links the five sites together.
+SITES = [('hub', 'Home', 'https://case.williamdeanbtc.com/'), ('grants', 'Grants', 'https://grants.williamdeanbtc.com/'),
+         ('fellowships', 'Fellowships', 'https://fellowships.williamdeanbtc.com/'), ('radar', 'Radar', 'https://radar.williamdeanbtc.com/'),
+         ('career', 'Career', 'https://career.williamdeanbtc.com/')]
+def sitebar(site):
+    links = ''.join(f'<a href="{"/" if k == site else url}"{" aria-current=\"page\"" if k == site else ""}>{name}</a>' for k, name, url in SITES)
+    return ('<div class="sitebar no-print"><a class="brand" href="https://case.williamdeanbtc.com/">Case Lab</a>'
+            f'<nav aria-label="Case Lab sites">{links}</nav>'
+            '<img class="inst-logo" src="/vendor/mit-logo.png" alt="Massachusetts Institute of Technology" width="505" height="99"></div>')
+
 def page(body_file, title, foot, out, strict=True, site='grants'):
     body = (root / 'scripts' / body_file).read_text()
     for a, b in FIXES:
@@ -54,6 +64,7 @@ def page(body_file, title, foot, out, strict=True, site='grants'):
 </script>
 </head>
 <body class="site-{site}">
+{sitebar(site)}
 {body}
 <p class="site-foot">{foot}</p>
 </body>
@@ -84,6 +95,7 @@ radar = f"""<!DOCTYPE html>
 </style>
 </head>
 <body class="site-radar">
+{sitebar('radar')}
 {(root / 'scripts/radar-body.html').read_text()}
 <p class="site-foot">Private page for the Case Lab. Sources: PubMed, bioRxiv and PubMed Central citation links, checked every Monday. Summaries are written by AI from the abstracts; open the paper before relying on one.</p>
 </body>
@@ -107,6 +119,7 @@ career = f"""<!DOCTYPE html>
 </style>
 </head>
 <body class="site-career">
+{sitebar('career')}
 {(root / 'scripts/career-body.html').read_text()}
 <p class="site-foot">Private page for Lindsay Case and William Dean. Papers from PubMed and citations from NIH iCite, checked once a day; awards and honors from the grant tracker.</p>
 </body>
@@ -130,6 +143,7 @@ hubp = f"""<!DOCTYPE html>
 </style>
 </head>
 <body class="site-hub">
+{sitebar('hub')}
 {(root / 'scripts/hub-body.html').read_text()}
 <p class="site-foot">Private page for Lindsay Case and William Dean. It reads the grants, fellowships, career and radar sites each time it opens; ticks are shared between you.</p>
 </body>
