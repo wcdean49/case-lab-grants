@@ -515,11 +515,14 @@ async function stageRank(env, week, s) {
 const RUN = { pubmed: stagePubmed, biorxiv: stageBiorxiv, cites: stageCites, watch: stageWatch, rank: stageRank };
 
 // Runs the next stage that isn't done for this week. Returns what it did.
-export async function runStep(env, week = mondayOf()) {
+// done: stages the page has already seen finish. KV can take up to a minute to
+// show a write, so a stage in done that isn't readable yet means wait, not redo.
+export async function runStep(env, week = mondayOf(), done = []) {
   const s = await getSettings(env);
   for (const st of STAGES) {
     const key = `radar:st:${week}:${st}`;
     if (await env.STORE.get(key)) continue;
+    if (done.includes(st)) return { week, stage: null, wait: true, done: false, errors: [] };
     let out;
     try { out = await RUN[st](env, week, s); } catch (e) { out = { errors: [`${st}: ${errMsg(e)}`] }; }
     await env.STORE.put(key, JSON.stringify(out), { expirationTtl: 45 * 86400 });
