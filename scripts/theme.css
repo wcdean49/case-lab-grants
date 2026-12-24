@@ -303,3 +303,6 @@ body.site-grants .sitebar, body.site-fellowships .sitebar { max-width: none; }
 .sitebar .inst-logo { height: 22px; width: auto; background: #fff; padding: 5px 8px; border-radius: 6px; flex: none; }
 @media (max-width: 560px) { .sitebar .inst-logo { display: none; } .sitebar nav a { padding: 0 9px; } }
 @media print { .sitebar { display: none; } }
+
+.gt .pp-gaps { margin: 8px 0 12px; padding-left: 1.2em; columns: 2 18rem; font-size: var(--cds-font-size-caption); }
+.gt #roster-gaps { border-left: 4px solid var(--accent); }

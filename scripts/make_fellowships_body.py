@@ -78,7 +78,7 @@ rep('''          <th data-field="amount">Amount details</th>
 s, n = re.subn(r'const NC = (\d+);', lambda m: 'const NC = %d;' % (int(m.group(1)) + 2), s); assert n == 1  # +Who, Citizenship, Could apply, Length; -Category, Restrictions
 rep("tr.append(td(r.category_short), nm, GT.restrictCell(r), td(String(GT.score(r)), 'num'),",
     "tr.append(nm, GT.whoCell ? GT.whoCell(r) : td(r.who, 'wide'), td(r.citizenship), GT.couldCell ? GT.couldCell(r) : td(''), td(String(GT.score(r)), 'num'),")
-rep("td(r.amount, 'wide'), td(r.effort), fit,", "td(r.amount, 'wide'), td(r.length), td(r.effort), fit,")
+rep("td(r.amount, 'wide inpanel'), td(r.effort), fit,", "td(r.amount, 'wide inpanel'), td(r.length), td(r.effort), fit,")
 rep("      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();\n",
     "      if (key === 'opportunity') return (r.opportunity || '').toLowerCase();\n"
     "      if (key === 'who' || key === 'citizenship') return (r[key] || '').toLowerCase() || null;\n")
@@ -125,8 +125,8 @@ s, n = re.subn(r'(<summary>)[^<]*(</summary>\s*<ul>).*?(</ul>)', lambda m: m.gro
     ''' + m.group(3), s, count=1, flags=re.S)
 assert n == 1
 # People tab: one card per lab member, with the roster table under it.
-rep('<button type="button" role="tab" data-tab="progress">Progress</button>',
-    '<button type="button" role="tab" data-tab="progress">Progress</button>\n    <button type="button" role="tab" data-tab="people">People</button>')
+rep('<button type="button" role="tab" data-tab="">Tracker</button>',
+    '<button type="button" role="tab" data-tab="people">People</button>\n    <button type="button" role="tab" data-tab="">Tracker</button>')
 rep('  <section id="roster" class="no-print">', (root / 'scripts/fellowships-people.html').read_text() + '\n  <section id="roster" class="no-print">')
 rep('<div class="muted">From the Owner box.</div>', '<div class="muted">From the Applicant menu.</div>')
 n = s.count('>Owner</th>'); assert n >= 5, n

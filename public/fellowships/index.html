@@ -313,6 +313,9 @@ body.site-grants .sitebar, body.site-fellowships .sitebar { max-width: none; }
 @media (max-width: 560px) { .sitebar .inst-logo { display: none; } .sitebar nav a { padding: 0 9px; } }
 @media print { .sitebar { display: none; } }
 
+.gt .pp-gaps { margin: 8px 0 12px; padding-left: 1.2em; columns: 2 18rem; font-size: var(--cds-font-size-caption); }
+.gt #roster-gaps { border-left: 4px solid var(--accent); }
+
 </style>
 <script src="/vendor/d3.min.js"></script>
 <script>
@@ -754,6 +757,34 @@ function rwRunway(rows, opts = {}) {
 .gt tr.row:hover td { background: var(--color-panel); }
 .gt tr.row.open td { background: var(--color-panel); border-bottom-color: transparent; }
 .gt .caret { display: inline-block; width: 1em; color: var(--color-fg-muted); }
+.gt #opp-table th[data-field="amount"], .gt #opp-table th[data-field="next_step"], .gt #opp-table th[data-field="note"], .gt #opp-table td.inpanel { display: none; }
+.gt #opp-table tr.detail { position: fixed; top: 0; right: 0; bottom: 0; width: min(540px, 100vw); box-sizing: border-box; z-index: 60; display: block; overflow-y: auto; margin: 0; padding: 0; background: var(--color-panel); border: 0; border-left: 1px solid var(--color-border-line); box-shadow: -14px 0 36px rgba(20,18,12,.18); }
+.gt #opp-table tr.detail > td { display: block; padding: 20px 22px 28px; }
+.gt #opp-table tr.detail .dlayout, .gt #opp-table tr.detail .dlayout .about { grid-template-columns: 1fr; }
+.gt .dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; position: sticky; top: -20px; background: var(--color-panel); padding: 20px 0 8px; margin-top: -20px; z-index: 1; }
+.gt .dhead h3 { margin: 0; font-size: 1.2rem; line-height: 1.25; }
+.gt .dfacts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 16px; }
+.gt #opp-table tr.row { cursor: pointer; }
+.gt #opp-table tr.row.open td { background: color-mix(in srgb, var(--accent) 10%, var(--color-panel)); }
+/* Decide next and pipeline */
+.gt .dn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 12px; margin-top: 12px; }
+.gt .dn { border: 1px solid var(--color-border-line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--color-bg, transparent); }
+.gt .dn .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.gt .dn .nm { font: inherit; font-weight: 650; text-align: left; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; }
+.gt .dn .sc { flex: none; font-weight: 650; font-size: 13px; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 7px; }
+.gt .dn .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--cds-font-size-caption); }
+.gt .dn .meta .soon { color: var(--color-bad); font-weight: 600; } .gt .dn .meta .mid { color: var(--color-warn, #9a5200); font-weight: 600; }
+.gt .dn .acts { display: flex; gap: 6px; margin-top: auto; }
+.gt .dn .acts .btn { flex: 1; min-height: 38px; }
+.gt .dn .acts .btn.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .gt .dn .acts .btn.go { color: #10100f; } }
+.gt .pl-board { display: grid; grid-template-columns: repeat(4, minmax(11rem, 1fr)); gap: 12px; margin-top: 12px; min-width: 46rem; }
+.gt .pl-col { background: color-mix(in srgb, var(--color-fg) 5%, transparent); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 6rem; }
+.gt .pl-col > .hd { display: flex; justify-content: space-between; font-size: var(--cds-font-size-caption); font-weight: 650; padding: 0 2px; }
+.gt .pl-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.gt .pl-card .nm { font: inherit; font-weight: 600; font-size: var(--cds-font-size-caption); text-align: left; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.gt .pl-card .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+body.site-fellowships .gt #decide, body.site-fellowships .gt #pipeline { display: none; }
 .gt tr.detail td { background: var(--color-panel); padding: var(--cds-pad-md) var(--cds-pad-lg) var(--cds-pad-lg); }
 .gt .dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--cds-gap-md) var(--cds-gap-lg); }
 .gt .dgrid h4 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
@@ -820,9 +851,9 @@ function rwRunway(rows, opts = {}) {
     </div>
   </header>
   <nav class="tabs no-print" id="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" data-tab="people">People</button>
     <button type="button" role="tab" data-tab="">Tracker</button>
     <button type="button" role="tab" data-tab="progress">Progress</button>
-    <button type="button" role="tab" data-tab="people">People</button>
     <button type="button" role="tab" data-tab="burn">Burn-down</button>
     <button type="button" role="tab" data-tab="materials">Materials</button>
   </nav>
@@ -892,6 +923,18 @@ function rwRunway(rows, opts = {}) {
     <div class="card kpi" id="kpi-90"><div class="lab">Deadlines in next 90 days</div><div class="val dash-skeleton" data-draw="k-90" data-source="summary" data-row="0" data-field="due_90_days">—</div></div>
     <div class="card kpi" id="kpi-prog"><div class="lab">In progress (planned, drafting, submitted)</div><div class="val dash-skeleton" data-draw="k-prog" data-source="summary" data-row="0" data-field="in_progress">—</div></div>
     <div class="card kpi" id="kpi-year"><div class="lab">Awarded</div><div class="val" data-draw="k-year">—</div><div class="sub muted" data-draw="k-year-sub"></div></div>
+  </section>
+
+  <section id="decide" class="card no-print">
+    <h2>Decide next</h2>
+    <div class="muted" data-draw="decide-note"></div>
+    <div class="dn-grid" data-draw="decide"></div>
+  </section>
+
+  <section id="pipeline" class="card no-print">
+    <h2>Pipeline</h2>
+    <div class="muted" data-draw="pipeline-note"></div>
+    <div class="scroll"><div class="pl-board" data-draw="pipeline"></div></div>
   </section>
 
   <section id="print90" class="print-only">
@@ -1074,6 +1117,7 @@ function rwRunway(rows, opts = {}) {
       <p class="muted">One card per person on the lab roster (edit it at the bottom of this tab). "Eligible now" uses the same rules as the Could apply column; "(?)" means a roster detail is missing. Applications count toward a person when they are picked in the Applicant menu. Citizenship and visa answers are used for matching only and are not shown on the cards. Everyone who can sign in to this site sees this tab.</p>
     </div>
     <div class="kpis" data-draw="pp-kpis"></div>
+    <div class="card" id="roster-gaps" data-draw="pp-gaps" hidden></div>
     <div class="card" id="newhire"><h2>New-hire plan</h2><div class="muted">For anyone who joined in the last 6 months, or any postdoc with no application yet: the two fellowships to go for first, picked by the eligibility window that closes soonest, then the next deadline. Uses the roster's role, PhD date and start date.</div><div data-draw="newhire"></div></div>
     <div class="two">
       <div class="card" id="letters"><h2>Letters Lindsay owes</h2><div class="muted">Every fellowship marked Planned or Drafting with a deadline ahead. Ask Lindsay by the "Ask by" date (6 weeks before the deadline); her letter or sponsor statement is due 2 weeks before. Rows in red fall in a two-week stretch with three or more letters due.</div><div class="scroll"><table><thead><tr><th>Letter due</th><th>Fellowship</th><th>Applicant</th><th>Ask by</th><th>Deadline</th><th>Status</th></tr></thead><tbody data-draw="letters"></tbody></table></div></div>
@@ -1504,6 +1548,73 @@ dash.draw('whatsnew', (sec) => {
   sec.replaceChildren(...out);
 });
 
+// Decide next: the best-scoring open grants due within six months that nobody has decided on.
+// Pipeline: grants with a status, by how far along they are.
+(() => {
+  if (document.body.classList.contains('site-fellowships')) return;
+  const PIPE = ['Considering', 'Planned', 'Drafting', 'Submitted'];
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (text, cls, fn, label) => { const b = mk('button', 'btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); b.onclick = fn; return b; };
+  const open = (r) => () => { if (GT.findRow) GT.findRow(r.id); };
+  const dueText = (r, d) => (r.deadline_date ? new Date(r.deadline_date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) + (r.date_status === 'confirmed' ? '' : ' (est.)') : (r.next_deadline || 'No fixed date'));
+  const pick = () => {
+    const o = dash.data('opportunities'); if (o.status !== 'ok') return null;
+    const sm = GT.statusMap(); const dm = GT.daysMap();
+    const live = o.data.filter((r) => !GT.expired(r));
+    const undecided = live.filter((r) => { const s = (sm.get(r.id) || {}).status; const d = dm.get(r.id); return (!s || s === 'Not started') && d != null && d >= 0 && d <= 183; })
+      .sort((a, b) => GT.score(b) - GT.score(a) || dm.get(a.id) - dm.get(b.id));
+    return { sm, dm, live, undecided };
+  };
+  dash.draw('decide-note', (el) => {
+    const p = pick(); if (!p) { el.textContent = ''; return; }
+    el.textContent = `The best-scoring grants with a deadline in the next six months and no decision yet (${Math.min(9, p.undecided.length)} of ${p.undecided.length} shown). Apply marks it Planned, Maybe marks it Considering, Skip marks it Not pursuing. Click a name for details. Every choice can be changed in the Status column below.`;
+  });
+  dash.draw('decide', (el) => {
+    const p = pick(); if (!p) { el.replaceChildren(); return; }
+    if (!p.undecided.length) { el.replaceChildren(mk('p', 'muted', 'Nothing waiting for a decision in the next six months. New grants appear here after the Monday search.')); return; }
+    el.replaceChildren(...p.undecided.slice(0, 9).map((r) => {
+      const d = p.dm.get(r.id);
+      const card = mk('div', 'dn'); const top = mk('div', 'top');
+      const nm = mk('button', 'nm', r.opportunity); nm.type = 'button'; nm.onclick = open(r);
+      const sc = mk('span', 'sc', String(GT.score(r))); sc.title = 'Grant score, 0 to 100';
+      top.append(nm, sc);
+      const meta = mk('div', 'meta');
+      meta.append(mk('span', d <= 30 ? 'soon' : d <= 90 ? 'mid' : '', dueText(r, d)), mk('span', 'muted', `${d} days left`), mk('span', '', r.total_usd ? GT.money(Number(r.total_usd)) : 'Amount not stated'));
+      const tags = mk('div', 'meta');
+      const chip = mk('span', 'chip'); const sw = mk('i', 'sw'); sw.style.background = GT.fitColor(r.fit_level); chip.append(sw, r.fit_level + ' fit'); tags.append(chip, mk('span', 'muted', r.category_short || ''));
+      const it = GT.internalText(r); if (it) tags.append(mk('span', 'muted', it));
+      const acts = mk('div', 'acts');
+      acts.append(btn('Apply', 'go', () => GT.saveField(r.id, 'status', 'Planned'), 'Apply: ' + r.opportunity), btn('Maybe', '', () => GT.saveField(r.id, 'status', 'Considering'), 'Maybe: ' + r.opportunity), btn('Skip', '', () => GT.saveField(r.id, 'status', 'Not pursuing'), 'Skip: ' + r.opportunity));
+      card.append(top, meta, tags, acts); return card;
+    }));
+  });
+  dash.draw('pipeline-note', (el) => {
+    const p = pick(); if (!p) { el.textContent = ''; return; }
+    const skipped = p.live.filter((r) => (p.sm.get(r.id) || {}).status === 'Not pursuing').length;
+    el.textContent = 'Grants with a decision, by how far along they are.' + (skipped ? ` ${skipped} marked Not pursuing; set the Status filter below to Not pursuing to see them.` : '');
+  });
+  dash.draw('pipeline', (el) => {
+    const p = pick(); if (!p) { el.replaceChildren(); return; }
+    const hint = { Considering: 'Maybe puts a grant here.', Planned: 'Apply puts a grant here.', Drafting: 'Nothing being written.', Submitted: 'Nothing waiting on an answer.' };
+    el.replaceChildren(...PIPE.map((s, i) => {
+      const rows = p.live.filter((r) => (p.sm.get(r.id) || {}).status === s).sort((a, b) => (p.dm.get(a.id) ?? 1e9) - (p.dm.get(b.id) ?? 1e9));
+      const col = mk('div', 'pl-col'); const hd = mk('div', 'hd'); hd.append(mk('span', '', s), mk('span', '', String(rows.length))); col.append(hd);
+      if (!rows.length) col.append(mk('div', 'muted', hint[s]));
+      rows.forEach((r) => {
+        const d = p.dm.get(r.id); const card = mk('div', 'pl-card');
+        const nm = mk('button', 'nm', r.opportunity); nm.type = 'button'; nm.onclick = open(r);
+        const acts = mk('div', 'acts');
+        if (i < PIPE.length - 1) acts.append(btn('Move to ' + PIPE[i + 1], 'sm', () => GT.saveField(r.id, 'status', PIPE[i + 1]), `Move ${r.opportunity} to ${PIPE[i + 1]}`));
+        acts.append(btn('Undo', 'sm', () => GT.saveField(r.id, 'status', i ? PIPE[i - 1] : 'Not started'), `Move ${r.opportunity} back`));
+        card.append(nm, mk('div', 'muted', s === 'Submitted' ? 'Waiting on an answer' : `${dueText(r, d)}${d != null && d >= 0 ? ' · ' + d + ' days left' : ''}`), acts);
+        col.append(card);
+      });
+      return col;
+    }));
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && GT.open.size && !/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) { GT.open.clear(); dash.draw('opps'); } });
+})();
+
 dash.draw('count', (el) => {
   const o = dash.data('opportunities');
   if (o.status !== 'ok') { el.textContent = ''; return; }
@@ -1613,7 +1724,7 @@ dash.draw('timeline', (box) => {
   svg.append('text').attr('x', tx).attr('y', m.t - 8).attr('text-anchor', 'middle').style('fill', 'var(--cds-chart-reference)').style('font-weight', 600).text('Today');
   const usd = (r) => Number((byId.get(r.id) || {}).total_usd) || 0;
   const open = (r) => {
-    GT.open.add(r.id);
+    GT.open.clear(); GT.open.add(r.id);
     dash.draw('opps');
     const row = document.querySelector(`#opp-table tr[data-key="${encodeURIComponent(r.id)}"]`);
     if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1672,8 +1783,20 @@ dash.draw('opps', (tb) => {
     const tr = document.createElement('tr'); tr.className = 'detail';
     const c = document.createElement('td'); c.colSpan = NC;
     // Three columns: about the funder, your entries, the checklist.
+    const head = document.createElement('div'); head.className = 'dhead';
+    const ttl = document.createElement('h3'); ttl.textContent = r.opportunity;
+    const cls = document.createElement('button'); cls.type = 'button'; cls.className = 'btn'; cls.textContent = 'Close'; cls.setAttribute('aria-label', 'Close details for ' + r.opportunity);
+    cls.onclick = () => { GT.open.delete(r.id); dash.draw('opps'); };
+    head.append(ttl, cls);
+    const facts = document.createElement('div'); facts.className = 'dfacts';
+    const fchip = document.createElement('span'); fchip.className = 'chip'; const fsw = document.createElement('i'); fsw.className = 'sw'; fsw.style.background = GT.fitColor(r.fit_level); fchip.append(fsw, r.fit_level + ' fit');
+    const dl = GT.daysMap().get(r.id);
+    const fact = (s) => { const x = document.createElement('span'); x.textContent = s; return x; };
+    facts.append(fchip, ...[`Score ${GT.score(r)}`, dl == null ? 'No fixed date' : `${dl} days left`, r.category_short || ''].filter(Boolean).map(fact));
+    c.append(head, facts);
     const g = document.createElement('div'); g.className = 'dlayout';
     const about = document.createElement('div'); about.className = 'dgrid about';
+    about.append(block('Why it fits', r.fit), block('Next deadline', [r.next_deadline, GT.internalText(r)].filter(Boolean).join('. ')), block('Amount details', r.amount));
     about.append(block('What the application involves', r.how_to_apply), block('Eligibility and good to know', r.eligibility));
     about.append(block('Length and estimated total', `${r.length || '—'} · ${r.total_usd ? GT.money(Number(r.total_usd)) + ' (estimate)' : 'no amount stated'}`));
     const src = document.createElement('div');
@@ -1685,6 +1808,7 @@ dash.draw('opps', (tb) => {
     src.append(h, p); about.append(src);
     const ent = document.createElement('div'); ent.className = 'entries';
     const field = (label, el) => { const l = document.createElement('label'); l.className = 'ent'; const sp = document.createElement('span'); sp.textContent = label; l.append(sp, el); return l; };
+    ent.append(field('Next step', input(r, 'next_step', 'Next step', 'wide')));
     ent.append(field('Notes', input(r, 'note', 'Add a note', 'wide')));
     const two = document.createElement('div'); two.className = 'ent2';
     two.append(field('Amount awarded', input(r, 'awarded_usd', 'e.g. 60000')), field('Hours spent', input(r, 'hours', 'e.g. 40')));
@@ -1723,7 +1847,7 @@ dash.draw('opps', (tb) => {
     tr.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     tr.onclick = (e) => {
       if (e.target.closest('a, input, select, button')) return;
-      if (GT.open.has(r.id)) GT.open.delete(r.id); else GT.open.add(r.id);
+      if (GT.open.has(r.id)) GT.open.delete(r.id); else { GT.open.clear(); GT.open.add(r.id); }
       dash.draw('opps');
     };
     const nm = td('', 'nm');
@@ -1741,7 +1865,7 @@ dash.draw('opps', (tb) => {
     const chip = document.createElement('span'); chip.className = 'chip';
     const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = GT.fitColor(r.fit_level);
     chip.append(sw, r.fit_level);
-    fit.append(chip, document.createElement('br'), r.fit);
+    fit.append(chip);
     const st = sm.get(r.id) || {};
     const sc = td('');
     const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Status for ' + r.opportunity);
@@ -1750,9 +1874,9 @@ dash.draw('opps', (tb) => {
     sel.onchange = () => GT.saveField(r.id, 'status', sel.value);
     sc.append(sel);
     const oc = td(''); oc.append(GT.ownerField(r.opportunity, (sm.get(r.id) || {}).owner, (v) => GT.saveField(r.id, 'owner', v)));
-    const nc = td(''); nc.append(input(r, 'next_step', 'Next step', 'wide'));
-    const notec = td(''); notec.append(input(r, 'note', 'Notes', 'wide'));
-    tr.append(nm, GT.whoCell ? GT.whoCell(r) : td(r.who, 'wide'), td(r.citizenship), GT.couldCell ? GT.couldCell(r) : td(''), td(String(GT.score(r)), 'num'), dcell, (() => { const c = td(r.next_deadline, 'wide'); const it = GT.internalText(r); if (it) { const d = document.createElement('div'); d.className = 'muted'; d.textContent = it; c.append(d); } return c; })(), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide'), td(r.length), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc, notec);
+    const nc = td('', 'inpanel'); nc.append(input(r, 'next_step', 'Next step', 'wide'));
+    const notec = td('', 'inpanel'); notec.append(input(r, 'note', 'Notes', 'wide'));
+    tr.append(nm, GT.whoCell ? GT.whoCell(r) : td(r.who, 'wide'), td(r.citizenship), GT.couldCell ? GT.couldCell(r) : td(''), td(String(GT.score(r)), 'num'), dcell, (() => { const c = td(r.next_deadline, 'wide'); const it = GT.internalText(r); if (it) { const d = document.createElement('div'); d.className = 'muted'; d.textContent = it; c.append(d); } return c; })(), td(r.total_usd ? '$' + d3.format(',')(Number(r.total_usd)) : 'Not stated', 'num'), td(r.amount, 'wide inpanel'), td(r.length), td(r.effort), fit, td(r.confidence ? r.confidence + '%' : '', 'num'), sc, oc, nc, notec);
     out.push(tr);
     if (isOpen) out.push(detailRow(r));
   };
@@ -1896,10 +2020,13 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     gt.setAttribute('data-tab', t || '');
     document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String((b.getAttribute('data-tab') || '') === (t || ''))));
   };
-  setTab((dash.params() || {}).tab);
+  // The fellowships site opens on People; ?tab=tracker opens its table. The grants site opens on the Tracker.
+  const HOME = document.body.classList.contains('site-fellowships') ? 'people' : '';
+  const fromParam = (v) => (v == null || v === '' ? HOME : v === 'tracker' ? '' : v);
+  setTab(fromParam((dash.params() || {}).tab));
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
     const t = b.getAttribute('data-tab') || '';
-    setTab(t); dash.setParams({ tab: t || null }); window.scrollTo({ top: 0 });
+    setTab(t); dash.setParams({ tab: t === HOME ? null : (t || 'tracker') }); window.scrollTo({ top: 0 });
   }));
 
   // Tint each status menu by its value.
@@ -3618,7 +3745,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     tab('');
     const key = encodeURIComponent(id);
     const look = () => document.querySelector(`#opp-table tr.row[data-key="${key}"]`) || [...document.querySelectorAll(`.gt tr[data-key="${key}"]`)].find((el) => el.offsetParent !== null);
-    GT.open.add(id); dash.draw('opps');
+    GT.open.clear(); GT.open.add(id); dash.draw('opps');
     let row = look();
     if (!row) {
       document.querySelectorAll('.gt #opportunities .filters select').forEach((s) => { if (s.selectedIndex !== 0 && s.id !== 'f-sort') { s.selectedIndex = 0; s.dispatchEvent(new Event('change', { bubbles: true })); } });
@@ -3978,6 +4105,17 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
   });
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // One strip for every missing roster detail, in place of a notice on each card.
+  dash.draw('pp-gaps', (box) => {
+    const list = people(); if (!list) return;
+    const gaps = list.filter((x) => x.missing.length);
+    box.hidden = !gaps.length; if (!gaps.length) { box.replaceChildren(); return; }
+    const h = el('h2', '', `Roster details missing for ${gaps.length} ${gaps.length === 1 ? 'person' : 'people'}`);
+    const note = el('p', 'muted', 'Matches marked "(?)" are uncertain until these are filled in. They are typed once in the lab roster at the bottom of this tab.');
+    const ul = el('ul', 'pp-gaps'); gaps.forEach((x) => { const li = el('li'); li.append(el('b', '', x.name), ': ' + x.missing.join(', ')); ul.append(li); });
+    const go = el('button', 'btn', 'Go to the lab roster'); go.type = 'button'; go.onclick = () => { const r = document.getElementById('roster'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    box.replaceChildren(h, note, ul, go);
+  });
   dash.draw('pp-cards', (box) => {
     const list = people(); if (!list) return;
     if (!list.length) { box.replaceChildren(el('p', 'muted', 'Add people to the lab roster below and their cards appear here.')); return; }
@@ -3995,7 +4133,6 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
       if (p.goal && p.goal !== 'Not sure') snap.push('Goal: ' + p.goal);
       card.append(el('div', 'pp-snap', snap.join(' · ') || 'No details yet'));
       x.alerts.forEach(([k, t]) => card.append(el('div', 'pp-alert ' + k, t)));
-      if (x.missing.length) card.append(el('div', 'pp-alert info', 'Add to the roster for better matches: ' + x.missing.join(', ') + '.'));
       // Next steps
       if (x.active.length) {
         const sec = el('div'); sec.append(el('h4', null, 'Next steps'));
