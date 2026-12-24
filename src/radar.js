@@ -14,6 +14,7 @@
 // KV keys (all in STORE):
 //   radar:settings          topics, labs to watch, her name; edited on the Settings tab
 //   radar:st:<week>:<stage> one stage's output (kept 45 days)
+//   radar:carry:<week>      news from an earlier build of the same week (kept 45 days)
 //   radar:wk:<week>         the finished week shown on the page and in the email
 //   radar:weeks             [{week, matched, topics:{name:n}}] for trends and the archive
 //   radar:cited             {citing pmid: [her pmids]} seen so far
@@ -323,7 +324,9 @@ async function stageCites(env, week, s) {
   const prevMine = (await env.STORE.get('radar:mine', 'json')) || [];
   let mineIds = [];
   try { mineIds = (await esearch(personQuery(s.me) + ` AND ${s.me.since}:3000[dp]`, 300, 'pub_date')).ids; } catch (e) { errors.push('Her papers: ' + errMsg(e)); }
-  if (!mineIds.length) return { errors: errors.concat(errors.length ? [] : ['No papers found for her name; check Settings']), new_citations: [], mine_new: [] };
+  // News an earlier build of this week already found; it is no longer "new" to KV.
+  const carry = await getCarry(env, week);
+  if (!mineIds.length) return { errors: errors.concat(errors.length ? [] : ['No papers found for her name; check Settings']), first_run: carry.first_run, new_citations: carry.citations, mine_new: carry.mine_new };
   // "Cited in": PubMed Central papers that cite each of hers (one call for all).
   const cited = {}; const counts = {};
   try {
@@ -350,15 +353,18 @@ async function stageCites(env, week, s) {
   // On the first run everything is "new", so only the last 30 days count as news.
   const recent = (d) => !firstRun || (d && d >= iso(Date.parse(w.to) - 30 * DAY));
   const titleOf = new Map(mine.map((m) => [m.pmid, m.title]));
-  const newCitations = newCiting.map((c) => meta.get(c)).filter((m) => m && recent(m.date))
+  const freshCitations = newCiting.map((c) => meta.get(c)).filter((m) => m && recent(m.date))
     .map((m) => ({ ...m, cites: cited[m.pmid].map((x) => ({ pmid: x, title: titleOf.get(x) || x })) }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const newCitations = mergeBy('pmid', freshCitations, carry.citations.filter((m) => m.cites.some((x) => mineSet.has(x.pmid))))
     .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40);
-  const mineNew = mineIds.filter((id) => !known.has(id)).map((id) => meta.get(id)).filter((m) => m && (prevMine.length ? true : recent(m.date)));
+  const freshMine = mineIds.filter((id) => !known.has(id)).map((id) => meta.get(id)).filter((m) => m && (prevMine.length ? true : recent(m.date)));
+  const mineNew = mergeBy('pmid', freshMine, carry.mine_new.filter((m) => mineSet.has(m.pmid)));
   if (!errors.length || Object.keys(cited).length) {
     await env.STORE.put('radar:cited', JSON.stringify({ ...(prevCited || {}), ...cited }));
     await env.STORE.put('radar:mine', JSON.stringify(mine));
   }
-  return { first_run: firstRun, total_citing: Object.keys(cited).length, mine_count: mine.length, new_citations: newCitations, mine_new: mineNew, errors };
+  return { first_run: firstRun || carry.first_run, total_citing: Object.keys(cited).length, mine_count: mine.length, new_citations: newCitations, mine_new: mineNew, errors };
 }
 
 // ---- Preprints we follow until they are published -------------------------
@@ -406,7 +412,7 @@ async function stageWatch(env, week, s) {
   const keep = iso(Date.now() - 365 * DAY);
   all = all.filter((x) => !x.published || (x.published_on || '') >= keep).slice(-400);
   await env.STORE.put('radar:pp', JSON.stringify(all));
-  return { following: all.filter((x) => !x.published).length, published, errors };
+  return { following: all.filter((x) => !x.published).length, published: mergeBy('doi', published, (await getCarry(env, week)).published), errors };
 }
 
 // ---- Rank, pick and summarize ---------------------------------------------
@@ -530,7 +536,22 @@ export async function runStep(env, week = mondayOf(), done = []) {
   }
   return { week, stage: null, done: true, errors: [] };
 }
+const mergeBy = (key, a, b) => { const have = new Set(a.map((x) => x[key])); return a.concat(b.filter((x) => !have.has(x[key]))); };
+async function getCarry(env, week) {
+  return { first_run: false, citations: [], mine_new: [], published: [], ...(await env.STORE.get('radar:carry:' + week, 'json')) };
+}
+// Starts a week over. "New" citations, papers and published preprints are found by
+// comparing with what KV has seen, so keep what this week's earlier build found.
 export async function restartWeek(env, week) {
+  const [ct, wt, old] = await Promise.all([env.STORE.get(`radar:st:${week}:cites`, 'json'), env.STORE.get(`radar:st:${week}:watch`, 'json'), getCarry(env, week)]);
+  if (ct || wt) {
+    await env.STORE.put('radar:carry:' + week, JSON.stringify({
+      first_run: old.first_run || !!(ct && ct.first_run),
+      citations: mergeBy('pmid', (ct && ct.new_citations) || [], old.citations),
+      mine_new: mergeBy('pmid', (ct && ct.mine_new) || [], old.mine_new),
+      published: mergeBy('doi', (wt && wt.published) || [], old.published),
+    }), { expirationTtl: 45 * 86400 });
+  }
   await Promise.all(STAGES.map((st) => env.STORE.delete(`radar:st:${week}:${st}`)));
 }
 
