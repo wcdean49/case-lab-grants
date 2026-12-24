@@ -371,6 +371,28 @@ body.site-fellowships .gt #decide, body.site-fellowships .gt #pipeline { display
       <input type="search" id="f-q" placeholder="Search" aria-label="Search opportunities">
       <span class="muted" data-draw="count"></span>
     </div>
+    <details class="st-legend" id="status-legend" open>
+      <summary>What each status means</summary>
+      <div class="st-groups">
+        <div><h3>Before you apply</h3><dl>
+          <dt><span class="st-pill" data-s="Not started">Not started</span></dt><dd><span class="use">Nobody has decided yet. Every grant starts here.</span> <span class="why">Shows under Decide next once its deadline is within six months.</span></dd>
+          <dt><span class="st-pill" data-s="Considering">Considering</span></dt><dd><span class="use">It looks possible, but nobody has committed. Same as Maybe under Decide next.</span> <span class="why">Leaves Decide next. Its deadline shows on the Home page from 60 days out.</span></dd>
+          <dt><span class="st-pill" data-s="Planned">Planned</span></dt><dd><span class="use">You have decided to apply, but writing has not started. Same as Apply under Decide next.</span> <span class="why">Counts as money in progress. Unticked checklist items are flagged in the last three weeks.</span></dd>
+          <dt><span class="st-pill" data-s="Drafting">Drafting</span></dt><dd><span class="use">Someone is writing the application now.</span> <span class="why">Keeps the same reminders as Planned and shows that work is under way.</span></dd>
+        </dl></div>
+        <div><h3>After you apply</h3><dl>
+          <dt><span class="st-pill" data-s="Submitted">Submitted</span></dt><dd><span class="use">The application is in and you are waiting for an answer.</span> <span class="why">Moves to "In progress: applied". The Monday email flags it if the answer is overdue.</span></dd>
+          <dt><span class="st-pill" data-s="Awarded">Awarded</span></dt><dd><span class="use">The funder said yes.</span> <span class="why">Counts as a win in the success rate. Type the amount awarded so the totals are right.</span></dd>
+          <dt><span class="st-pill" data-s="Rejected">Rejected</span></dt><dd><span class="use">You applied and were not funded, with no plan yet to reapply.</span> <span class="why">Counts in the success rate and asks you for a next step on the Progress tab.</span></dd>
+          <dt><span class="st-pill" data-s="Rejected, will try again">Rejected, will try again</span></dt><dd><span class="use">You applied, were not funded, and intend to reapply.</span> <span class="why">Also counts in the success rate, but stays in the grant list tagged "try again".</span></dd>
+        </dl></div>
+        <div><h3>Not applying</h3><dl>
+          <dt><span class="st-pill" data-s="Declined">Declined</span></dt><dd><span class="use">You were turned down before a full application. For example, MIT picked someone else for its slot, or the funder did not invite a full proposal.</span> <span class="why">Stops the reminders and stays out of the success rate.</span></dd>
+          <dt><span class="st-pill" data-s="Not pursuing">Not pursuing</span></dt><dd><span class="use">The lab chose not to apply: poor fit, not eligible, bad timing or too much work. Same as Skip under Decide next.</span> <span class="why">Stops the reminders and stays out of the success rate. Put the reason in Notes for next year.</span></dd>
+        </dl></div>
+      </div>
+      <p>Changing a submitted application back to a status that is not under "After you apply" clears its submitted and answer dates and takes it out of the success rate.</p>
+    </details>
     <p class="warn" id="unsaved" hidden>That change wasn't saved. Only editors of this dashboard can change status, owner, next step or notes.</p>
     <div class="scroll">
       <table id="opp-table" data-source="opportunities" data-row-key="id">
@@ -1338,8 +1360,16 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     setTab(t); dash.setParams({ tab: t === HOME ? null : (t || 'tracker') }); window.scrollTo({ top: 0 });
   }));
 
-  // Tint each status menu by its value.
-  const tint = (sel) => { if (GT.STATUSES.includes(sel.value)) sel.setAttribute('data-s', sel.value); else sel.removeAttribute('data-s'); };
+  // Tint each status menu by its value, and show that status's meaning (from the legend) on hover.
+  const meaning = new Map([...document.querySelectorAll('#status-legend dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.querySelector('.use').textContent]));
+  const tint = (sel) => {
+    if (GT.STATUSES.includes(sel.value)) { sel.setAttribute('data-s', sel.value); sel.title = meaning.get(sel.value) || ''; } else { sel.removeAttribute('data-s'); sel.removeAttribute('title'); }
+  };
+  // The legend starts open (closed on phones, where it fills the screen) and then stays how each person leaves it.
+  const legend = document.getElementById('status-legend');
+  let kept = null; try { kept = localStorage.getItem('status-legend'); } catch (e) { /* storage blocked */ }
+  legend.open = kept ? kept === 'open' : !matchMedia('(max-width: 640px)').matches;
+  legend.addEventListener('toggle', () => { try { localStorage.setItem('status-legend', legend.open ? 'open' : 'closed'); } catch (e) { /* storage blocked */ } });
   dash.onData(() => document.querySelectorAll('.gt select.dash-select').forEach(tint));
   document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('.gt select.dash-select')) tint(e.target); });
 

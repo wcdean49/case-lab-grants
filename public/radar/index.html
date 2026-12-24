@@ -239,18 +239,18 @@ body .gt .kpi .val { font-family: var(--font-anthropic-sans); font-weight: 650; 
 body .gt table, body .gt .kpi, body .gt .up .dl { font-variant-numeric: tabular-nums; }
 /* P3 status pills */
 body .gt select.dash-select[data-s] { -webkit-appearance: none; appearance: none; border-radius: 999px; border-width: 1px !important; border-left-width: 1px !important; font-weight: 600; padding: 4px 28px 4px 12px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; cursor: pointer; }
-body .gt select[data-s="Considering"] { background-color: rgba(90,110,140,.16); color: #46597a; }
-body .gt select[data-s="Planned"] { background-color: rgba(42,127,184,.16); color: #1f6596; }
-body .gt select[data-s="Drafting"] { background-color: rgba(201,150,43,.2); color: #7d5c12; }
-body .gt select[data-s="Submitted"] { background-color: rgba(80,90,200,.16); color: #3d46a8; }
-body .gt select[data-s="Awarded"] { background-color: rgba(47,140,80,.2); color: #22693c; }
-body .gt select[data-s="Rejected"] { background-color: rgba(179,38,30,.14); color: #9a2019; }
-body .gt select[data-s="Rejected, will try again"] { background-color: rgba(208,100,59,.18); color: #9d4824; }
-body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background-color: rgba(120,120,120,.14); color: #5f5b54; }
+body .gt select[data-s="Considering"], body .gt .st-pill[data-s="Considering"] { background-color: rgba(90,110,140,.16); color: #46597a; }
+body .gt select[data-s="Planned"], body .gt .st-pill[data-s="Planned"] { background-color: rgba(42,127,184,.16); color: #1f6596; }
+body .gt select[data-s="Drafting"], body .gt .st-pill[data-s="Drafting"] { background-color: rgba(201,150,43,.2); color: #7d5c12; }
+body .gt select[data-s="Submitted"], body .gt .st-pill[data-s="Submitted"] { background-color: rgba(80,90,200,.16); color: #3d46a8; }
+body .gt select[data-s="Awarded"], body .gt .st-pill[data-s="Awarded"] { background-color: rgba(47,140,80,.2); color: #22693c; }
+body .gt select[data-s="Rejected"], body .gt .st-pill[data-s="Rejected"] { background-color: rgba(179,38,30,.14); color: #9a2019; }
+body .gt select[data-s="Rejected, will try again"], body .gt .st-pill[data-s="Rejected, will try again"] { background-color: rgba(208,100,59,.18); color: #9d4824; }
+body .gt select[data-s="Declined"], body .gt .st-pill[data-s="Declined"], body .gt select[data-s="Not pursuing"], body .gt .st-pill[data-s="Not pursuing"] { background-color: rgba(120,120,120,.14); color: #5f5b54; }
 @media (prefers-color-scheme: dark) {
-  body .gt select[data-s="Considering"] { color: #a9bbd8; } body .gt select[data-s="Planned"] { color: #8cc4ec; } body .gt select[data-s="Drafting"] { color: #ecc56d; }
-  body .gt select[data-s="Submitted"] { color: #a9afff; } body .gt select[data-s="Awarded"] { color: #86d6a2; } body .gt select[data-s="Rejected"] { color: #f19a93; }
-  body .gt select[data-s="Rejected, will try again"] { color: #f2ab8a; } body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { color: #bdb8ae; }
+  body .gt select[data-s="Considering"], body .gt .st-pill[data-s="Considering"] { color: #a9bbd8; } body .gt select[data-s="Planned"], body .gt .st-pill[data-s="Planned"] { color: #8cc4ec; } body .gt select[data-s="Drafting"], body .gt .st-pill[data-s="Drafting"] { color: #ecc56d; }
+  body .gt select[data-s="Submitted"], body .gt .st-pill[data-s="Submitted"] { color: #a9afff; } body .gt select[data-s="Awarded"], body .gt .st-pill[data-s="Awarded"] { color: #86d6a2; } body .gt select[data-s="Rejected"], body .gt .st-pill[data-s="Rejected"] { color: #f19a93; }
+  body .gt select[data-s="Rejected, will try again"], body .gt .st-pill[data-s="Rejected, will try again"] { color: #f2ab8a; } body .gt select[data-s="Declined"], body .gt .st-pill[data-s="Declined"], body .gt select[data-s="Not pursuing"], body .gt .st-pill[data-s="Not pursuing"] { color: #bdb8ae; }
 }
 body .gt select.dash-select[data-s] option { color: var(--color-fg); background: var(--color-bg); }
 /* P4 calmer tables: lighter lines, row hover, header stays put in the main table */
@@ -315,6 +315,18 @@ body.site-grants .sitebar, body.site-fellowships .sitebar { max-width: none; }
 
 .gt .pp-gaps { margin: 8px 0 12px; padding-left: 1.2em; columns: 2 18rem; font-size: var(--cds-font-size-caption); }
 .gt #roster-gaps { border-left: 4px solid var(--accent); }
+
+/* Status legend above the opportunities table (grants and fellowships) */
+.gt .st-legend { margin: 0 0 var(--cds-gap-md); padding: 10px 16px; border: 1px solid var(--color-border-line); border-radius: 12px; background: var(--color-panel); }
+.gt .st-legend .st-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 8px 32px; margin-top: 8px; }
+.gt .st-legend h3 { margin: 4px 0 8px; font-size: 1rem; }
+.gt .st-legend dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 10px 12px; align-items: start; }
+.gt .st-legend dt, .gt .st-legend dd { margin: 0; }
+.gt .st-legend dd { line-height: 1.4; }
+.gt .st-legend .why { color: var(--color-fg-muted); }
+.gt .st-legend > p { margin: 10px 0 0; font-size: var(--cds-font-size-caption); }
+.gt .st-pill { display: inline-block; padding: 2px 12px; border: 1px solid var(--color-border-line); border-radius: 999px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) { .gt .st-legend dl { grid-template-columns: 1fr; gap: 4px; } .gt .st-legend dd { margin-bottom: 8px; } }
 
 </style>
 </head>
