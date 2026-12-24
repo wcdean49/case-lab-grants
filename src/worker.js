@@ -539,11 +539,13 @@ async function radarFetch(request, env, url) {
     const progress = await Promise.all(radar.STAGES.map(async (st) => [st, !!(await env.STORE.get(`radar:st:${cur}:${st}`))]));
     return json({ week, doc, weeks, settings, defaults: radar.DEFAULT_SETTINGS, reading: rr, mine: mine || [], following: (pp || []).slice(-400), current_week: cur, progress: Object.fromEntries(progress) });
   }
-  // One step of this week's build; the page calls it until done. ?restart=1 starts over.
+  // One step of this week's build; the page calls it until done. ?restart=1 starts
+  // over; ?done=a,b names the stages this page has already seen finish.
   if (p === '/api/radar/step' && M === 'POST') {
     const week = radar.mondayOf();
     if (url.searchParams.get('restart') === '1') await radar.restartWeek(env, week);
-    return json(await radar.runStep(env, week));
+    const done = (url.searchParams.get('done') || '').split(',').filter((x) => radar.STAGES.includes(x));
+    return json(await radar.runStep(env, week, done));
   }
   if (p === '/api/radar/settings' && M === 'PUT') {
     const text = await request.text();

@@ -484,21 +484,42 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
     p.replaceChildren(...Object.keys(STAGE_NAMES).map((k) => h('span', { class: done[k] ? 'ok' : '' }, STAGE_NAMES[k])));
   }
   $('#first-build').addEventListener('click', () => $('#refresh').click());
-  $('#refresh').addEventListener('click', async () => {
-    const btn = $('#refresh'); btn.disabled = true; btn.textContent = 'Building…';
-    const done = {}; let restart = true;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Finished stages are saved, so a failed step can be tried again where it stopped.
+  async function build(restart) {
+    const btn = $('#refresh'); if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = 'Building…';
+    const done = {}; let fails = 0; let ok = false;
     try {
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 24 && !ok; i++) {
         drawProgress(done);
-        const r = await api('/api/radar/step' + (restart ? '?restart=1' : ''), { method: 'POST' }); restart = false;
+        const q = new URLSearchParams(); if (restart) q.set('restart', '1');
+        if (Object.keys(done).length) q.set('done', Object.keys(done).join(','));
+        let r;
+        try { r = await api('/api/radar/step?' + q, { method: 'POST' }); }
+        catch (e) { if (++fails > 2) throw e; await pause(3000); continue; }
+        restart = false;
         if (r.stage) done[r.stage] = true;
-        if (r.done) break;
+        if (r.wait) await pause(5000);
+        ok = !!r.done;
       }
+      if (!ok) throw new Error('not finished');
       drawProgress(done);
-      await load(S.current_week);
-    } catch (e) { $('#built').textContent = 'The build stopped part way. Try again in a minute.'; }
+      // Show the week just built, and drop an older ?week= from the address.
+      const u = new URL(location); u.searchParams.delete('week'); history.replaceState(null, '', u);
+      for (let i = 0; i < 4; i++) { await load(S.current_week); if (D) break; await pause(5000); }
+    } catch (e) { $('#built').textContent = 'The build stopped part way. Press Refresh this week to try again.'; }
     btn.disabled = false; btn.textContent = 'Refresh this week';
-  });
+  }
+  $('#refresh').addEventListener('click', () => build(true));
+  // If the Monday morning run (09:00 to 09:50 UTC) was missed, the first visit builds the week.
+  function catchUp() {
+    const latest = ((S.weeks || []).slice(-1)[0] || {}).week;
+    if (latest && latest < S.current_week && Date.now() > Date.parse(S.current_week + 'T10:00:00Z')) {
+      $('#built').textContent = `Building the week of ${fmt(S.current_week)}. It takes about a minute.`;
+      build(false);
+    }
+  }
 
   async function load(week) {
     const q = week ? '?week=' + encodeURIComponent(week) : '';
@@ -507,6 +528,7 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
     RR = new Map((S.reading || []).map((r) => [r.id, r]));
     const sel = $('#week-sel'); sel.replaceChildren();
     const ws = (S.weeks || []).map((w) => w.week).reverse();
+    if (D && !ws.includes(S.week)) { ws.push(S.week); ws.sort().reverse(); }
     if (!ws.length) sel.append(h('option', {}, 'No weeks yet'));
     ws.forEach((w) => sel.append(h('option', { value: w, selected: w === S.week }, fmt(w))));
     $('#built').textContent = D ? `Built ${new Date(D.built_at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '';
@@ -517,6 +539,6 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
   const u = new URL(location);
   showTab(u.searchParams.get('tab') || 'week');
   drawConfs();
-  load(u.searchParams.get('week')).catch(() => { $('#top-list').replaceChildren(h('li', { class: 'empty' }, 'Couldn\'t load the radar. Check your connection and reload.')); });
+  load(u.searchParams.get('week')).then(() => { if (!u.searchParams.get('week')) catchUp(); }, () => { $('#top-list').replaceChildren(h('li', { class: 'empty' }, 'Couldn\'t load the radar. Check your connection and reload.')); });
 })();
 </script>
