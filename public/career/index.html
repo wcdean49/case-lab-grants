@@ -418,7 +418,7 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
 @media (min-width: 961px) { .gt #kpis { grid-template-columns: repeat(3, 1fr); } }
 .gt .cds { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--cds-gap-md); }
 .gt .cd { border-top: 4px solid var(--accent); }
-.gt .cd .big { font-family: var(--font-anthropic-serif); font-size: 34px; line-height: 1.1; margin: 4px 0; }
+.gt .cd .big { font-weight: 600; font-size: 30px; line-height: 1.1; margin: 4px 0; }
 .gt .cd .when { font-weight: 600; }
 .gt .clock { position: relative; height: 64px; margin: 18px 8px 4px; }
 .gt .clock .bar { position: absolute; left: 0; right: 0; top: 26px; height: 10px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
@@ -463,6 +463,19 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
 @media (max-width: 700px) { .gt .set-grid { grid-template-columns: 1fr; } .gt .set-grid .muted { grid-column: 1; } }
 .gt .talk-add { display: grid; grid-template-columns: 9rem 12rem 1fr 12rem 10rem auto; gap: 8px; align-items: center; }
 @media (max-width: 960px) { .gt .talk-add { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .gt .talk-add { grid-template-columns: 1fr; } }
+.gt .talk-add > * { min-width: 0; box-sizing: border-box; }
+.gt input.field.grow { flex: 1 1 16rem; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.gt .tabs button.gear { margin-left: auto; padding: 8px 11px; display: inline-flex; align-items: center; }
+.gt #errs details { margin-top: 6px; }
+@media (max-width: 700px) {
+  .gt #p-table, .gt #p-table tbody, .gt #p-table tr, .gt #p-table td, .gt #t-table, .gt #t-table tbody, .gt #t-table tr, .gt #t-table td { display: block; width: auto; text-align: left; }
+  .gt #p-table thead, .gt #t-table thead { display: none; }
+  .gt #p-table tr, .gt #t-table tr { padding: 10px 0; border-bottom: 1px solid var(--color-border-line); }
+  .gt #p-table td, .gt #t-table td { border: 0; padding: 2px 0; }
+  .gt #p-table td[data-l]::before { content: attr(data-l) ": "; color: var(--color-fg-muted); font-size: 12px; }
+  .gt #p-table .field, .gt #t-table .field { max-width: 100%; box-sizing: border-box; }
+}
 @media print {
   body.site-career .site-foot { display: none; }
   body.print-cv .gt > :not(section[data-tab="cv"]) { display: none !important; }
@@ -485,13 +498,14 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
     <button type="button" role="tab" data-tab="cv">Living CV</button>
     <button type="button" role="tab" data-tab="papers">Papers</button>
     <button type="button" role="tab" data-tab="talks">Talks</button>
-    <button type="button" role="tab" data-tab="settings">Settings</button>
+    <button type="button" role="tab" data-tab="settings" class="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </nav>
 
   <section data-tab="overview">
     <div class="card err" id="errs" hidden></div>
     <div class="cds" id="cds"></div>
     <div class="card"><h2>Tenure clock</h2><p class="muted" id="clock-note"></p><div class="clock" id="clock"></div><p class="clock-list" id="clock-list"></p></div>
+    <div class="card alert"><h2>Things to watch</h2><p class="muted">Checked every time the page opens and in the Monday email. Change the goals in Settings (the gear button).</p><ul class="gaps" id="gaps"></ul></div>
     <div class="two">
       <div>
         <div class="kpis" id="kpis"></div>
@@ -503,7 +517,6 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
           <details><summary class="muted">Show as a table</summary><div class="scroll"><table id="t-pubs"><thead><tr><th>Year</th><th class="num">Senior author</th><th class="num">Other</th></tr></thead><tbody></tbody></table></div></details></div>
       </div>
       <div>
-        <div class="card alert"><h2>Things to watch</h2><p class="muted">Checked every time the page opens and in the Monday email. Change the goals on the Settings tab.</p><ul class="gaps" id="gaps"></ul></div>
         <div class="card"><h2>Most cited</h2><ul class="list" id="top-cited"></ul></div>
         <div class="card"><h2>Newest papers</h2><ul class="list" id="newest"></ul></div>
       </div>
@@ -527,8 +540,8 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
   <section data-tab="papers">
     <div class="card"><h2>Her papers</h2>
       <p class="muted">Found in PubMed by her name and past institutions (the name settings are on the radar's Settings tab). Preprints come from Europe PMC, which lists new bioRxiv and medRxiv posts within a day or two; paste a link below for anything still missing, such as an arXiv preprint. Citations and the Relative Citation Ratio (RCR: 1.0 is the field average for NIH-funded papers) come from NIH iCite, which counts more journals than PubMed Central but still runs lower than Google Scholar. Tick "Not hers" for a paper by someone else with the same name, and change "Counts as senior" for co-senior papers. Edits save for both of you.</p>
-      <div class="actions" style="margin:0 0 10px"><input class="field" id="add-link" placeholder="Missing one? Paste its DOI, or a bioRxiv, medRxiv or arXiv link" style="min-width:26rem"><button type="button" class="btn" id="add-paper" style="font-weight:600">Add paper</button><span class="muted" id="add-msg"></span></div>
-      <div class="actions" style="margin:0 0 10px"><label class="muted"><input type="checkbox" id="show-hidden"> Show papers marked "Not hers"</label><input class="field" id="p-filter" placeholder="Filter by title or journal" style="min-width:16rem"></div>
+      <div class="actions" style="margin:0 0 10px"><input class="field grow" id="add-link" placeholder="Missing one? Paste its DOI, or a bioRxiv, medRxiv or arXiv link"><button type="button" class="btn" id="add-paper" style="font-weight:600">Add paper</button><span class="muted" id="add-msg"></span></div>
+      <div class="actions" style="margin:0 0 10px"><label class="muted"><input type="checkbox" id="show-hidden"> Show papers marked "Not hers"</label><input class="field grow" id="p-filter" placeholder="Filter by title or journal"></div>
       <div class="scroll"><table id="p-table"><thead><tr><th class="num">Year</th><th>Paper</th><th>Her position</th><th>Counts as senior</th><th>Type</th><th class="num">Citations</th><th class="num">RCR</th><th>Not hers</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
@@ -596,7 +609,13 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
   // ---- Overview ----
   function drawOverview() {
     const m = D.metrics; const S = D.settings;
-    const errs = $('#errs'); errs.hidden = !D.pubs_error; errs.textContent = D.pubs_error ? 'Last check had a problem: ' + D.pubs_error : '';
+    const errs = $('#errs'); errs.hidden = !D.pubs_error; errs.replaceChildren();
+    const noData = !!D.pubs_error && !D.papers.length;
+    if (D.pubs_error) errs.append(
+      h('strong', {}, noData ? 'Paper and citation numbers are not available yet.' : "Couldn't refresh from PubMed today."),
+      ' ' + (noData ? 'The first check of PubMed did not finish, so the tiles below show a dash instead of a number. It tries again within the hour, or press "Check PubMed and iCite now".' : (D.pubs_checked ? `The numbers below are from the last good check on ${fmt(D.pubs_checked.slice(0, 10))}. ` : '') + 'It tries again within the hour.'),
+      h('details', {}, h('summary', { class: 'muted' }, 'Technical detail'), h('p', { class: 'muted', style: 'margin:4px 0 0' }, D.pubs_error)));
+    const nv = (v) => (noData ? '–' : v);
     $('#cds').replaceChildren(...D.countdowns.map((c) => h('div', { class: 'card cd' },
       h('div', { class: 'muted' }, c.label),
       h('div', { class: 'big' }, c.days < 0 ? 'Passed' : c.text),
@@ -606,7 +625,7 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
     const t0 = tOf(S.mit_start); const t1 = tOf(S.tenure_date) + 182 * 864e5; const now = Date.now();
     const pct = (t) => Math.max(0, Math.min(100, ((t - t0) / (t1 - t0)) * 100));
     const yrs = ((now - t0) / (365.25 * 864e5)).toFixed(1);
-    $('#clock-note').textContent = `${yrs} years since her MIT start (${fmtM(S.mit_start)}). Dates come from the Settings tab.`;
+    $('#clock-note').textContent = `${yrs} years since her MIT start (${fmtM(S.mit_start)}). Dates come from Settings (the gear button).`;
     const pk = D.countdowns.find((c) => c.key === 'packet');
     // Short labels on the bar; the dates are listed under it.
     const marks = [['Start', S.mit_start, 'low', 'MIT start'], ['Promotion', S.promo_date, '', 'Promotion'], pk ? ['Work starts', pk.date, 'low', 'Packet work starts'] : null, ['Packet due', S.packet_due, '', 'Packet due'], ['Decision', S.tenure_date, '', 'Tenure decision']].filter(Boolean);
@@ -615,10 +634,10 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
       h('div', { class: 'mk now low', style: `left:${pct(now)}%` }, 'Today'));
     $('#clock-list').textContent = marks.slice(1).map(([, d, , long]) => `${long} ${fmtM(d)}`).join(' · ');
     $('#kpis').replaceChildren(
-      kpi('Citations', n0(m.cites), m.cites_week ? `+${m.cites_week} since last week` : (m.source ? 'from ' + m.source : '')),
-      kpi(`Citations in ${D.today.slice(0, 4)}`, n0(m.cites_year), `${n0(m.cites_last_year)} in ${+D.today.slice(0, 4) - 1}`),
-      kpi('h-index', m.h, 'from the same counts'),
-      kpi('Senior-author papers since MIT', m.senior_mit, `${m.senior_per_year} a year`),
+      kpi('Citations', nv(n0(m.cites)), m.cites_week ? `+${m.cites_week} since last week` : (m.source ? 'from ' + m.source : '')),
+      kpi(`Citations in ${D.today.slice(0, 4)}`, nv(n0(m.cites_year)), noData ? '' : `${n0(m.cites_last_year)} in ${+D.today.slice(0, 4) - 1}`),
+      kpi('h-index', nv(m.h), 'from the same counts'),
+      kpi('Senior-author papers since MIT', nv(m.senior_mit), noData ? '' : `${m.senior_per_year} a year`),
       kpi('Median RCR, MIT papers', m.median_rcr_mit == null ? '–' : m.median_rcr_mit, m.rcr_n ? `${m.rcr_n} papers; 1.0 is field average` : 'too new to score yet'),
       kpi('Invited talks, last 12 months', m.talks_12, m.last_talk ? 'last ' + fmtM(m.last_talk) : 'add them on the Talks tab'));
     const gl = $('#gaps'); gl.replaceChildren();
@@ -755,8 +774,8 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
       cb.addEventListener('change', () => savePaper(p, { hide: cb.checked }));
       return h('tr', { class: p.hidden ? 'hid' : '' }, h('td', { class: 'num' }, p.date.slice(0, 4)),
         h('td', {}, h('a', { href: link(p), target: '_blank', rel: 'noopener' }, p.title), h('div', { class: 'muted' }, `${p.journal}${p.kind === 'preprint' ? ' · posted ' + fmt(p.date) : ''}${p.superseded ? ' · later published' : ''}${p.mit ? '' : ' · before MIT'}${p.source === 'Added by hand' ? ' · added by hand' : p.source && p.source !== 'PubMed' ? ' · from ' + p.source : ''}`)),
-        h('td', {}, `${POS[p.pos] || p.pos}${p.n_auth && p.idx >= 0 ? ` (${p.idx + 1} of ${p.n_auth})` : ''}`), h('td', {}, p.kind === 'research' || p.kind === 'review' ? sel : ''), h('td', {}, KIND[p.kind] || p.kind),
-        h('td', { class: 'num' }, p.kind === 'preprint' ? '' : n0(p.cites)), h('td', { class: 'num' }, p.rcr == null ? '' : p.rcr + (p.provisional ? '*' : '')), h('td', {}, cb));
+        h('td', {}, `${POS[p.pos] || p.pos}${p.n_auth && p.idx >= 0 ? ` (${p.idx + 1} of ${p.n_auth})` : ''}`), h('td', p.kind === 'research' || p.kind === 'review' ? { 'data-l': 'Counts as senior' } : {}, p.kind === 'research' || p.kind === 'review' ? sel : ''), h('td', {}, KIND[p.kind] || p.kind),
+        h('td', p.kind === 'preprint' ? { class: 'num' } : { class: 'num', 'data-l': 'Citations' }, p.kind === 'preprint' ? '' : n0(p.cites)), h('td', p.rcr == null ? { class: 'num' } : { class: 'num', 'data-l': 'RCR' }, p.rcr == null ? '' : p.rcr + (p.provisional ? '*' : '')), h('td', { 'data-l': 'Not hers' }, cb));
     }));
   }
   $('#add-paper').addEventListener('click', async () => {

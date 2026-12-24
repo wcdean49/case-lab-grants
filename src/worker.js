@@ -351,8 +351,13 @@ function buildEmail(g, f, todo = {}, rd = null, cs0 = null, rwl = '') {
     html += `<h2 style="font-weight:600;margin-top:24px">${esc(title)}</h2>`;
     text += `${title}\n\n`;
     if (p.w.summary) { html += `<p>${esc(p.w.summary)}</p>`; text += p.w.summary + '\n\n'; }
-    const sections = [['Needs attention', p.todo]].concat(p.lists.map(([t, k]) => [t, p.w[k]])).filter(([, l]) => Array.isArray(l) && l.length);
-    if (!sections.some(([t]) => t !== 'Needs attention')) { html += `<p>No new ${p.name} or changes this week.</p>`; text += `No new ${p.name} or changes this week.\n\n`; }
+    // Same rule as the hub: estimated dates and "may have passed" checks are not
+    // to-dos, so they get their own group below the real ones.
+    const isEst = (it) => /may have passed/i.test(it.opportunity || '') || /\bestimate/i.test(it.detail || '');
+    const all = Array.isArray(p.todo) ? p.todo : [];
+    const quiet = ['Needs attention', 'Dates to confirm (estimates, not deadlines)'];
+    const sections = [[quiet[0], all.filter((it) => !isEst(it))]].concat(p.lists.map(([t, k]) => [t, p.w[k]]), [[quiet[1], all.filter(isEst).map((it) => ({ ...it, detail: String(it.detail || '').replace(/^was due /, 'estimated ') }))]]).filter(([, l]) => Array.isArray(l) && l.length);
+    if (!sections.some(([t]) => !quiet.includes(t))) { html += `<p>No new ${p.name} or changes this week.</p>`; text += `No new ${p.name} or changes this week.\n\n`; }
     for (const [t, list] of sections) {
       html += `<h3 style="margin:18px 0 6px">${esc(t)} (${list.length})</h3><ul style="padding-left:20px;margin:0">`;
       text += `${t} (${list.length})\n`;
