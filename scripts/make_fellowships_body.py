@@ -85,6 +85,17 @@ rep("      if (key === 'opportunity') return (r.opportunity || '').toLowerCase()
 # Score: fellowship amounts run from about $10K to $2M
 rep("Math.log(usd / 25e3) / Math.log(3.5e6 / 25e3)", "Math.log(usd / 10e3) / Math.log(2e6 / 10e3)")
 rep("e.g. 450000", "e.g. 60000")
+# Status legend: this site has no Decide next list, and its reminders differ
+rep('Every grant starts here.', 'Every fellowship starts here.')
+rep('Shows under Decide next once its deadline is within six months.', 'Still suggested on the People tab to anyone it fits.')
+rep('nobody has committed. Same as Maybe under Decide next.', 'nobody has committed.')
+rep('Leaves Decide next. Its deadline shows on the Home page from 60 days out.', 'Marks it as worth a closer look. No letter is requested yet.')
+rep('You have decided to apply, but writing has not started. Same as Apply under Decide next.', 'Someone has decided to apply, but writing has not started. Pick the applicant too.')
+rep('Counts as money in progress. Unticked checklist items', "Adds it to the letters Lindsay owes. Unticked checklist items")
+rep('Someone is writing the application now.', 'The applicant is writing the application now.')
+rep('but stays in the grant list tagged "try again".', 'but stays in the fellowship list tagged "try again".')
+rep('The lab chose not to apply: poor fit, not eligible, bad timing or too much work. Same as Skip under Decide next.', 'Nobody in the lab will apply: poor fit, not eligible, bad timing or too much work.')
+rep('Stops the reminders and stays out of the success rate. Put the reason', 'Stops the reminders and the suggestions on the People tab. Put the reason')
 # Sections
 rep('<p class="muted">Grants marked Submitted, Awarded or Rejected move here', '<p class="muted">Fellowships marked Submitted, Awarded or Rejected move here')
 rep('<h2>Expired grants</h2>', '<h2>Expired fellowships</h2>')

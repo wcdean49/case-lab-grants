@@ -239,18 +239,18 @@ body .gt .kpi .val { font-family: var(--font-anthropic-sans); font-weight: 650; 
 body .gt table, body .gt .kpi, body .gt .up .dl { font-variant-numeric: tabular-nums; }
 /* P3 status pills */
 body .gt select.dash-select[data-s] { -webkit-appearance: none; appearance: none; border-radius: 999px; border-width: 1px !important; border-left-width: 1px !important; font-weight: 600; padding: 4px 28px 4px 12px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; cursor: pointer; }
-body .gt select[data-s="Considering"] { background-color: rgba(90,110,140,.16); color: #46597a; }
-body .gt select[data-s="Planned"] { background-color: rgba(42,127,184,.16); color: #1f6596; }
-body .gt select[data-s="Drafting"] { background-color: rgba(201,150,43,.2); color: #7d5c12; }
-body .gt select[data-s="Submitted"] { background-color: rgba(80,90,200,.16); color: #3d46a8; }
-body .gt select[data-s="Awarded"] { background-color: rgba(47,140,80,.2); color: #22693c; }
-body .gt select[data-s="Rejected"] { background-color: rgba(179,38,30,.14); color: #9a2019; }
-body .gt select[data-s="Rejected, will try again"] { background-color: rgba(208,100,59,.18); color: #9d4824; }
-body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { background-color: rgba(120,120,120,.14); color: #5f5b54; }
+body .gt select[data-s="Considering"], body .gt .st-pill[data-s="Considering"] { background-color: rgba(90,110,140,.16); color: #46597a; }
+body .gt select[data-s="Planned"], body .gt .st-pill[data-s="Planned"] { background-color: rgba(42,127,184,.16); color: #1f6596; }
+body .gt select[data-s="Drafting"], body .gt .st-pill[data-s="Drafting"] { background-color: rgba(201,150,43,.2); color: #7d5c12; }
+body .gt select[data-s="Submitted"], body .gt .st-pill[data-s="Submitted"] { background-color: rgba(80,90,200,.16); color: #3d46a8; }
+body .gt select[data-s="Awarded"], body .gt .st-pill[data-s="Awarded"] { background-color: rgba(47,140,80,.2); color: #22693c; }
+body .gt select[data-s="Rejected"], body .gt .st-pill[data-s="Rejected"] { background-color: rgba(179,38,30,.14); color: #9a2019; }
+body .gt select[data-s="Rejected, will try again"], body .gt .st-pill[data-s="Rejected, will try again"] { background-color: rgba(208,100,59,.18); color: #9d4824; }
+body .gt select[data-s="Declined"], body .gt .st-pill[data-s="Declined"], body .gt select[data-s="Not pursuing"], body .gt .st-pill[data-s="Not pursuing"] { background-color: rgba(120,120,120,.14); color: #5f5b54; }
 @media (prefers-color-scheme: dark) {
-  body .gt select[data-s="Considering"] { color: #a9bbd8; } body .gt select[data-s="Planned"] { color: #8cc4ec; } body .gt select[data-s="Drafting"] { color: #ecc56d; }
-  body .gt select[data-s="Submitted"] { color: #a9afff; } body .gt select[data-s="Awarded"] { color: #86d6a2; } body .gt select[data-s="Rejected"] { color: #f19a93; }
-  body .gt select[data-s="Rejected, will try again"] { color: #f2ab8a; } body .gt select[data-s="Declined"], body .gt select[data-s="Not pursuing"] { color: #bdb8ae; }
+  body .gt select[data-s="Considering"], body .gt .st-pill[data-s="Considering"] { color: #a9bbd8; } body .gt select[data-s="Planned"], body .gt .st-pill[data-s="Planned"] { color: #8cc4ec; } body .gt select[data-s="Drafting"], body .gt .st-pill[data-s="Drafting"] { color: #ecc56d; }
+  body .gt select[data-s="Submitted"], body .gt .st-pill[data-s="Submitted"] { color: #a9afff; } body .gt select[data-s="Awarded"], body .gt .st-pill[data-s="Awarded"] { color: #86d6a2; } body .gt select[data-s="Rejected"], body .gt .st-pill[data-s="Rejected"] { color: #f19a93; }
+  body .gt select[data-s="Rejected, will try again"], body .gt .st-pill[data-s="Rejected, will try again"] { color: #f2ab8a; } body .gt select[data-s="Declined"], body .gt .st-pill[data-s="Declined"], body .gt select[data-s="Not pursuing"], body .gt .st-pill[data-s="Not pursuing"] { color: #bdb8ae; }
 }
 body .gt select.dash-select[data-s] option { color: var(--color-fg); background: var(--color-bg); }
 /* P4 calmer tables: lighter lines, row hover, header stays put in the main table */
@@ -315,6 +315,18 @@ body.site-grants .sitebar, body.site-fellowships .sitebar { max-width: none; }
 
 .gt .pp-gaps { margin: 8px 0 12px; padding-left: 1.2em; columns: 2 18rem; font-size: var(--cds-font-size-caption); }
 .gt #roster-gaps { border-left: 4px solid var(--accent); }
+
+/* Status legend above the opportunities table (grants and fellowships) */
+.gt .st-legend { margin: 0 0 var(--cds-gap-md); padding: 10px 16px; border: 1px solid var(--color-border-line); border-radius: 12px; background: var(--color-panel); }
+.gt .st-legend .st-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 8px 32px; margin-top: 8px; }
+.gt .st-legend h3 { margin: 4px 0 8px; font-size: 1rem; }
+.gt .st-legend dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 10px 12px; align-items: start; }
+.gt .st-legend dt, .gt .st-legend dd { margin: 0; }
+.gt .st-legend dd { line-height: 1.4; }
+.gt .st-legend .why { color: var(--color-fg-muted); }
+.gt .st-legend > p { margin: 10px 0 0; font-size: var(--cds-font-size-caption); }
+.gt .st-pill { display: inline-block; padding: 2px 12px; border: 1px solid var(--color-border-line); border-radius: 999px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) { .gt .st-legend dl { grid-template-columns: 1fr; gap: 4px; } .gt .st-legend dd { margin-bottom: 8px; } }
 
 </style>
 <script src="/vendor/d3.min.js"></script>
@@ -1028,6 +1040,28 @@ body.site-fellowships .gt #decide, body.site-fellowships .gt #pipeline { display
       <input type="search" id="f-q" placeholder="Search" aria-label="Search opportunities">
       <span class="muted" data-draw="count"></span>
     </div>
+    <details class="st-legend" id="status-legend" open>
+      <summary>What each status means</summary>
+      <div class="st-groups">
+        <div><h3>Before you apply</h3><dl>
+          <dt><span class="st-pill" data-s="Not started">Not started</span></dt><dd><span class="use">Nobody has decided yet. Every fellowship starts here.</span> <span class="why">Still suggested on the People tab to anyone it fits.</span></dd>
+          <dt><span class="st-pill" data-s="Considering">Considering</span></dt><dd><span class="use">It looks possible, but nobody has committed.</span> <span class="why">Marks it as worth a closer look. No letter is requested yet.</span></dd>
+          <dt><span class="st-pill" data-s="Planned">Planned</span></dt><dd><span class="use">Someone has decided to apply, but writing has not started. Pick the applicant too.</span> <span class="why">Adds it to the letters Lindsay owes. Unticked checklist items are flagged in the last three weeks.</span></dd>
+          <dt><span class="st-pill" data-s="Drafting">Drafting</span></dt><dd><span class="use">The applicant is writing the application now.</span> <span class="why">Keeps the same reminders as Planned and shows that work is under way.</span></dd>
+        </dl></div>
+        <div><h3>After you apply</h3><dl>
+          <dt><span class="st-pill" data-s="Submitted">Submitted</span></dt><dd><span class="use">The application is in and you are waiting for an answer.</span> <span class="why">Moves to "In progress: applied". The Monday email flags it if the answer is overdue.</span></dd>
+          <dt><span class="st-pill" data-s="Awarded">Awarded</span></dt><dd><span class="use">The funder said yes.</span> <span class="why">Counts as a win in the success rate. Type the amount awarded so the totals are right.</span></dd>
+          <dt><span class="st-pill" data-s="Rejected">Rejected</span></dt><dd><span class="use">You applied and were not funded, with no plan yet to reapply.</span> <span class="why">Counts in the success rate and asks you for a next step on the Progress tab.</span></dd>
+          <dt><span class="st-pill" data-s="Rejected, will try again">Rejected, will try again</span></dt><dd><span class="use">You applied, were not funded, and intend to reapply.</span> <span class="why">Also counts in the success rate, but stays in the fellowship list tagged "try again".</span></dd>
+        </dl></div>
+        <div><h3>Not applying</h3><dl>
+          <dt><span class="st-pill" data-s="Declined">Declined</span></dt><dd><span class="use">You were turned down before a full application. For example, MIT picked someone else for its slot, or the funder did not invite a full proposal.</span> <span class="why">Stops the reminders and stays out of the success rate.</span></dd>
+          <dt><span class="st-pill" data-s="Not pursuing">Not pursuing</span></dt><dd><span class="use">Nobody in the lab will apply: poor fit, not eligible, bad timing or too much work.</span> <span class="why">Stops the reminders and the suggestions on the People tab. Put the reason in Notes for next year.</span></dd>
+        </dl></div>
+      </div>
+      <p>Changing a submitted application back to a status that is not under "After you apply" clears its submitted and answer dates and takes it out of the success rate.</p>
+    </details>
     <p class="warn" id="unsaved" hidden>That change wasn't saved. Check your connection and try again.</p>
     <div class="scroll">
       <table id="opp-table" data-source="opportunities" data-row-key="id">
@@ -2029,8 +2063,16 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
     setTab(t); dash.setParams({ tab: t === HOME ? null : (t || 'tracker') }); window.scrollTo({ top: 0 });
   }));
 
-  // Tint each status menu by its value.
-  const tint = (sel) => { if (GT.STATUSES.includes(sel.value)) sel.setAttribute('data-s', sel.value); else sel.removeAttribute('data-s'); };
+  // Tint each status menu by its value, and show that status's meaning (from the legend) on hover.
+  const meaning = new Map([...document.querySelectorAll('#status-legend dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.querySelector('.use').textContent]));
+  const tint = (sel) => {
+    if (GT.STATUSES.includes(sel.value)) { sel.setAttribute('data-s', sel.value); sel.title = meaning.get(sel.value) || ''; } else { sel.removeAttribute('data-s'); sel.removeAttribute('title'); }
+  };
+  // The legend starts open (closed on phones, where it fills the screen) and then stays how each person leaves it.
+  const legend = document.getElementById('status-legend');
+  let kept = null; try { kept = localStorage.getItem('status-legend'); } catch (e) { /* storage blocked */ }
+  legend.open = kept ? kept === 'open' : !matchMedia('(max-width: 640px)').matches;
+  legend.addEventListener('toggle', () => { try { localStorage.setItem('status-legend', legend.open ? 'open' : 'closed'); } catch (e) { /* storage blocked */ } });
   dash.onData(() => document.querySelectorAll('.gt select.dash-select').forEach(tint));
   document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('.gt select.dash-select')) tint(e.target); });
 
