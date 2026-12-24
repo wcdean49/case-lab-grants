@@ -59,8 +59,9 @@ const FELLOWSHIPS_HOST = 'fellowships.williamdeanbtc.com';
 const RADAR_HOST = 'radar.williamdeanbtc.com';
 const CAREER_HOST = 'career.williamdeanbtc.com';
 const HUB_HOST = 'case.williamdeanbtc.com';
-// The radar cron in wrangler.jsonc; every other cron is the weekly email.
-const RADAR_CRON = '*/10 9 * * 1';
+// The radar cron in wrangler.jsonc; every other cron is the weekly email. It runs
+// daily and does nothing once the week (Monday, UTC) is built.
+const RADAR_CRON = '*/10 9 * * *';
 // The email cron runs daily; after a missed Monday it still sends that week's
 // email for this many days.
 const CATCH_UP_DAYS = 4;

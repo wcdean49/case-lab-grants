@@ -6,8 +6,9 @@
 //   3. cites    papers citing her work (PubMed "cited in") and her own new papers
 //   4. watch    preprints we follow (hers, labs to watch, saved ones): now published?
 //   5. rank     score, pick the top ten and journal club picks, write summaries
-// The cron in wrangler.jsonc fires every 10 minutes from 09:00 UTC on Mondays and
-// each run does the next stage that isn't done, so no single run does much work.
+// The cron in wrangler.jsonc fires every 10 minutes from 09:00 to 09:50 UTC daily
+// and each run does the next stage that isn't done, so no single run does much work.
+// Monday builds the new week; on later days there is only work if Monday was missed.
 // "Refresh now" on the page runs the same steps.
 //
 // KV keys (all in STORE):
