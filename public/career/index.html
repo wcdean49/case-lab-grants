@@ -815,7 +815,7 @@ body.site-career { --accent: #7a3e9d; --accent-2: #2d4f9e; --accent-soft: #f1e9f
       const cell = (f, w) => { const i = h('input', { class: 'field', value: t[f] || '', style: `width:${w}` }); i.addEventListener('change', () => saveTalk(t.id, { ...t, [f]: i.value })); return h('td', {}, i); };
       const ks = h('select', { class: 'field' }, ...D.talk_kinds.map((x) => h('option', {}, x))); ks.value = t.kind || 'Other'; ks.addEventListener('change', () => saveTalk(t.id, { ...t, kind: ks.value }));
       const dt = h('input', { class: 'field', type: 'date', value: t.date || '' }); dt.addEventListener('change', () => saveTalk(t.id, { ...t, date: dt.value }));
-      return h('tr', {}, h('td', {}, dt), h('td', {}, ks), cell('title', '18rem'), cell('host', '14rem'), cell('place', '9rem'), h('td', {}, h('button', { type: 'button', class: 'btn sm', onclick: () => saveTalk(t.id, { ...t, removed: true }) }, 'Remove')));
+      return h('tr', {}, h('td', {}, dt), h('td', {}, ks), cell('title', '12rem'), cell('host', '20rem'), cell('place', '10rem'), h('td', {}, h('button', { type: 'button', class: 'btn sm', onclick: () => saveTalk(t.id, { ...t, removed: true }) }, 'Remove')));
     }) : [h('tr', {}, h('td', { colspan: 6, class: 'empty' }, 'No talks yet.'))]));
   }
   $('#t-add').addEventListener('click', async () => {

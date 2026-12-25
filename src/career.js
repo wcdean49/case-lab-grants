@@ -40,6 +40,22 @@ export const TALK_KINDS = ['Invited seminar', 'Keynote or plenary', 'Invited con
 // Kinds that count as "invited" for the gap alert.
 const INVITED = new Set(['Invited seminar', 'Keynote or plenary', 'Invited conference talk', 'Named lecture']);
 
+// Trips William asked to have on the Talks tab (Dec 25, 2026). They work like the
+// CSV seeds on the grants site: a saved ct:<id> row (an edit or a removal made on
+// the page) replaces the seed. A "?" means the trip isn't confirmed. Kind is
+// "Other" until someone picks one, so they don't count as invited talks.
+export const SEED_TALKS = [
+  { id: 'trip-2027-dc', date: '2027-03-10', host: 'Washington DC trip? (Mar 10–12)', place: 'Washington, DC' },
+  { id: 'trip-2027-loyola', date: '2027-05-12', host: 'Visit Loyola (May 12–14)', place: 'Chicago, IL' },
+  { id: 'trip-2027-adhesion', date: '2027-06-26', host: 'Cell Contact and Adhesion (Jun 26–Jul 2)', place: 'Bethel, ME' },
+  { id: 'trip-2027-protein-society', date: '2027-07-09', host: 'Protein Society Meeting? (Jul 9–13)', place: 'San Francisco, CA' },
+  { id: 'trip-2027-st-jude', date: '2027-07-26', host: 'St Jude Trip (Jul 26–29)', place: 'Memphis, TN' },
+].map((t) => ({ kind: 'Other', title: '', ...t }));
+export function withSeedTalks(saved) {
+  const ids = new Set(saved.map((t) => String(t.id)));
+  return [...SEED_TALKS.filter((t) => !ids.has(t.id)), ...saved];
+}
+
 // ---- Settings ---------------------------------------------------------------
 // Dates confirmed by William on Dec 13, 2026: associate professor promotion
 // decision July 2027; tenure packet due July 2028; MIT's tenure decision May 2029.

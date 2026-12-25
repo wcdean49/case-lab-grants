@@ -598,7 +598,8 @@ async function careerFunding(env) {
 }
 
 async function careerSummary(env, snap, force = false) {
-  const [pubs, settings, edits, talks, fh, rs, added] = await Promise.all([career.refreshPubs(env, force), career.getSettings(env), listAll(env.STORE, 'cx:'), listAll(env.STORE, 'ct:'), careerFunding(env), radar.getSettings(env), listAll(env.STORE, 'cp:')]);
+  const [pubs, settings, edits, savedTalks, fh, rs, added] = await Promise.all([career.refreshPubs(env, force), career.getSettings(env), listAll(env.STORE, 'cx:'), listAll(env.STORE, 'ct:'), careerFunding(env), radar.getSettings(env), listAll(env.STORE, 'cp:')]);
+  const talks = career.withSeedTalks(savedTalks);
   let snaps = (await env.STORE.get('career:snaps', 'json')) || [];
   const extra = { added, me: rs.me };
   let sum = career.summarize({ pubs, edits, talks, settings, snaps, ...extra, ...fh });
