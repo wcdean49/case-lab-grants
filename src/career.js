@@ -42,15 +42,15 @@ const INVITED = new Set(['Invited seminar', 'Keynote or plenary', 'Invited confe
 
 // Trips William asked to have on the Talks tab (Dec 25, 2026). They work like the
 // CSV seeds on the grants site: a saved ct:<id> row (an edit or a removal made on
-// the page) replaces the seed. A "?" means the trip isn't confirmed. Kind is
-// "Other" until someone picks one, so they don't count as invited talks.
+// the page) replaces the seed. A "?" means the trip isn't confirmed. William
+// confirmed all five are invited, so they count as invited talks once they happen.
 export const SEED_TALKS = [
-  { id: 'trip-2027-dc', date: '2027-03-10', host: 'Washington DC trip? (Mar 10–12)', place: 'Washington, DC' },
-  { id: 'trip-2027-loyola', date: '2027-05-12', host: 'Visit Loyola (May 12–14)', place: 'Chicago, IL' },
-  { id: 'trip-2027-adhesion', date: '2027-06-26', host: 'Cell Contact and Adhesion (Jun 26–Jul 2)', place: 'Bethel, ME' },
-  { id: 'trip-2027-protein-society', date: '2027-07-09', host: 'Protein Society Meeting? (Jul 9–13)', place: 'San Francisco, CA' },
-  { id: 'trip-2027-st-jude', date: '2027-07-26', host: 'St Jude Trip (Jul 26–29)', place: 'Memphis, TN' },
-].map((t) => ({ kind: 'Other', title: '', ...t }));
+  { id: 'trip-2027-dc', date: '2027-03-10', kind: 'Invited seminar', host: 'Washington DC trip? (Mar 10–12)', place: 'Washington, DC' },
+  { id: 'trip-2027-loyola', date: '2027-05-12', kind: 'Invited seminar', host: 'Visit Loyola (May 12–14)', place: 'Chicago, IL' },
+  { id: 'trip-2027-adhesion', date: '2027-06-26', kind: 'Invited conference talk', host: 'Cell Contact and Adhesion (Jun 26–Jul 2)', place: 'Bethel, ME' },
+  { id: 'trip-2027-protein-society', date: '2027-07-09', kind: 'Invited conference talk', host: 'Protein Society Meeting? (Jul 9–13)', place: 'San Francisco, CA' },
+  { id: 'trip-2027-st-jude', date: '2027-07-26', kind: 'Invited seminar', host: 'St Jude Trip (Jul 26–29)', place: 'Memphis, TN' },
+].map((t) => ({ title: '', ...t }));
 export function withSeedTalks(saved) {
   const ids = new Set(saved.map((t) => String(t.id)));
   return [...SEED_TALKS.filter((t) => !ids.has(t.id)), ...saved];
