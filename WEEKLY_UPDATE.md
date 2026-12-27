@@ -25,7 +25,15 @@ She is no longer an NIH early-stage investigator (use established-investigator M
    her science keywords (condensates, phase separation, receptor clustering, mechanobiology,
    integrin, kinase signaling, glioblastoma, cell biophysics); funders of her peers;
    MIT limited-submission pages and the Koch Institute; NIH Guide new notices (NIGMS, NCI, NIBIB);
-   NSF MCB/PoLS/CMMI; private foundations and disease charities for early/mid-career faculty.
+   NSF MCB/PoLS/CMMI; NSF X-Labs (step 2b); private foundations and disease charities for early/mid-career faculty.
+2b. **Check NSF X-Labs every week** (William asked for this Dec 27, 2026):
+   https://www.nsf.gov/funding/initiatives/nsf-x-labs. Look for new topics, changed deadlines and
+   selections. Add a row for a topic only if it could use her science (proteins, cells, imaging,
+   biophysics, biomaterials), with id `nsf_xlabs_<topic>`; the AI, quantum and computing topics
+   don't fit. X-Labs fund independent full-time teams, not single labs: an organization can lead
+   two proposals per topic (`limited` = `yes`), and key people must be full-time by Phase 1 unless NSF
+   agrees otherwise. Say so in the row, and judge fit as a collaborator role. Also check whether NIH
+   has opened its own X-Labs (bill H.R. 6572, introduced Dec 2025, not law as of the last check).
 3. **Fact-check every new row on the funder's own page** before adding it: eligibility for her
    career stage, amount, deadline, limited submission. Skip anything she's ineligible for.
 4. **Add new rows** to the CSV with every column filled (see the header):
