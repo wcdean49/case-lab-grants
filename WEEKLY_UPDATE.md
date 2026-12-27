@@ -32,7 +32,9 @@ She is no longer an NIH early-stage investigator (use established-investigator M
    biophysics, biomaterials), with id `nsf_xlabs_<topic>`; the AI, quantum and computing topics
    don't fit. X-Labs fund independent full-time teams, not single labs: an organization can lead
    two proposals per topic (`limited` = `yes`), and key people must be full-time by Phase 1 unless NSF
-   agrees otherwise. Say so in the row, and judge fit as a collaborator role. Also check whether NIH
+   agrees otherwise. Say so in the row. MIT reportedly is "not allowing X-Lab proposals" (New York Times,
+   Dec 26, 2026), so rate any X-Labs row Low and leave `limited` blank unless MIT's position has
+   changed; look for a public MIT statement. Also check whether NIH
    has opened its own X-Labs (bill H.R. 6572, introduced Dec 2025, not law as of the last check).
 3. **Fact-check every new row on the funder's own page** before adding it: eligibility for her
    career stage, amount, deadline, limited submission. Skip anything she's ineligible for.
