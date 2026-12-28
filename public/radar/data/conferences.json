@@ -12,7 +12,7 @@
       "deadline_label": "Apply by",
       "why": "Integrins, talin and adhesion signaling",
       "added": "2026-12-28",
-      "note": "Deadline is from a conference listing site; confirm on grc.org. Applications close early if it fills up."
+      "note": "Applications can close earlier if the meeting fills up."
     },
     {
       "name": "Biophysical Society Annual Meeting",
@@ -31,11 +31,11 @@
       "start": "2027-02-21",
       "end": "2027-02-26",
       "place": "Ventura, California",
-      "next_deadline": "",
+      "next_deadline": "2027-01-24",
       "deadline_label": "Apply by",
       "why": "Receptor clustering and kinase signaling",
       "added": "2026-12-28",
-      "note": "Probably late January: Gordon meetings usually close about four weeks before they start. Check grc.org."
+      "note": "Applications can close earlier if the meeting fills up."
     },
     {
       "name": "Molecular Cell Biology of T Cells (EMBO Workshop)",
@@ -89,7 +89,7 @@
       "start": "2027-06-27",
       "end": "2027-07-02",
       "place": "Newry, Maine",
-      "next_deadline": "",
+      "next_deadline": "2027-05-30",
       "deadline_label": "Apply by",
       "why": "Cell adhesion and mechanobiology",
       "added": "2026-12-12"
@@ -123,7 +123,7 @@
       "start": "2027-07-11",
       "end": "2027-07-16",
       "place": "Andover, New Hampshire",
-      "next_deadline": "",
+      "next_deadline": "2027-06-13",
       "deadline_label": "Apply by",
       "why": "Membrane biology and trafficking",
       "added": "2026-12-28"

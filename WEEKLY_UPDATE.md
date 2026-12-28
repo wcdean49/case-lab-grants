@@ -85,8 +85,10 @@ She is no longer an NIH early-stage investigator (use established-investigator M
      Keystone, FASEB and Company of Biologists meetings, then run a few web searches by topic, and
      check Cold Spring Harbor, ASCB, the Biophysical Society and the Protein Society.
    - **Recheck listed meetings**: fill in deadlines that were blank and correct changed dates.
-     Take dates from the meeting's own page. Gordon pages (grc.org) often read back empty; then
-     use a listing site such as world-wide.org and say so in `note`.
+     Take dates from the meeting's own page. Gordon pages (www.grc.org) read back empty
+     in the web fetch tool, but `curl -sL -A "Mozilla/5.0"` gets the full page with "Applications for
+     this meeting must be submitted by ...". If that fails too, use a listing site such as
+     world-wide.org and say so in `note`.
    - Each item: `{"name", "link" (the meeting's own page), "start", "end" (YYYY-MM-DD), "place",
      "next_deadline" (YYYY-MM-DD of the next application or abstract deadline, blank if not found),
      "deadline_label" ("Apply by" or "Abstracts due"), "why" (a few words on the match with her
