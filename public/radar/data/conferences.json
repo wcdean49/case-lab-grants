@@ -1,7 +1,34 @@
 {
-  "updated": "2026-12-12",
+  "updated": "2026-12-28",
   "note": "Conferences on Lindsay Case's topics. The Monday grant update (WEEKLY_UPDATE.md step 6c) keeps this list current.",
   "items": [
+    {
+      "name": "Fibronectin, Integrins and Related Molecules (Gordon Research Conference)",
+      "link": "https://www.grc.org/fibronectin-integrins-and-related-molecules-conference/2027",
+      "start": "2027-02-07",
+      "end": "2027-02-12",
+      "place": "Ventura, California",
+      "next_deadline": "",
+      "deadline_label": "Apply by"
+    },
+    {
+      "name": "Biophysical Society Annual Meeting",
+      "link": "https://www.biophysics.org/2027meeting/general-info",
+      "start": "2027-02-20",
+      "end": "2027-02-24",
+      "place": "Philadelphia, Pennsylvania",
+      "next_deadline": "2027-01-05",
+      "deadline_label": "Abstracts due"
+    },
+    {
+      "name": "CSHL Symposium: Organelles",
+      "link": "https://meetings.cshl.edu/meetings.aspx?meet=symp",
+      "start": "2027-06-01",
+      "end": "2027-06-05",
+      "place": "Cold Spring Harbor, New York",
+      "next_deadline": "2027-03-12",
+      "deadline_label": "Abstracts due"
+    },
     {
       "name": "Cell Contact and Adhesion (Gordon Research Conference)",
       "link": "https://www.grc.org/cell-contact-and-adhesion-conference/2027/",
@@ -10,6 +37,42 @@
       "place": "Newry, Maine",
       "next_deadline": "",
       "deadline_label": "Apply by"
+    },
+    {
+      "name": "Liquid Matter Conference (has a biomolecular condensates session)",
+      "link": "https://www.lmc2027.com/LMC2027",
+      "start": "2027-07-04",
+      "end": "2027-07-09",
+      "place": "Barcelona, Spain",
+      "next_deadline": "2027-01-12",
+      "deadline_label": "Abstracts due"
+    },
+    {
+      "name": "Molecular Membrane Biology (Gordon Research Conference)",
+      "link": "https://www.grc.org/molecular-membrane-biology-conference/",
+      "start": "2027-07-11",
+      "end": "2027-07-16",
+      "place": "Andover, New Hampshire",
+      "next_deadline": "",
+      "deadline_label": "Apply by"
+    },
+    {
+      "name": "Advances in Brain Tumor Research & Therapy (CSHL)",
+      "link": "https://meetings.cshl.edu/meetings.aspx?meet=btumor",
+      "start": "2027-07-22",
+      "end": "2027-07-25",
+      "place": "Cold Spring Harbor, New York",
+      "next_deadline": "2027-05-07",
+      "deadline_label": "Abstracts due"
+    },
+    {
+      "name": "Cell Bio 2027 (ASCB)",
+      "link": "https://www.ascb.org/meetings-events/future-ascb-meetings/",
+      "start": "2027-12-11",
+      "end": "2027-12-14",
+      "place": "Philadelphia, Pennsylvania",
+      "next_deadline": "",
+      "deadline_label": "Abstracts due"
     }
   ]
 }
