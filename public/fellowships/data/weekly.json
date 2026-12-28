@@ -1,42 +1,61 @@
 {
-  "week": "2026-12-21",
-  "generated_at": "2026-12-21T09:40:00Z",
-  "summary": "Four fellowships added: the Burroughs Wellcome Postdoctoral Enrichment Program for an early postdoc who is a US or Canadian citizen (due Jan 12, so it needs a nomination letter soon), the MIT School of Science Postdoctoral Fellowship, which current MIT postdocs of any citizenship can apply to, the AAUW American Doctoral Fellowship for a PhD student in their final year, and the Churchill Scholarship for the UROP student or a recent-graduate technician. HHMI Hanna Gray closed Dec 15; HHMI says the next round opens in 2028 as one competition with Freeman Hrabowski, so its date is now an estimate. Nothing was removed. Coming up: the National Cancer Center fellowship closes tomorrow, Dec 22, and the PDEP Jan 12. The lab roster still has no PhD dates or citizenship answers, so the search covered every stage.",
+  "week": "2026-12-28",
+  "generated_at": "2026-12-28T09:45:00Z",
+  "summary": "Eight fellowships added. The most urgent is MIT's own Biswas Postdoctoral Fellowship: four years of funding for a postdoc within 2 years of the PhD and 1 year of postdoc, any citizenship, due Feb 3. MIT also nominates PhD students for the HEALS and Whitaker fellowships in the spring, and both students and postdocs for the $50K Regeneron Prize, so ask about MIT's internal dates now. Damon Runyon has a spring round we had missed: it opens Jan 15 and closes Mar 15, 2027, five months earlier than listed, for postdocs who joined the lab on or after Mar 15, 2026. The National Cancer Center round closed Dec 22 and the next date is not posted, so it now shows as expired. Nothing was removed. Coming up: Burroughs Wellcome PDEP Jan 12, EMBO Jan 22, Jane Coffin Childs Feb 1. The lab roster still has almost no PhD dates and no citizenship answers, so the search covered every stage. MIT's limited-submission calendar could not be reached, so no internal dates were filled in.",
   "new": [
     {
-      "opportunity": "Burroughs Wellcome Postdoctoral Enrichment Program (PDEP)",
-      "link": "https://www.bwfund.org/upcoming-deadlines/",
-      "detail": "Due Jan 12, 2027 · $60K · postdocs up to 5 yrs from PhD, US or Canadian citizen"
+      "opportunity": "MIT HEALS Biswas Postdoctoral Fellowship",
+      "link": "https://heals.mit.edu/biswas-fellows",
+      "detail": "Due Feb 3, 2027 · 4 yrs fully funded · postdocs up to 2 yrs from PhD, any citizenship"
     },
     {
-      "opportunity": "MIT School of Science Postdoctoral Fellowship",
-      "link": "https://academicjobsonline.org/ajo/jobs/30590",
-      "detail": "Due Nov 12, 2027 (estimated) · $85K a year for 3 yrs · new and current MIT postdocs, any citizenship"
+      "opportunity": "EMBO Postdoctoral Fellowship",
+      "link": "https://www.embo.org/funding/fellowships-grants-and-career-support/postdoctoral-fellowships/eligibility/",
+      "detail": "Due Jan 22, 2027 · EUR 65,400 a year for up to 2 yrs · postdocs just arriving from an EMBO member country"
     },
     {
-      "opportunity": "AAUW American Doctoral Fellowship",
-      "link": "https://www.aauw.org/resources/programs/fellowships-grants/current-opportunities/american/",
-      "detail": "Due Sep 30, 2027 (estimated) · $25K · women PhD students in their final year, US citizen or PR"
+      "opportunity": "Regeneron Prize for Creative Innovation",
+      "link": "https://regeneron.com/responsibility/stem-ecosystem-support/regeneron-prize",
+      "detail": "Due early Mar 2027 (estimated; MIT nominates first) · $50K · PhD students and postdocs, any citizenship"
     },
     {
-      "opportunity": "Churchill Scholarship (Cambridge master's)",
-      "link": "https://www.churchillscholarship.org/the-scholarship",
-      "detail": "Due Nov 1, 2027 (estimated; MIT nominates first) · over $80K · seniors and graduates within 12 months, US citizen"
+      "opportunity": "MIT Whitaker Health Sciences Fund Fellowship",
+      "link": "https://oge.mit.edu/fellowships/oge-fellowships-and-awards/oge-fellowships/",
+      "detail": "Due mid-Mar 2027 (estimated; Biology nominates one) · tuition and stipend for 1 yr · MIT life sciences PhD students, any citizenship"
+    },
+    {
+      "opportunity": "Sigma Xi Grants in Aid of Research",
+      "link": "https://www.sigmaxi.org/programs/grants-in-aid-of-research",
+      "detail": "Due Mar 15, 2027 · up to $1K ($5K for members) · grad students and undergraduates, any citizenship"
+    },
+    {
+      "opportunity": "MIT HEALS Graduate Fellowship",
+      "link": "https://heals.mit.edu/graduate-fellowships/",
+      "detail": "Due Apr 1, 2027 (estimated; Biology nominates) · tuition and stipend · MIT PhD students past year 1, any citizenship"
+    },
+    {
+      "opportunity": "PhRMA Foundation Drug Discovery Postdoctoral Fellowship",
+      "link": "https://www.phrmafoundation.org/grants-fellowships/postdoctoral-fellowships/drug-discovery/",
+      "detail": "Due fall 2027 (estimated; dates out in March) · $60K a year for up to 2 yrs · postdocs up to 3 yrs from PhD, any citizenship"
+    },
+    {
+      "opportunity": "PhRMA Foundation Drug Discovery Predoctoral Fellowship",
+      "link": "https://www.phrmafoundation.org/grants-fellowships/predoctoral-fellowships/drug-discovery/",
+      "detail": "Due fall 2027 (estimated; dates out in March) · $30K a year for up to 2 yrs · PhD students past qualifying exams, any citizenship"
     }
   ],
   "changed": [
     {
-      "opportunity": "HHMI Hanna H. Gray Fellows Program",
-      "link": "https://www.hhmi.org/hgf-mpd",
-      "detail": "2026 round closed Dec 15; next competition opens 2028, combined with Freeman Hrabowski Scholars. Date estimated as Dec 15, 2028"
-    }
-  ],
-  "rolled_forward": [
+      "opportunity": "Damon Runyon Postdoctoral Fellowship",
+      "link": "https://www.damonrunyon.org/for-scientists/application-guidelines/fellowship/forms",
+      "detail": "Next deadline moved up from Aug 2027 (estimated) to Mar 15, 2027 (confirmed); a second round closes Aug 16, 2027"
+    },
     {
-      "opportunity": "HHMI Hanna H. Gray Fellows Program",
-      "link": "https://www.hhmi.org/hgf-mpd",
-      "detail": "Dec 15, 2026 → Dec 15, 2028 (estimated)"
+      "opportunity": "Churchill Scholarship (Cambridge master's)",
+      "link": "https://www.churchillscholarship.org/the-scholarship",
+      "detail": "MIT's internal deadline added: it was July 29 for the 2026 round, so plan for late July 2027"
     }
   ],
+  "rolled_forward": [],
   "removed": []
 }
