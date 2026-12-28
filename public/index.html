@@ -1330,6 +1330,9 @@ window.GT = {
   CUR_FIELDS: ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes', 'report_rule'],
   async saveCurrent(r, patch) {
     const row = {};
+    // Keep the drawn row in step, so the next box edited in the same row
+    // builds on this change and does not send the row as it was first drawn.
+    Object.assign(r, patch);
     GT.CUR_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
     Object.assign(row, patch, { updated_at: new Date().toISOString() });
     let saved = true;
@@ -3193,6 +3196,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   GT.askBy = (x) => isDate(x.ask_by) ? x.ask_by : isDate(x.deadline) ? new Date(Date.parse(x.deadline + 'T00:00:00Z') - 56 * DAY).toISOString().slice(0, 10) : '';
   const FIELDS = ['type', 'date', 'who', 'funder', 'topic', 'said', 'next_on', 'name', 'deadline', 'link', 'nominator', 'ask_by', 'status', 'notes', 'reviewer', 'went_to'];
   const save = async (r, patch) => {
+    Object.assign(r, patch); // keep the drawn row in step (see saveCurrent)
     const row = {}; FIELDS.forEach((k) => { row[k] = r[k] || ''; });
     Object.assign(row, patch, { updated_at: new Date().toISOString() });
     let ok = true;

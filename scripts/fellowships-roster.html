@@ -11,20 +11,59 @@ Object.assign(GT, {
   rosterRows() {
     const c = dash.data('roster'); const e = dash.data('roster_edits');
     if (c.status !== 'ok' || e.status !== 'ok') return null;
-    const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+    const em = GT.rosterEdits();
     const ids = new Set((c.data || []).map((r) => String(r.id)));
     return (c.data || []).map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
       .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
       .filter((r) => !r.removed && (r.name || '').trim());
   },
-  async saveRoster(r, patch) {
-    const row = {};
-    GT.ROSTER_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
-    Object.assign(row, patch, { updated_at: new Date().toISOString() });
-    let saved = true;
-    try { const db = await claude.use('db'); if (!db) throw new Error('no db'); await db.doc(`data/tracker/roster/${r.id}`).set(row); }
-    catch (e) { saved = false; }
-    document.querySelectorAll('#roster-unsaved').forEach((p) => { p.hidden = saved; });
+  // What this page has typed, per person, since it opened. It is laid over the
+  // loaded roster so that a slow or out-of-date reload can never undo it, and it
+  // is what every save for that person is built on.
+  _mine: {}, _queue: {}, _failed: {},
+  rosterEdits() {
+    const e = dash.data('roster_edits');
+    const em = new Map(((e && e.data) || []).map((x) => [String(x.id), x]));
+    Object.keys(GT._mine).forEach((id) => em.set(id, { ...(em.get(id) || {}), ...GT._mine[id], id }));
+    return em;
+  },
+  // Saves one change. The row that is sent is the newest known row for that
+  // person plus everything typed on this page, never the row as it looked when
+  // the table was last drawn. Saves for one person go out one at a time, in order.
+  saveRoster(r, patch) {
+    const id = String(r.id);
+    GT._mine[id] = { ...(GT._mine[id] || {}), ...patch };
+    const send = async (tries) => {
+      const c = dash.data('roster');
+      const seed = ((c && c.data) || []).find((x) => String(x.id) === id) || {};
+      const cur = { ...seed, ...(GT.rosterEdits().get(id) || {}) };
+      const row = {};
+      GT.ROSTER_FIELDS.forEach((k) => { row[k] = cur[k] || ''; });
+      if (cur.removed) row.removed = true;
+      row.updated_at = new Date().toISOString();
+      try {
+        const db = await claude.use('db'); if (!db) throw new Error('no db');
+        await db.doc(`data/tracker/roster/${id}`).set(row);
+        delete GT._failed[id];
+      } catch (e) {
+        GT._failed[id] = true;
+        // Try again by itself: after 3 s, then 10 s, then every 30 s.
+        if (!GT._retry) GT._retry = setTimeout(() => { GT._retry = null; Object.keys(GT._failed).forEach((x) => { GT._queue[x] = (GT._queue[x] || Promise.resolve()).then(() => send(tries + 1)); }); }, tries === 0 ? 3000 : tries === 1 ? 10000 : 30000);
+      }
+      GT.rosterNote();
+    };
+    GT._busy = (GT._busy || 0) + 1; GT.rosterNote();
+    GT._queue[id] = (GT._queue[id] || Promise.resolve()).then(() => send(0)).then(() => { GT._busy -= 1; GT.rosterNote(); });
+    return GT._queue[id];
+  },
+  rosterNote() {
+    const bad = Object.keys(GT._failed).length > 0;
+    document.querySelectorAll('#roster-unsaved').forEach((p) => { p.hidden = !bad; });
+    document.querySelectorAll('#roster-saved').forEach((p) => {
+      p.hidden = bad || !GT._savedOnce && !GT._busy;
+      p.textContent = GT._busy ? 'Saving…' : 'All changes saved.';
+    });
+    if (GT._busy) GT._savedOnce = true;
   },
   // Names of people who could apply, from role, PhD date, program start and
   // the US citizen or permanent resident answer. "?" = check this one.
@@ -123,7 +162,7 @@ dash.draw('roster', (tb) => {
     const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 13;
     td.textContent = c.status === 'error' ? 'The roster could not load.' : '—'; tr.append(td); tb.replaceChildren(tr); return;
   }
-  const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+  const em = GT.rosterEdits();
   const ids = new Set(c.data.map((r) => String(r.id)));
   const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
     .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
@@ -145,7 +184,13 @@ dash.draw('roster', (tb) => {
         el.onkeydown = (ev) => { if (ev.key === 'Enter') el.blur(); };
       }
       el.setAttribute('aria-label', k + ' for ' + (r.name || 'new person'));
-      el.onchange = () => GT.saveRoster(r, { [k]: el.value });
+      // Saved when the box is left, and also a moment after typing stops, so
+      // closing the page straight after typing does not lose it.
+      let last = el.value; let timer = null;
+      const save = () => { clearTimeout(timer); if (el.value === last) return; last = el.value; GT.saveRoster(r, { [k]: el.value }); };
+      el.onchange = save;
+      el.oninput = () => { clearTimeout(timer); timer = setTimeout(save, 1200); GT._typing = Date.now(); };
+      el.onblur = save;
       td.append(el); tr.append(td);
     });
     const td = document.createElement('td');
@@ -159,6 +204,12 @@ dash.draw('roster', (tb) => {
 document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('click', () => {
   GT.saveRoster({ id: 'n' + Date.now().toString(36) }, { role: 'Postdoc', us: 'Not sure' });
 }));
+// Leaving the page while a change is still on its way: ask first.
+window.addEventListener('beforeunload', (ev) => {
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.closest && ae.closest('#roster')) ae.blur();
+  if (GT._busy || Object.keys(GT._failed).length) { ev.preventDefault(); ev.returnValue = ''; }
+});
 </script>
 
 <script>
@@ -300,6 +351,12 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
     }));
   });
 })();
+// Leaving the page while a change is still on its way: ask first.
+window.addEventListener('beforeunload', (ev) => {
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.closest && ae.closest('#roster')) ae.blur();
+  if (GT._busy || Object.keys(GT._failed).length) { ev.preventDefault(); ev.returnValue = ''; }
+});
 </script>
 
 <script>
@@ -358,6 +415,12 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
     box.replaceChildren(ul, p);
   });
 })();
+// Leaving the page while a change is still on its way: ask first.
+window.addEventListener('beforeunload', (ev) => {
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.closest && ae.closest('#roster')) ae.blur();
+  if (GT._busy || Object.keys(GT._failed).length) { ev.preventDefault(); ev.returnValue = ''; }
+});
 </script>
 
 <script>
@@ -396,4 +459,10 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
     box.replaceChildren(ul);
   });
 })();
+// Leaving the page while a change is still on its way: ask first.
+window.addEventListener('beforeunload', (ev) => {
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.closest && ae.closest('#roster')) ae.blur();
+  if (GT._busy || Object.keys(GT._failed).length) { ev.preventDefault(); ev.returnValue = ''; }
+});
 </script>
