@@ -99,6 +99,13 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
 .gt .btn.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .gt a.seen { color: var(--color-fg-muted); font-weight: 400; }
 @media (max-width: 700px) { .gt #rr-table, .gt #rr-table tbody, .gt #rr-table tr, .gt #rr-table td { display: block; width: auto; } .gt #rr-table thead { display: none; } .gt #rr-table tr { padding: 10px 0; border-bottom: 1px solid var(--color-border-line); } .gt #rr-table td { border: 0; padding: 3px 0; } .gt #rr-table .field { max-width: 100%; box-sizing: border-box; } }
+.gt #conf-table td { padding: 10px 6px; }
+.gt #conf-table td:first-child { min-width: 16rem; }
+.gt #conf-table .nm { font-weight: 600; font-size: 14.5px; }
+.gt #conf-table .muted { display: block; }
+.gt .chip.soon { background: rgba(201,150,43,.18); color: #7d5c12; }
+@media (prefers-color-scheme: dark) { .gt .chip.soon { color: #ecc56d; } }
+@media (max-width: 700px) { .gt #conf-table, .gt #conf-table tbody, .gt #conf-table tr, .gt #conf-table td { display: block; width: auto; } .gt #conf-table thead { display: none; } .gt #conf-table tr { padding: 10px 0; border-bottom: 1px solid var(--color-border-line); } .gt #conf-table td { border: 0; padding: 2px 0; } .gt #conf-table td:first-child { min-width: 0; } }
 .gt .empty { color: var(--color-fg-muted); font-style: italic; }
 .gt .err { border-left: 4px solid var(--color-bad); }
 .gt .saved { color: var(--color-ok); font-size: 12px; }
@@ -120,6 +127,7 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
     <button type="button" role="tab" data-tab="week">This week</button>
     <button type="button" role="tab" data-tab="her">Her work</button>
     <button type="button" role="tab" data-tab="reading">Reading list</button>
+    <button type="button" role="tab" data-tab="conferences">Conferences</button>
     <button type="button" role="tab" data-tab="trends">Archive</button>
     <button type="button" role="tab" data-tab="settings" class="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </nav>
@@ -138,7 +146,7 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
         <div class="card alert" id="scoop-box" hidden><h2>Close to her work</h2><p class="muted">From labs she follows, on her core topics. Worth a look before she submits anything similar.</p><ul class="list" id="scoops"></ul></div>
         <div class="card"><h2>New papers citing her work</h2><ul class="list" id="cites-short"></ul></div>
         <div class="card"><h2>Preprints now published</h2><ul class="list" id="pub-short"></ul></div>
-        <div class="card"><h2>Conferences and abstract deadlines</h2><p class="muted">On her topics, refreshed by the Monday update.</p><ul class="list" id="confs"></ul></div>
+        <div class="card"><h2>Next conference deadlines</h2><ul class="list" id="confs"></ul></div>
       </div>
     </div>
     <div id="labs-wrap">
@@ -166,6 +174,13 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
     <div class="card"><h2>Reading list and journal club</h2><p class="muted">Save papers from This week or Her work. Everyone who signs in sees the same list.</p>
       <div class="actions" style="margin:0 0 10px"><input class="field grow" id="rr-add-url" placeholder="Add any paper: paste a PubMed, bioRxiv or DOI link"><input class="field grow" id="rr-add-title" placeholder="Title"><button type="button" class="btn" id="rr-add">Add</button></div>
       <div class="scroll"><table id="rr-table"><thead><tr><th>Paper</th><th>Status</th><th>Presenter</th><th>Journal club date</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section data-tab="conferences">
+    <div class="card"><h2>Deadlines coming up</h2><ul class="list" id="conf-next"></ul></div>
+    <div class="card"><h2>All conferences</h2><p class="muted" id="conf-note"></p>
+      <div class="scroll"><table id="conf-table"><thead><tr><th>Conference</th><th>Dates</th><th>Place</th><th>Deadline</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
 
@@ -457,15 +472,40 @@ body.site-radar { --accent: #2d4f9e; --accent-2: #1d8a86; --accent-soft: #e6ebf6
   });
 
   // ---- Conferences (written by the Monday update) ----
+  const daysTo = (d, today) => Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
+  const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
+  const confDates = (x) => (x.start ? (x.end && x.end !== x.start ? `${short(x.start)} to ${fmt(x.end)}` : fmt(x.start)) : 'Not posted yet');
+  const soonChip = (n) => (n <= 30 ? h('span', { class: 'chip soon' }, 'Due ' + inDays(n)) : null);
   async function drawConfs() {
-    const ul = $('#confs'); ul.replaceChildren();
-    try {
-      const j = await (await fetch('/data/conferences.json')).json();
-      const today = new Date().toISOString().slice(0, 10);
-      (j.items || []).filter((x) => (x.end || x.start || '9') >= today).sort((a, b) => String(a.next_deadline || a.start).localeCompare(String(b.next_deadline || b.start))).slice(0, 8)
-        .forEach((x) => ul.append(linkItem(x.name, x.link, [x.start ? fmt(x.start) + (x.end && x.end !== x.start ? ' to ' + fmt(x.end) : '') : '', x.place, x.next_deadline ? `${x.deadline_label || 'Apply by'} ${fmt(x.next_deadline)}` : ''].filter(Boolean).join(' · '))));
-    } catch (e) { /* none yet */ }
-    empty(ul, 'None listed yet.');
+    const week = $('#confs'); const next = $('#conf-next'); const tb = $('#conf-table tbody');
+    [week, next, tb].forEach((e) => e.replaceChildren());
+    let j = {};
+    try { j = await api('/data/conferences.json'); } catch (e) { $('#conf-note').textContent = 'The list didn\'t load. Reload the page to try again.'; }
+    // Her local date, so a deadline doesn't disappear the evening before.
+    const today = new Date().toLocaleDateString('en-CA');
+    const items = (j.items || []).filter((x) => (x.end || x.start || '9') >= today).sort((a, b) => String(a.start || '9').localeCompare(String(b.start || '9')));
+    const due = items.filter((x) => x.next_deadline && x.next_deadline >= today).sort((a, b) => a.next_deadline.localeCompare(b.next_deadline));
+    const dueLi = (x) => {
+      const n = daysTo(x.next_deadline, today);
+      const li = linkItem(x.name, x.link, `${x.deadline_label || 'Apply by'} ${fmt(x.next_deadline)} · ${confDates(x)} · ${x.place}`);
+      if (n <= 30) li.insertBefore(soonChip(n), li.lastChild).before(' ');
+      return li;
+    };
+    due.slice(0, 3).forEach((x) => week.append(dueLi(x)));
+    empty(week, 'No deadlines posted right now.');
+    week.append(h('li', {}, h('a', { href: '?tab=conferences', onclick: (e) => { e.preventDefault(); showTab('conferences'); scrollTo(0, 0); } }, `All ${items.length} on the Conferences tab`)));
+    due.slice(0, 6).forEach((x) => next.append(dueLi(x)));
+    empty(next, 'No deadlines posted right now.');
+    if (j.updated) $('#conf-note').textContent = `Meetings on her topics in the next 12 months. Claude searches for new ones every Monday; last checked ${fmt(j.updated)}.`;
+    for (const x of items) {
+      const isNew = x.added && daysTo(today, x.added) < 14;
+      const past = x.next_deadline && x.next_deadline < today;
+      tb.append(h('tr', {},
+        h('td', {}, x.link ? h('a', { class: 'nm', href: x.link, target: '_blank', rel: 'noopener' }, x.name) : h('span', { class: 'nm' }, x.name), isNew ? [' ', h('span', { class: 'chip cite' }, 'New')] : null, x.why ? h('span', { class: 'muted' }, x.why) : null),
+        h('td', {}, confDates(x)), h('td', {}, x.place || ''),
+        h('td', {}, x.next_deadline ? (past ? `Closed ${fmt(x.next_deadline)}` : `${x.deadline_label || 'Apply by'} ${fmt(x.next_deadline)}`) : h('span', { class: 'muted' }, 'Deadline not found yet'), x.note && !past ? h('span', { class: 'muted' }, x.note) : null)));
+    }
+    if (!items.length) tb.append(h('tr', {}, h('td', { colspan: 4, class: 'empty' }, 'None listed yet.')));
   }
 
   // ---- RIS export for reference managers ----

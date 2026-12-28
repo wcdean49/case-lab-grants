@@ -75,15 +75,28 @@ She is no longer an NIH early-stage investigator (use established-investigator M
    dates she must act by. Skip bug fixes, admin-only and Windows-only items. Each item:
    `{"title": "Short name", "link": "https://... (the source page)", "detail": "One plain sentence on what she can now do."}`.
    An empty list means the email leaves the section out.
-6c. **Conferences for the literature radar** (radar.williamdeanbtc.com). Update
-   `public/radar/data/conferences.json` (keep its shape): meetings in the next 12 months on
-   Lindsay's topics (condensates and phase separation, membrane and kinase signaling, integrin
-   adhesion and talin, actin, mechanobiology): Gordon Research Conferences and Seminars, Keystone,
-   EMBO workshops, Cold Spring Harbor, ASCB|EMBO, Biophysical Society. Each item:
-   `{"name", "link" (the meeting's own page), "start", "end" (YYYY-MM-DD), "place",
-   "next_deadline" (YYYY-MM-DD of the next application or abstract deadline, blank if not posted),
-   "deadline_label" ("Apply by" or "Abstracts due")}`. Check each on its own page; drop past
-   meetings; at most 12 items; set `"updated"` to today. The radar Worker builds everything else
-   by itself, so nothing else is needed for it.
+6c. **Conferences for the literature radar** (the Conferences tab on radar.williamdeanbtc.com).
+   Update `public/radar/data/conferences.json`. William asked for a search for new meetings
+   every week (Dec 28, 2026), not only updates to the ones listed.
+   - **Search for new meetings** in the next 12 months on Lindsay's topics (condensates and phase
+     separation, membrane and kinase signaling, integrin adhesion and talin, actin,
+     mechanobiology, glioblastoma signaling). Start with FocalPlane's list
+     (https://focalplane.biologists.com/cell-biology-events/), which covers most Gordon, EMBO,
+     Keystone, FASEB and Company of Biologists meetings, then run a few web searches by topic, and
+     check Cold Spring Harbor, ASCB, the Biophysical Society and the Protein Society.
+   - **Recheck listed meetings**: fill in deadlines that were blank and correct changed dates.
+     Take dates from the meeting's own page. Gordon pages (www.grc.org) read back empty
+     in the web fetch tool, but `curl -sL -A "Mozilla/5.0"` gets the full page with "Applications for
+     this meeting must be submitted by ...". If that fails too, use a listing site such as
+     world-wide.org and say so in `note`.
+   - Each item: `{"name", "link" (the meeting's own page), "start", "end" (YYYY-MM-DD), "place",
+     "next_deadline" (YYYY-MM-DD of the next application or abstract deadline, blank if not found),
+     "deadline_label" ("Apply by" or "Abstracts due"), "why" (a few words on the match with her
+     topics), "added" (the date you first listed it; never change it, the page shows "New" for two
+     weeks), "note" (optional, one or two sentences)}`. Skip meetings whose deadline passed before
+     you found them. Keep listed meetings until they end, even after their deadline passes; then drop
+     them. At most 25 items, closest matches first when choosing. Set `"updated"` to today.
+   - Lab members can see this site: never mention her own travel, grants or fellowships here.
+   The radar Worker builds everything else by itself, so nothing else is needed for it.
 7. Check the CSV parses with the same columns, then commit
    ("Weekly grant update YYYY-MM-DD") and push to `main`. Cloudflare redeploys automatically.

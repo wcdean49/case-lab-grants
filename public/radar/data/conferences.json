@@ -8,8 +8,11 @@
       "start": "2027-02-07",
       "end": "2027-02-12",
       "place": "Ventura, California",
-      "next_deadline": "",
-      "deadline_label": "Apply by"
+      "next_deadline": "2027-01-10",
+      "deadline_label": "Apply by",
+      "why": "Integrins, talin and adhesion signaling",
+      "added": "2026-12-28",
+      "note": "Applications can close earlier if the meeting fills up."
     },
     {
       "name": "Biophysical Society Annual Meeting",
@@ -18,7 +21,44 @@
       "end": "2027-02-24",
       "place": "Philadelphia, Pennsylvania",
       "next_deadline": "2027-01-05",
-      "deadline_label": "Abstracts due"
+      "deadline_label": "Abstracts due",
+      "why": "Condensates, membranes and single-molecule biophysics",
+      "added": "2026-12-28"
+    },
+    {
+      "name": "Receptor Tyrosine Kinase Signaling (Gordon Research Conference)",
+      "link": "https://www.grc.org/receptor-tyrosine-kinase-signaling-conference/2027/",
+      "start": "2027-02-21",
+      "end": "2027-02-26",
+      "place": "Ventura, California",
+      "next_deadline": "2027-01-24",
+      "deadline_label": "Apply by",
+      "why": "Receptor clustering and kinase signaling",
+      "added": "2026-12-28",
+      "note": "Applications can close earlier if the meeting fills up."
+    },
+    {
+      "name": "Molecular Cell Biology of T Cells (EMBO Workshop)",
+      "link": "https://meetings.embo.org/event/27-tcells",
+      "start": "2027-04-11",
+      "end": "2027-04-15",
+      "place": "Ascona, Switzerland",
+      "next_deadline": "2027-03-15",
+      "deadline_label": "Abstracts due",
+      "why": "Immune synapse, cytoskeleton and mechanobiology",
+      "added": "2026-12-28"
+    },
+    {
+      "name": "Biological Phase Transitions in Signaling and Disease (FASEB)",
+      "link": "https://www.faseb.org/meetings-and-events/science-research-conferences/biological-phase-transitions-in-signaling-and-disease-2027",
+      "start": "2027-05-16",
+      "end": "2027-05-20",
+      "place": "Melbourne, Florida",
+      "next_deadline": "2027-03-21",
+      "deadline_label": "Abstracts due",
+      "why": "Condensates in cell signaling and cancer",
+      "added": "2026-12-28",
+      "note": "March 21 is the deadline to be considered for a short talk; poster abstracts are taken until April 26."
     },
     {
       "name": "CSHL Symposium: Organelles",
@@ -27,7 +67,21 @@
       "end": "2027-06-05",
       "place": "Cold Spring Harbor, New York",
       "next_deadline": "2027-03-12",
-      "deadline_label": "Abstracts due"
+      "deadline_label": "Abstracts due",
+      "why": "Organelles, including membrane-free compartments",
+      "added": "2026-12-28"
+    },
+    {
+      "name": "Protein Phosphorylation in Health and Disease (FASEB)",
+      "link": "https://www.faseb.org/meetings-and-events/science-research-conferences/protein-phosphorylation-in-health-and-disease-2027",
+      "start": "2027-06-20",
+      "end": "2027-06-23",
+      "place": "Denver, Colorado",
+      "next_deadline": "2027-04-26",
+      "deadline_label": "Abstracts due",
+      "why": "Kinase regulation and signaling",
+      "added": "2026-12-28",
+      "note": "April 26 is the deadline to be considered for a short talk; poster abstracts are taken until June 1."
     },
     {
       "name": "Cell Contact and Adhesion (Gordon Research Conference)",
@@ -35,8 +89,10 @@
       "start": "2027-06-27",
       "end": "2027-07-02",
       "place": "Newry, Maine",
-      "next_deadline": "",
-      "deadline_label": "Apply by"
+      "next_deadline": "2027-05-30",
+      "deadline_label": "Apply by",
+      "why": "Cell adhesion and mechanobiology",
+      "added": "2026-12-12"
     },
     {
       "name": "Liquid Matter Conference (has a biomolecular condensates session)",
@@ -45,7 +101,21 @@
       "end": "2027-07-09",
       "place": "Barcelona, Spain",
       "next_deadline": "2027-01-12",
-      "deadline_label": "Abstracts due"
+      "deadline_label": "Abstracts due",
+      "why": "Physics of condensates and soft matter",
+      "added": "2026-12-28"
+    },
+    {
+      "name": "Protein Society Annual Symposium",
+      "link": "https://ps.memberclicks.net/annual-symposium",
+      "start": "2027-07-09",
+      "end": "2027-07-12",
+      "place": "San Francisco, California",
+      "next_deadline": "",
+      "deadline_label": "Abstracts due",
+      "why": "Protein biophysics and assembly",
+      "added": "2026-12-28",
+      "note": "Abstracts for talks and travel awards open by February 1."
     },
     {
       "name": "Molecular Membrane Biology (Gordon Research Conference)",
@@ -53,8 +123,21 @@
       "start": "2027-07-11",
       "end": "2027-07-16",
       "place": "Andover, New Hampshire",
+      "next_deadline": "2027-06-13",
+      "deadline_label": "Apply by",
+      "why": "Membrane biology and trafficking",
+      "added": "2026-12-28"
+    },
+    {
+      "name": "Cytoskeletal Systems (Gordon Research Conference)",
+      "link": "https://www.grc.org/cytoskeletal-systems-conference/2027/",
+      "start": "2027-07-18",
+      "end": "2027-07-23",
+      "place": "Holderness, New Hampshire",
       "next_deadline": "",
-      "deadline_label": "Apply by"
+      "deadline_label": "Apply by",
+      "why": "Actin, cell migration and condensates",
+      "added": "2026-12-28"
     },
     {
       "name": "Advances in Brain Tumor Research & Therapy (CSHL)",
@@ -63,7 +146,20 @@
       "end": "2027-07-25",
       "place": "Cold Spring Harbor, New York",
       "next_deadline": "2027-05-07",
-      "deadline_label": "Abstracts due"
+      "deadline_label": "Abstracts due",
+      "why": "Glioblastoma biology and treatment",
+      "added": "2026-12-28"
+    },
+    {
+      "name": "International Conference on Mechanobiology",
+      "link": "https://www.elsevier.com/events/conferences/all/international-conference-on-mechanobiology",
+      "start": "2027-07-22",
+      "end": "2027-07-25",
+      "place": "Shenzhen, China",
+      "next_deadline": "2027-02-19",
+      "deadline_label": "Abstracts due",
+      "why": "Mechanotransduction and cancer mechanobiology",
+      "added": "2026-12-28"
     },
     {
       "name": "Cell Bio 2027 (ASCB)",
@@ -72,7 +168,9 @@
       "end": "2027-12-14",
       "place": "Philadelphia, Pennsylvania",
       "next_deadline": "",
-      "deadline_label": "Abstracts due"
+      "deadline_label": "Abstracts due",
+      "why": "Broad cell biology, including adhesion, actin and condensates",
+      "added": "2026-12-28"
     }
   ]
 }
