@@ -454,7 +454,7 @@ body.site-fellowships .gt #decide, body.site-fellowships .gt #pipeline { display
   <section id="roster" class="no-print">
     <h2>Lab roster</h2>
     <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column on the Tracker tab and the cards above use each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Fellowship $ per year (stipend plus any allowance) and start month feed the Burn-down tab. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
-    <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+    <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="muted" id="roster-saved" role="status" hidden></span><span class="warn" id="roster-unsaved" role="alert" hidden>A change hasn't saved yet. Keep this page open; it keeps trying until it goes through.</span></div>
     <div class="scroll">
       <table id="roster-table">
         <thead><tr>
@@ -597,6 +597,9 @@ window.GT = {
   CUR_FIELDS: ['category', 'award', 'amount', 'length', 'dates', 'status', 'total_usd', 'start', 'end', 'notes', 'report_rule'],
   async saveCurrent(r, patch) {
     const row = {};
+    // Keep the drawn row in step, so the next box edited in the same row
+    // builds on this change and does not send the row as it was first drawn.
+    Object.assign(r, patch);
     GT.CUR_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
     Object.assign(row, patch, { updated_at: new Date().toISOString() });
     let saved = true;
@@ -2463,6 +2466,7 @@ pastTable('expired', (s, r) => GT.expired(r) && !GT.APPLIED.includes(s), 'No dea
   GT.askBy = (x) => isDate(x.ask_by) ? x.ask_by : isDate(x.deadline) ? new Date(Date.parse(x.deadline + 'T00:00:00Z') - 56 * DAY).toISOString().slice(0, 10) : '';
   const FIELDS = ['type', 'date', 'who', 'funder', 'topic', 'said', 'next_on', 'name', 'deadline', 'link', 'nominator', 'ask_by', 'status', 'notes', 'reviewer', 'went_to'];
   const save = async (r, patch) => {
+    Object.assign(r, patch); // keep the drawn row in step (see saveCurrent)
     const row = {}; FIELDS.forEach((k) => { row[k] = r[k] || ''; });
     Object.assign(row, patch, { updated_at: new Date().toISOString() });
     let ok = true;
@@ -3219,20 +3223,59 @@ Object.assign(GT, {
   rosterRows() {
     const c = dash.data('roster'); const e = dash.data('roster_edits');
     if (c.status !== 'ok' || e.status !== 'ok') return null;
-    const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+    const em = GT.rosterEdits();
     const ids = new Set((c.data || []).map((r) => String(r.id)));
     return (c.data || []).map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
       .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
       .filter((r) => !r.removed && (r.name || '').trim());
   },
-  async saveRoster(r, patch) {
-    const row = {};
-    GT.ROSTER_FIELDS.forEach((k) => { row[k] = r[k] || ''; });
-    Object.assign(row, patch, { updated_at: new Date().toISOString() });
-    let saved = true;
-    try { const db = await claude.use('db'); if (!db) throw new Error('no db'); await db.doc(`data/tracker/roster/${r.id}`).set(row); }
-    catch (e) { saved = false; }
-    document.querySelectorAll('#roster-unsaved').forEach((p) => { p.hidden = saved; });
+  // What this page has typed, per person, since it opened. It is laid over the
+  // loaded roster so that a slow or out-of-date reload can never undo it, and it
+  // is what every save for that person is built on.
+  _mine: {}, _queue: {}, _failed: {},
+  rosterEdits() {
+    const e = dash.data('roster_edits');
+    const em = new Map(((e && e.data) || []).map((x) => [String(x.id), x]));
+    Object.keys(GT._mine).forEach((id) => em.set(id, { ...(em.get(id) || {}), ...GT._mine[id], id }));
+    return em;
+  },
+  // Saves one change. The row that is sent is the newest known row for that
+  // person plus everything typed on this page, never the row as it looked when
+  // the table was last drawn. Saves for one person go out one at a time, in order.
+  saveRoster(r, patch) {
+    const id = String(r.id);
+    GT._mine[id] = { ...(GT._mine[id] || {}), ...patch };
+    const send = async (tries) => {
+      const c = dash.data('roster');
+      const seed = ((c && c.data) || []).find((x) => String(x.id) === id) || {};
+      const cur = { ...seed, ...(GT.rosterEdits().get(id) || {}) };
+      const row = {};
+      GT.ROSTER_FIELDS.forEach((k) => { row[k] = cur[k] || ''; });
+      if (cur.removed) row.removed = true;
+      row.updated_at = new Date().toISOString();
+      try {
+        const db = await claude.use('db'); if (!db) throw new Error('no db');
+        await db.doc(`data/tracker/roster/${id}`).set(row);
+        delete GT._failed[id];
+      } catch (e) {
+        GT._failed[id] = true;
+        // Try again by itself: after 3 s, then 10 s, then every 30 s.
+        if (!GT._retry) GT._retry = setTimeout(() => { GT._retry = null; Object.keys(GT._failed).forEach((x) => { GT._queue[x] = (GT._queue[x] || Promise.resolve()).then(() => send(tries + 1)); }); }, tries === 0 ? 3000 : tries === 1 ? 10000 : 30000);
+      }
+      GT.rosterNote();
+    };
+    GT._busy = (GT._busy || 0) + 1; GT.rosterNote();
+    GT._queue[id] = (GT._queue[id] || Promise.resolve()).then(() => send(0)).then(() => { GT._busy -= 1; GT.rosterNote(); });
+    return GT._queue[id];
+  },
+  rosterNote() {
+    const bad = Object.keys(GT._failed).length > 0;
+    document.querySelectorAll('#roster-unsaved').forEach((p) => { p.hidden = !bad; });
+    document.querySelectorAll('#roster-saved').forEach((p) => {
+      p.hidden = bad || !GT._savedOnce && !GT._busy;
+      p.textContent = GT._busy ? 'Saving…' : 'All changes saved.';
+    });
+    if (GT._busy) GT._savedOnce = true;
   },
   // Names of people who could apply, from role, PhD date, program start and
   // the US citizen or permanent resident answer. "?" = check this one.
@@ -3331,7 +3374,7 @@ dash.draw('roster', (tb) => {
     const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 13;
     td.textContent = c.status === 'error' ? 'The roster could not load.' : '—'; tr.append(td); tb.replaceChildren(tr); return;
   }
-  const em = new Map((e.data || []).map((r) => [String(r.id), r]));
+  const em = GT.rosterEdits();
   const ids = new Set(c.data.map((r) => String(r.id)));
   const rows = c.data.map((r) => ({ ...r, ...(em.get(String(r.id)) || {}), id: String(r.id) }))
     .concat([...em.values()].filter((r) => !ids.has(String(r.id))).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => ({ ...r, id: String(r.id) })))
@@ -3353,7 +3396,13 @@ dash.draw('roster', (tb) => {
         el.onkeydown = (ev) => { if (ev.key === 'Enter') el.blur(); };
       }
       el.setAttribute('aria-label', k + ' for ' + (r.name || 'new person'));
-      el.onchange = () => GT.saveRoster(r, { [k]: el.value });
+      // Saved when the box is left, and also a moment after typing stops, so
+      // closing the page straight after typing does not lose it.
+      let last = el.value; let timer = null;
+      const save = () => { clearTimeout(timer); if (el.value === last) return; last = el.value; GT.saveRoster(r, { [k]: el.value }); };
+      el.onchange = save;
+      el.oninput = () => { clearTimeout(timer); timer = setTimeout(save, 1200); GT._typing = Date.now(); };
+      el.onblur = save;
       td.append(el); tr.append(td);
     });
     const td = document.createElement('td');
@@ -3367,6 +3416,12 @@ dash.draw('roster', (tb) => {
 document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('click', () => {
   GT.saveRoster({ id: 'n' + Date.now().toString(36) }, { role: 'Postdoc', us: 'Not sure' });
 }));
+// Leaving the page while a change is still on its way: ask first.
+window.addEventListener('beforeunload', (ev) => {
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.closest && ae.closest('#roster')) ae.blur();
+  if (GT._busy || Object.keys(GT._failed).length) { ev.preventDefault(); ev.returnValue = ''; }
+});
 </script>
 
 <script>
@@ -3508,6 +3563,12 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
     }));
   });
 })();
+// Leaving the page while a change is still on its way: ask first.
+window.addEventListener('beforeunload', (ev) => {
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.closest && ae.closest('#roster')) ae.blur();
+  if (GT._busy || Object.keys(GT._failed).length) { ev.preventDefault(); ev.returnValue = ''; }
+});
 </script>
 
 <script>
@@ -3566,6 +3627,12 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
     box.replaceChildren(ul, p);
   });
 })();
+// Leaving the page while a change is still on its way: ask first.
+window.addEventListener('beforeunload', (ev) => {
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.closest && ae.closest('#roster')) ae.blur();
+  if (GT._busy || Object.keys(GT._failed).length) { ev.preventDefault(); ev.returnValue = ''; }
+});
 </script>
 
 <script>
@@ -3604,4 +3671,10 @@ document.querySelectorAll('#roster-add').forEach((btn) => btn.addEventListener('
     box.replaceChildren(ul);
   });
 })();
+// Leaving the page while a change is still on its way: ask first.
+window.addEventListener('beforeunload', (ev) => {
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.closest && ae.closest('#roster')) ae.blur();
+  if (GT._busy || Object.keys(GT._failed).length) { ev.preventDefault(); ev.returnValue = ''; }
+});
 </script>

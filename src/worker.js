@@ -774,7 +774,13 @@ export default {
       try { body = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
       if (!body || typeof body !== 'object') return json({ error: 'bad body' }, 400);
       const [, kind, id] = m;
-      const row = pick(body, KIND[kind][1]);
+      let row = pick(body, KIND[kind][1]);
+      // Roster: lay the change over what is already saved, so a page that only
+      // knows part of a person's row can never blank the rest of it.
+      if (kind === 'roster') {
+        const old = await env.STORE.get(pre + KIND[kind][0] + id, 'json');
+        if (old && typeof old === 'object') row = { ...old, ...row };
+      }
       const who = request.headers.get('cf-access-authenticated-user-email');
       if (who) row.updated_by = who;
       await env.STORE.put(pre + KIND[kind][0] + id, JSON.stringify(row));

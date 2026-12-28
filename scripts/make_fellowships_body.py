@@ -9,7 +9,7 @@ s = (root / 'scripts/tracker-body.html').read_text()
 ROSTER_SECTION = '''<section id="roster" class="no-print">
     <h2>Lab roster</h2>
     <p class="muted">Add everyone in the lab who might apply, and fill in what you know. The "Could apply" column on the Tracker tab and the cards above use each person's role, PhD date, program start and the US citizen or permanent resident answer to suggest names; "(?)" means a detail is missing or the rule needs a closer look. Always check the funder's rules before applying. Everyone who can sign in to this site sees this table, so leave the citizenship answer as "Not sure" for anyone who'd rather not share it. Every cell saves when you leave it. Most useful to fill in: role, PhD date or program start, the US citizen answer, and when any current fellowship ends. Fellowship $ per year (stipend plus any allowance) and start month feed the Burn-down tab. Career goal, research topic, PhD school and visa type are optional and help spot field-specific and move-abroad fellowships.</p>
-    <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="warn" id="roster-unsaved" hidden>That change wasn't saved. Check your connection and try again.</span></div>
+    <div class="actions"><button type="button" class="btn" id="roster-add">Add a person</button><span class="muted" id="roster-saved" role="status" hidden></span><span class="warn" id="roster-unsaved" role="alert" hidden>A change hasn't saved yet. Keep this page open; it keeps trying until it goes through.</span></div>
     <div class="scroll">
       <table id="roster-table">
         <thead><tr>
