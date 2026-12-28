@@ -1,32 +1,42 @@
 {
-  "week": "2026-12-21",
-  "generated_at": "2026-12-21T10:55:04+00:00",
-  "summary": "Two new possibilities this week: HHMI has set dates for its next Investigator competition (a big fallback to Freeman Hrabowski if her start date qualifies), and Anthropic opened small rolling grants tied to its Claude Conjectures catalog. No deadlines passed this week, so nothing needed rolling forward, and nothing was removed.",
+  "week": "2026-12-28",
+  "generated_at": "2026-12-28T10:54:43+00:00",
+  "summary": "Three new possibilities this week: a small brain cancer pilot grant that suits the glioblastoma project, a $4M team award from the Mark Foundation, and a joint NSF route with a German lab. No deadlines passed, so nothing was rolled forward, and nothing was removed. Coming up in January: Cancer Research Institute STAR (Jan 15), Smith Odyssey (Jan 26), MIRA (Jan 27) and the Mathers nomination (Jan 28).",
   "new": [
     {
-      "opportunity": "HHMI Investigator Program (2029 class)",
-      "link": "https://www.hhmi.org/news/hhmi-announces-five-competitions-scientists-across-career-stages",
-      "detail": "Opens Sep 28, 2027, closes Mar 7, 2028 \u00b7 up to $10M over 7 yrs \u00b7 Good fit if her faculty start was by Mar 7, 2021"
+      "opportunity": "BeWonderNow Brain Cancer Pilot Grant (Spring 2027)",
+      "link": "https://bwnfoundation.com/spring-2027-brain-cancer-research-grants-guide/",
+      "detail": "Letter of intent due Mar 16, 2027 \u00b7 up to $150K plus 10% indirect \u00b7 Good fit"
     },
     {
-      "opportunity": "Anthropic Claude Conjectures grants",
-      "link": "https://anthropic.com/conjectures",
-      "detail": "Rolling, review starts early Jan 2027 \u00b7 $120K plus $100K in Claude credits \u00b7 Needs an angle (genomics-focused catalog)"
+      "opportunity": "Mark Foundation Endeavor Award (team)",
+      "link": "https://themarkfoundation.org/2027-endeavor-awards-request-for-proposals/",
+      "detail": "Letters of intent open early Jan 2027, closing date not posted yet \u00b7 up to $4M per team over 3 yrs \u00b7 Medium fit, needs partners at a second institution"
+    },
+    {
+      "opportunity": "NSF-DFG Molecular and Cellular Biology (joint with a German lab)",
+      "link": "https://www.nsf.gov/funding/opportunities/dcl-nsf-dfg-lead-agency-opportunity-molecular-cellular-biology",
+      "detail": "Anytime, by Mar 1, 2027 for this fiscal year \u00b7 amount not stated \u00b7 Medium fit, needs a German partner lab"
     }
   ],
-  "changed": [],
-  "rolled_forward": [],
-  "removed": [],
-  "claude_science": [
+  "changed": [
     {
-      "title": "Claude Science now lives inside Claude",
-      "link": "https://claude.com/resources/articles/claude-science-easier-to-use-and-share",
-      "detail": "With the desktop app gone, she can turn Claude Science on in Claude (a Team owner enables it in organization settings), share sessions with lab members, and should reconnect any lab computers or clusters she had linked to the old app."
+      "opportunity": "NSF Engineering CMMI (replaced Biomechanics and Mechanobiology)",
+      "link": "https://www.nsf.gov/funding/opportunities/engineering-eng-civil-mechanical-manufacturing-innovation/nsf26-515/solicitation",
+      "detail": "NSF folded mechanobiology into a broader engineering call that no longer names it; proposals are accepted anytime, and the fit drops from Good to Needs an angle"
     },
     {
-      "title": "Grants to test Claude's biology conjectures",
-      "link": "https://anthropic.com/conjectures",
-      "detail": "Anthropic is funding labs on Team or Enterprise plans with $120K plus $100K in credits to test candidate discoveries from its new catalog; applications are rolling and review starts the first week of January."
+      "opportunity": "Mary Kay Ash Foundation Cancer Research Grant",
+      "link": "https://oncodaily.com/grant/mary-kay-ash-632262",
+      "detail": "2027 deadline is now confirmed as Feb 1, 2027 (MIT may send only one, so its internal date will be earlier)"
+    },
+    {
+      "opportunity": "NSF X-Labs: From Sequence to Function",
+      "link": "https://www.nsf.gov/tip/updates/nsf-releases-x-labs-bioengineering-funding-opportunity",
+      "detail": "Added Dec 27, due Feb 8, 2027, Low fit: MIT reportedly is not allowing proposals, although an MIT-led team was in NSF's first round of selections"
     }
-  ]
+  ],
+  "rolled_forward": [],
+  "removed": [],
+  "claude_science": []
 }
